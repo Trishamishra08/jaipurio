@@ -137,6 +137,8 @@ services:
       SHIPROCKET_BASE_URL: ${SHIPROCKET_BASE_URL:-}
       # true = create the Shiprocket shipment automatically when a seller accepts
       SHIPROCKET_AUTO_SHIP: ${SHIPROCKET_AUTO_SHIP:-false}
+      # Pickup address name from the Shiprocket account (default: warehouse-1)
+      SHIPROCKET_PICKUP_LOCATION: ${SHIPROCKET_PICKUP_LOCATION:-}
       DTDC_API_KEY: ${DTDC_API_KEY:-}
       DTDC_ACCESS_TOKEN: ${DTDC_ACCESS_TOKEN:-}
       DTDC_CUSTOMER_CODE: ${DTDC_CUSTOMER_CODE:-}

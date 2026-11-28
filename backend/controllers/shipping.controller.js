@@ -42,16 +42,18 @@ const processShiprocketOrder = async (orderId) => {
     const orderData = {
       order_id: srOrderId,
       order_date: new Date(order.createdAt).toISOString().split('T')[0],
-      pickup_location: "Primary", // Requires a setup pickup location name from Shiprocket dashboard
-      billing_customer_name: order.user.name.split(' ')[0],
-      billing_last_name: order.user.name.split(' ').slice(1).join(' ') || '',
+      // Name of a pickup address that exists in the Shiprocket account (Settings → Pickup Addresses).
+      pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || 'warehouse-1',
+      billing_customer_name: (order.user?.name || 'Customer').split(' ')[0],
+      billing_last_name: (order.user?.name || '').split(' ').slice(1).join(' ') || '',
       billing_address: order.shippingAddress.address,
       billing_city: order.shippingAddress.city,
       billing_pincode: order.shippingAddress.postalCode,
-      billing_state: order.shippingAddress.state || 'Unknown',
-      billing_country: order.shippingAddress.country,
-      billing_email: order.user.email,
-      billing_phone: order.shippingAddress.phone || order.user.mobile,
+      // Checkout saves the state in shippingAddress.town (the schema has no "state" field).
+      billing_state: order.shippingAddress.state || order.shippingAddress.town || order.shippingAddress.city,
+      billing_country: order.shippingAddress.country || 'India',
+      billing_email: order.user?.email || 'orders@jaipurio.in',
+      billing_phone: order.shippingAddress.phone || order.user?.mobile,
       shipping_is_billing: true,
       order_items: orderItems,
       payment_method: order.paymentMethod === 'COD' ? 'COD' : 'Prepaid',
