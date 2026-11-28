@@ -13,6 +13,30 @@ const { protect, authorize } = require('../middlewares/authMiddleware');
 // Create a new shipment (usually called internally, but exposed here as API)
 router.post('/create', protect, authorize('admin'), createShipping);
 
+// Connection test for the admin: logs in with this server's SHIPROCKET_EMAIL /
+// SHIPROCKET_PASSWORD and lists the pickup addresses in that Shiprocket account.
+router.get('/status', protect, authorize('admin'), async (req, res) => {
+  const email = process.env.SHIPROCKET_EMAIL || '';
+  const masked = email ? email.replace(/^(.{2}).*(@.*)$/, '$1***$2') : null;
+  const base = { account: masked, autoShip: process.env.SHIPROCKET_AUTO_SHIP === 'true' };
+  if (!email || !process.env.SHIPROCKET_PASSWORD) {
+    return res.json({ success: true, data: { ...base, connected: false, message: 'SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD are not set on this server' } });
+  }
+  try {
+    const tokenManager = require('../utils/tokenManager');
+    tokenManager.clearToken();
+    await tokenManager.getToken();
+    const shiprocketApi = require('../config/shiprocket');
+    const { data } = await shiprocketApi.get('/settings/company/pickup');
+    const pickupLocations = (data?.data?.shipping_address || []).map((p) => ({
+      name: p.pickup_location, city: p.city, pincode: p.pin_code, verified: Boolean(p.phone_verified),
+    }));
+    res.json({ success: true, data: { ...base, connected: true, pickupLocations } });
+  } catch (error) {
+    res.json({ success: true, data: { ...base, connected: false, message: error.response?.data?.message || error.message } });
+  }
+});
+
 // Track a shipment (Customer or Admin)
 router.get('/track/:orderId', protect, trackShipment);
 

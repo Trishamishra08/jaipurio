@@ -111,9 +111,13 @@ const acceptOrder = async (req, res) => {
     await order.save();
     await ensureEarnings(order);
 
-    processShiprocketOrder(order._id).catch((err) => {
-      console.error('Shiprocket after vendor accept:', err.message);
-    });
+    // Off until SHIPROCKET_AUTO_SHIP=true: each automatic shipment is real and
+    // charges the Shiprocket wallet, so it is switched on per server on purpose.
+    if (process.env.SHIPROCKET_AUTO_SHIP === 'true') {
+      processShiprocketOrder(order._id).catch((err) => {
+        console.error('Shiprocket after vendor accept:', err.message);
+      });
+    }
 
     notify({ event: 'order.accepted', to: { userId: order.user }, data: { orderNumber: orderRef(order) }, relatedId: order._id, relatedModel: 'Order' });
 

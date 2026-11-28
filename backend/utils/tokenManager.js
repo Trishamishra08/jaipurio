@@ -61,7 +61,8 @@ class TokenManager {
       console.error('Failed to fetch Shiprocket token:', error.response?.data || error.message);
       this.token = null;
       this.tokenExpiry = null;
-      throw new Error('Could not authenticate with Shiprocket');
+      const reason = error.response?.data?.message || error.message;
+      throw new Error(`Could not authenticate with Shiprocket: ${reason}`);
     }
   }
 
