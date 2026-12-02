@@ -31,9 +31,6 @@ async function getShell(fetchImpl = fetch) {
   return html;
 }
 
-// Opening line of /shop (Shop.jsx shows the same text under the H1).
-const SHOP_INTRO = 'Browse the full Jaipurio catalogue: marble idols, terracotta and mitti pottery, home decor, jewellery and gifts handcrafted by Rajasthani artisans.';
-
 const productLink = (p) => ({ href: `/products/${p.slug}`, text: p.name || p.title });
 const usable = (s) => typeof s === 'string' && SLUG.test(s);
 
@@ -54,6 +51,9 @@ async function loadCategories(m) {
   ]);
   return categoriesForSitemap(all, ids, names).filter((c) => usable(c.slug));
 }
+
+// Opening line of /shop (Shop.jsx shows the same text under the H1).
+const SHOP_INTRO = 'Browse the full Jaipurio catalogue: marble idols, terracotta and mitti pottery, home decor, jewellery and gifts handcrafted by Rajasthani artisans.';
 
 /** Page values for a storefront path, from the database. null = leave the shell as it is. */
 async function pageFor(path, m, query = '') {
