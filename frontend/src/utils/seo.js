@@ -36,6 +36,24 @@ export const toMetaDescription = (text = '', max = 160) => {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 80 ? cut.lastIndexOf(' ') : cut.length)}…`;
 };
 
+const TITLE_MAX = 60;
+
+/** Keeps a long stored title inside 60 characters, cutting at " | ", ": ", " - " or a word. Same rule as backend utils/seoShell.js. */
+export const fitTitle = (title = '', max = TITLE_MAX) => {
+  const t = String(title || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  for (const sep of [' | ', ': ', ' - ']) {
+    const parts = t.split(sep);
+    let out = parts[0];
+    if (parts.length < 2 || out.length > max) continue;
+    for (let i = 1; i < parts.length && (out + sep + parts[i]).length <= max; i += 1) out += sep + parts[i];
+    if (out.length >= 25) return out;
+  }
+  const cut = t.slice(0, max + 1);
+  const at = cut.lastIndexOf(' ');
+  return (at > 25 ? cut.slice(0, at) : t.slice(0, max)).replace(/[\s|:,-]+$/, '');
+};
+
 const upsert = (selector, create) => {
   let el = document.head.querySelector(selector);
   if (!el) {
@@ -119,11 +137,12 @@ export const usePageSeo = (opts = {}) => {
 
   useEffect(() => {
     if (!ready || typeof document === 'undefined') return undefined;
-    const fullTitle = !title
+    const fitted = fitTitle(title);
+    const fullTitle = !fitted
       ? DEFAULT_TITLE
-      : /jaipurio/i.test(title)
-        ? title
-        : `${title} | ${SITE_NAME}`;
+      : /jaipurio/i.test(fitted) || `${fitted} | ${SITE_NAME}`.length > TITLE_MAX
+        ? fitted
+        : `${fitted} | ${SITE_NAME}`;
     const canonicalUrl = noindex
       ? ''
       : canonical || absoluteUrl(path || window.location.pathname);

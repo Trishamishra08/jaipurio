@@ -68,11 +68,35 @@ const toMetaDescription = (text = '', max = 160) => {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 80 ? cut.lastIndexOf(' ') : cut.length)}…`;
 };
 
-/** Same rule as frontend usePageSeo: "| Jaipurio" is added when the title lacks the brand. */
-const fullTitle = (title) => {
+const TITLE_MAX = 60;
+
+/**
+ * Keeps a long stored title inside 60 characters by dropping trailing parts at a
+ * natural break (" | ", ": ", " - ", then a word). Only words already in the title stay.
+ * Same rule as frontend utils/seo.js fitTitle.
+ */
+const fitTitle = (title, max = TITLE_MAX) => {
   const t = plainText(title);
+  if (t.length <= max) return t;
+  for (const sep of [' | ', ': ', ' - ']) {
+    const parts = t.split(sep);
+    let out = parts[0];
+    if (parts.length < 2 || out.length > max) continue;
+    for (let i = 1; i < parts.length && (out + sep + parts[i]).length <= max; i += 1) out += sep + parts[i];
+    if (out.length >= 25) return out;
+  }
+  const cut = t.slice(0, max + 1);
+  const at = cut.lastIndexOf(' ');
+  return (at > 25 ? cut.slice(0, at) : t.slice(0, max)).replace(/[\s|:,-]+$/, '');
+};
+
+/** Same rule as frontend usePageSeo: "| Jaipurio" is added when the title lacks the brand and fits. */
+const fullTitle = (title) => {
+  const t = fitTitle(title);
   if (!t) return '';
-  return /jaipurio/i.test(t) ? t : `${t} | ${SITE_NAME}`;
+  if (/jaipurio/i.test(t)) return t;
+  const branded = `${t} | ${SITE_NAME}`;
+  return branded.length <= TITLE_MAX ? branded : t;
 };
 
 const absoluteUrl = (origin, pathOrUrl) => {
@@ -136,4 +160,4 @@ function renderShell(shell, page, origin) {
   return html;
 }
 
-module.exports = { renderShell, plainText, paragraphs, toMetaDescription, fullTitle, escapeHtml, SITE_NAME };
+module.exports = { renderShell, plainText, paragraphs, toMetaDescription, fullTitle, fitTitle, escapeHtml, SITE_NAME };

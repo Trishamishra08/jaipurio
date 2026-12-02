@@ -45,6 +45,15 @@ const ORGANIZATION = {
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: CONTACT.phone, email: CONTACT.email },
 };
 
+const SCREENS = {
+  '/login': { title: 'Sign In', h1: 'Sign in to Jaipurio', description: 'Sign in to your Jaipurio account to see your orders, wishlist and saved details.' },
+  '/register': { title: 'Create Account', h1: 'Create your Jaipurio account', description: 'Create a Jaipurio account to place orders, save a wishlist and track your handicraft purchases.' },
+  '/orders': { title: 'My Orders', h1: 'My Orders', description: 'See your Jaipurio orders and their delivery status after you sign in.' },
+  '/wishlist': { title: 'My Wishlist', h1: 'My Wishlist', description: 'Your saved Jaipurio products, kept in one place after you sign in.' },
+  '/profile': { title: 'My Profile', h1: 'My Profile', description: 'Manage your Jaipurio account details and addresses after you sign in.' },
+  '/checkout': { title: 'Checkout', h1: 'Checkout', description: 'Review your Jaipurio cart and complete your order with secure payment.' },
+};
+
 const productLink = (p) => ({ href: `/products/${p.slug}`, text: p.name || p.title });
 const usable = (s) => typeof s === 'string' && SLUG.test(s);
 
@@ -64,6 +73,39 @@ async function loadCategories(m) {
     m.Product.distinct('category', LIVE_PRODUCT),
   ]);
   return categoriesForSitemap(all, ids, names).filter((c) => usable(c.slug));
+}
+
+const abs = (u) => (/^https?:/i.test(u) ? u : `${SITE_URL}${String(u).startsWith('/') ? '' : '/'}${u}`);
+
+/** Product JSON-LD from the product record, same fields as ProductDetail.jsx. null when the record has no price. */
+function productSchema(p, name, path, description) {
+  const custom = p.seo?.advanced?.schemaMarkup;
+  if (typeof custom === 'string' && custom.trim()) {
+    try { return JSON.parse(custom); } catch { return null; }
+  }
+  if (!Number.isFinite(Number(p.price))) return null;
+  const images = [p.image, ...(p.images || [])].filter(Boolean).map(abs);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: plainText(name),
+    image: images.length ? images : undefined,
+    description: plainText(description).slice(0, 300) || undefined,
+    sku: p.sku || undefined,
+    brand: { '@type': 'Brand', name: p.brand || 'Jaipurio' },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_URL}${path}`,
+      priceCurrency: 'INR',
+      price: String(p.price),
+      availability: String(p.stockStatus || '').toLowerCase().includes('out') ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'Organization', name: 'Jaipurio' },
+    },
+    ...(p.reviews > 0 && p.rating > 0
+      ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: String(p.rating), reviewCount: String(p.reviews) } }
+      : {}),
+  };
 }
 
 /** Page values for a storefront path, from the database. null = leave the shell as it is. */
@@ -121,6 +163,10 @@ async function pageFor(path, m) {
     };
   }
 
+  // Sign-in and account screens: same titles as the React pages, kept out of the index.
+  const screen = SCREENS[clean];
+  if (screen) return { ...screen, path: clean, noindex: screen.noindex !== false, h1: screen.h1 };
+
   if (clean === '/shop') {
     const cats = await liveCategories(m);
     return {
@@ -138,7 +184,7 @@ async function pageFor(path, m) {
     const or = [{ slug: key }];
     if (mongoose.Types.ObjectId.isValid(key)) or.push({ _id: key });
     const p = await m.Product.findOne({ $and: [LIVE_PRODUCT, { $or: or }] })
-      .select('name title slug description image category categoryRef seo')
+      .select('name title slug description image images category categoryRef seo price sku brand stockStatus rating reviews')
       .lean();
     if (!p) return null;
     // Same links a visitor sees: breadcrumb (Home / Shop / category) and the
@@ -161,6 +207,7 @@ async function pageFor(path, m) {
     const g = p.seo?.general || {};
     const name = p.name || p.title;
     const path = `/products/${encodeURIComponent(p.slug || p._id)}`;
+    const desc = g.metaDescription || p.seo?.social?.ogDescription || p.description || '';
     return {
       // Same values as components/user/ProductDetail.jsx
       title: g.metaTitle || p.seo?.social?.ogTitle || name,
@@ -172,6 +219,7 @@ async function pageFor(path, m) {
       h1: name,
       text: paragraphs(p.description, 4000),
       jsonLd: [
+        productSchema(p, name, path, desc),
         {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
@@ -218,7 +266,9 @@ async function pageFor(path, m) {
   }
 
   if ((parts[0] === 'blog' || parts[0] === 'journal') && parts.length === 2 && usable(parts[1])) {
-    const b = await m.Blog.findOne({ slug: parts[1], status: 'Published' })
+    const key = parts[1];
+    const byKey = mongoose.Types.ObjectId.isValid(key) ? [{ slug: key }, { _id: key }] : [{ slug: key }];
+    const b = await m.Blog.findOne({ $and: [{ status: 'Published' }, { $or: byKey }] })
       .select('title slug excerpt description content image seo seoTitle seoDescription author createdAt updatedAt')
       .lean();
     if (!b) return null;
