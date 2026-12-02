@@ -161,3 +161,26 @@ test('nginx sends "/" through the API shell (crawlers still get the 301 to /home
   assert.match(root, /try_files \/__no_such_file__ @shell;/);
   assert.doesNotMatch(root, /try_files \/index\.html/);
 });
+
+test('contact page: own title, one H1, address, phone and email in the server HTML (owner rows #466, #476, #622)', async () => {
+  const page = await pageFor('/contact', fakeModels());
+  const html = renderShell(SHELL, page, 'https://jaipurio.in');
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/contact" \/>/);
+  assert.equal((html.match(/<h1>/g) || []).length, 1);
+  assert.match(html, /<h1>Contact Us<\/h1>/);
+  assert.match(html, /133-134, Jandu 4 Apartment, Jaipur, Rajasthan 302012/);
+  assert.match(html, /href="tel:\+919929949258"/);
+  assert.match(html, /href="mailto:info@jaipurio\.com"/);
+});
+
+test('home: Organization schema carries the contact page details, text and a tap-to-call link (owner rows #676, #725, #726)', async () => {
+  const page = await pageFor('/home', fakeModels());
+  const org = page.jsonLd.find((j) => j['@type'] === 'Organization');
+  assert.equal(org.telephone, '+91 9929949258');
+  assert.equal(org.email, 'info@jaipurio.com');
+  assert.equal(org.address.postalCode, '302012');
+  assert.ok(page.text.length >= 2);
+  assert.ok(page.links.some((l) => l.href === 'tel:+919929949258'));
+  const html = renderShell(SHELL, page, 'https://jaipurio.in');
+  assert.equal((html.match(/<h1>/g) || []).length, 1);
+});

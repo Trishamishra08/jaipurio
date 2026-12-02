@@ -30,6 +30,21 @@ async function getShell(fetchImpl = fetch) {
   return html;
 }
 
+// Contact details exactly as components/user/ContactPage.jsx shows them (from the old jaipurio.in contact page).
+const CONTACT = { phone: '+91 9929949258', email: 'info@jaipurio.com', address: '133-134, Jandu 4 Apartment, Jaipur, Rajasthan 302012' };
+// Who runs the site: only the details the contact page already prints.
+const ORGANIZATION = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Jaipurio',
+  url: SITE_URL,
+  logo: `${SITE_URL}/jaipurio_logo.png`,
+  email: CONTACT.email,
+  telephone: CONTACT.phone,
+  address: { '@type': 'PostalAddress', streetAddress: '133-134, Jandu 4 Apartment', addressLocality: 'Jaipur', addressRegion: 'Rajasthan', postalCode: '302012', addressCountry: 'IN' },
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: CONTACT.phone, email: CONTACT.email },
+};
+
 const productLink = (p) => ({ href: `/products/${p.slug}`, text: p.name || p.title });
 const usable = (s) => typeof s === 'string' && SLUG.test(s);
 
@@ -67,10 +82,42 @@ async function pageFor(path, m) {
       path: '/home',
       h1: 'Jaipurio: Handcrafted Marble Idols, Mitti Pottery and Rajasthani Handicrafts',
       jsonLd: [
-        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Jaipurio', url: SITE_URL, logo: `${SITE_URL}/jaipurio_logo.png` },
+        ORGANIZATION,
         { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Jaipurio', url: SITE_URL },
       ],
-      links: [...cats.map((c) => ({ href: `/product-categories/${c.slug}`, text: c.title })), { href: '/shop', text: 'Shop all products' }, { href: '/blog', text: 'Blog' }],
+      text: [
+        'Shop authentic handcrafted marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery, secure payments.',
+        `Jaipurio, ${CONTACT.address}. Call ${CONTACT.phone} or email ${CONTACT.email}.`,
+      ],
+      links: [
+        ...cats.map((c) => ({ href: `/product-categories/${c.slug}`, text: c.title })),
+        { href: '/shop', text: 'Shop all products' },
+        { href: '/blog', text: 'Blog' },
+        { href: '/contact', text: 'Contact us' },
+        { href: `tel:${CONTACT.phone.replace(/\s/g, '')}`, text: `Call ${CONTACT.phone}` },
+      ],
+    };
+  }
+
+  if (clean === '/contact') {
+    return {
+      // Same values as components/user/ContactPage.jsx
+      title: 'Contact Jaipurio | Customer Support',
+      description: 'Get help with orders, returns, bulk and custom handicraft requests. Call, WhatsApp or email the Jaipurio team in Jaipur.',
+      path: '/contact',
+      h1: 'Contact Us',
+      text: [
+        'Questions about an order, a custom piece or selling on Jaipurio? Write to us.',
+        `Store: ${CONTACT.address}.`,
+        `Phone: ${CONTACT.phone}. Email: ${CONTACT.email}.`,
+      ],
+      jsonLd: [ORGANIZATION],
+      links: [
+        { href: `tel:${CONTACT.phone.replace(/\s/g, '')}`, text: `Call ${CONTACT.phone}` },
+        { href: `mailto:${CONTACT.email}`, text: CONTACT.email },
+        { href: '/home', text: 'Home' },
+        { href: '/shop', text: 'Shop' },
+      ],
     };
   }
 
