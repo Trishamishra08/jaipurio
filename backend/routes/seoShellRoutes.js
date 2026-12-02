@@ -6,6 +6,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const { renderShell, paragraphs, plainText } = require('../utils/seoShell');
 const { categoriesForSitemap } = require('../utils/sitemapCategories');
+const { stripClaimsHtml, stripClaimsText } = require('../utils/claims');
 
 const router = express.Router();
 
@@ -117,13 +118,14 @@ async function pageFor(path, m) {
     return {
       // Same values as components/user/ProductDetail.jsx
       title: g.metaTitle || p.seo?.social?.ogTitle || name,
-      description: g.metaDescription || p.seo?.social?.ogDescription || p.description || '',
+      // Owner, 2 Dec 2026: claims he called untrue never reach the page (same filter as the app).
+      description: stripClaimsText(plainText(g.metaDescription || p.seo?.social?.ogDescription || p.description || '')),
       path,
       canonical: g.canonicalUrl || undefined,
       image: p.image,
       type: 'product',
       h1: name,
-      text: paragraphs(p.description, 4000),
+      text: paragraphs(stripClaimsHtml(p.description), 4000),
       jsonLd: [
         {
           '@context': 'https://schema.org',

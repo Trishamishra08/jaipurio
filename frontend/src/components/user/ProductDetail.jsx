@@ -36,6 +36,7 @@ import ProductCard from './ProductCard';
 import { CategoryItem } from './Categories';
 import { WHATSAPP_PHONE } from '../../utils/whatsapp';
 import { mapApiProductToStorefront, formatInr, productPath } from '../../utils/storefrontProduct';
+import { hasClaim, stripClaimsText } from '../../utils/claims';
 import { absoluteUrl, breadcrumbSchema, toMetaDescription, usePageSeo } from '../../utils/seo';
 import NotFound from './NotFound';
 import api from '../../utils/api';
@@ -298,7 +299,7 @@ const ProductDetail = () => {
   // SEO: title/description/canonical/Open Graph + Product and Breadcrumb JSON-LD.
   const seoGeneral = product?.seo?.general || {};
   const seoTitle = seoGeneral.metaTitle || product?.seo?.social?.ogTitle || product?.name || '';
-  const seoDescription = seoGeneral.metaDescription || product?.seo?.social?.ogDescription || product?.description || '';
+  const seoDescription = stripClaimsText(seoGeneral.metaDescription || product?.seo?.social?.ogDescription || product?.description || '');
   const canonicalPath = product ? productPath(product) : undefined;
   const productSchema = useMemo(() => {
     if (!product) return null;
@@ -376,6 +377,8 @@ const ProductDetail = () => {
   const [zoomOpen, setZoomOpen] = useState(false);
   // Admin-editable copy and toggles (Appearance → Product Page).
   const pageCfg = useProductPageSettings();
+  // Saved admin items too: any item with a claim the owner removed (2 Dec 2026) is not shown.
+  const trustItems = (pageCfg.trust.items || []).filter((item) => !hasClaim(`${item.title || ''} ${item.text || ''}`));
   // Highlight bullets are shared by every product, so material claims come from
   // the product itself: "{material}" (or the old fixed "Makrana Marble /
   // Terracotta Clay" line) becomes this product's material, or is dropped.
@@ -1010,9 +1013,9 @@ const ProductDetail = () => {
             )}
 
             {/* Trust features — admin-managed list */}
-            {pageCfg.trust.enabled && pageCfg.trust.items.length > 0 && (
+            {pageCfg.trust.enabled && trustItems.length > 0 && (
               <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-4">
-                {pageCfg.trust.items.map((item, i) => {
+                {trustItems.map((item, i) => {
                   const { Icon, tone } = TRUST_ICON[item.icon] || TRUST_ICON.store;
                   return (
                     <div key={`${item.title}-${i}`} className={`flex items-start gap-3 ${i > 0 ? 'border-t border-gray-100 pt-3' : ''}`}>
@@ -1088,9 +1091,7 @@ const ProductDetail = () => {
                 className="pdp-full-html w-full overflow-x-auto"
                 dangerouslySetInnerHTML={{
                   __html:
-                    product.content ||
-                    product.description ||
-                    `<p>Handcrafted ${product.name} from authentic Rajasthan artisans.</p>`,
+                    product.content || product.description || '',
                 }}
               />
               {/* Product FAQs written as HTML (the faqs field), shown as plain text. */}
