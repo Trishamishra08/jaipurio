@@ -56,7 +56,9 @@ async function pageFor(path, m) {
   const clean = String(path || '/').split('?')[0].replace(/\/+$/, '') || '/';
   const parts = clean.split('/').filter(Boolean);
 
-  if (clean === '/home') {
+  // "/" is the splash screen of the app, but it is the address people and tools open first.
+  // It gets the same title, H1, canonical (/home) and schema as the storefront home.
+  if (clean === '/home' || clean === '/') {
     const cats = await liveCategories(m);
     return {
       // Same values as components/user/Home.jsx
@@ -64,7 +66,10 @@ async function pageFor(path, m) {
       description: 'Shop authentic handcrafted marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery, secure payments.',
       path: '/home',
       h1: 'Jaipurio: Handcrafted Marble Idols, Mitti Pottery and Rajasthani Handicrafts',
-      jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: 'Jaipurio', url: SITE_URL, logo: `${SITE_URL}/jaipurio_logo.png` }],
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Jaipurio', url: SITE_URL, logo: `${SITE_URL}/jaipurio_logo.png` },
+        { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Jaipurio', url: SITE_URL },
+      ],
       links: [...cats.map((c) => ({ href: `/product-categories/${c.slug}`, text: c.title })), { href: '/shop', text: 'Shop all products' }, { href: '/blog', text: 'Blog' }],
     };
   }

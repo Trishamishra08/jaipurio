@@ -125,3 +125,22 @@ test('missing records are real 404s; app screens and fixed pages are not', () =>
     assert.equal(isRecordPath(p), false, p);
   }
 });
+
+test('"/" gets the home page shell: one H1, canonical to /home, Organization and WebSite schema', async () => {
+  const page = await pageFor('/', fakeModels({ categories: [] }));
+  assert.ok(page, 'the root path must not be left as the bare shell');
+  assert.equal(page.path, '/home');
+  assert.deepEqual(page.jsonLd.map((b) => b['@type']), ['Organization', 'WebSite']);
+  const html = renderShell(SHELL, page, 'https://jaipurio.in');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/home" \/>/);
+  assert.match(html, /"@type":"WebSite"/);
+});
+
+test('nginx sends "/" through the API shell (crawlers still get the 301 to /home)', () => {
+  const conf = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/nginx.conf'), 'utf8');
+  const root = conf.slice(conf.indexOf('location = / {'), conf.indexOf('location / {'));
+  assert.match(root, /return 301 https:\/\/\$host\/home;/);
+  assert.match(root, /try_files \/__no_such_file__ @shell;/);
+  assert.doesNotMatch(root, /try_files \/index\.html/);
+});
