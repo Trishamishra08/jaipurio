@@ -4,7 +4,7 @@
 
 const express = require('express');
 const mongoose = require('mongoose');
-const { renderShell, paragraphs, plainText } = require('../utils/seoShell');
+const { renderShell, withGaTag, paragraphs, plainText } = require('../utils/seoShell');
 const { categoriesForSitemap } = require('../utils/sitemapCategories');
 const { stripClaimsHtml, stripClaimsText } = require('../utils/claims');
 
@@ -276,6 +276,15 @@ const MODELS = () =>
     Page: require('../models/pageModel'),
   });
 
+// GA4 ID from Admin > Settings > Website Tracking, re-read once a minute.
+let gaCache = { id: '', at: 0 };
+async function gaId() {
+  if (Date.now() - gaCache.at < 60_000) return gaCache.id;
+  const s = await require('../models/settingsModel').findOne().select('googleAnalyticsId').lean();
+  gaCache = { id: (s && s.googleAnalyticsId) || '', at: Date.now() };
+  return gaCache.id;
+}
+
 router.get('/api/seo-shell', async (req, res) => {
   let shell = '';
   try {
@@ -297,6 +306,11 @@ router.get('/api/seo-shell', async (req, res) => {
   } catch {
     // Database trouble: never turn a real page into a 404.
     html = shell;
+  }
+  try {
+    html = withGaTag(html, await gaId(), req.hostname);
+  } catch {
+    // no tag is better than no page
   }
   res.status(status).set('Cache-Control', 'no-cache').type('text/html').send(html);
 });
