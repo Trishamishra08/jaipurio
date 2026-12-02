@@ -213,6 +213,13 @@ const Shop = ({ categoryOverride = '' }) => {
                 ? `${selectedNode?.name || selectedCategory} Collection`
                 : 'Authentic Rajasthani Pottery & Crafts'}
           </h1>
+          {/* Opening line of the plain /shop page (same text as its meta description and the
+              server HTML), so the page starts with what it offers (#720, #322). */}
+          {!selectedCategory && !brandParam && !offersOnly && !maxPrice && !searchParam && (
+            <p className="font-dm text-[12px] sm:text-[13px] text-[#4A3A30] mt-1 max-w-2xl">
+              Browse the full Jaipurio catalogue: marble idols, terracotta and mitti pottery, home decor, jewellery and gifts handcrafted by Rajasthani artisans.
+            </p>
+          )}
           <p className="font-dm text-[11px] text-[#806653] mt-0.5">
             {loading ? 'Loading…' : `Showing ${products.length} of ${total} ${offersOnly ? 'discounted' : 'handmade'} products`}
           </p>

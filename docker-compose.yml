@@ -199,6 +199,8 @@ services:
       IMGPROXY_MAX_SRC_FILE_SIZE: "26214400"
       # Object keys can be overwritten, so don't cache their old pixels for a year.
       IMGPROXY_TTL: "3600"
+      # Send WebP to browsers that accept it (Vary: Accept), the original otherwise (#474).
+      IMGPROXY_AUTO_WEBP: "true"
     expose:
       - "8080"
 
