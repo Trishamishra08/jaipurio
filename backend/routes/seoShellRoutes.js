@@ -56,7 +56,9 @@ async function pageFor(path, m) {
   const clean = String(path || '/').split('?')[0].replace(/\/+$/, '') || '/';
   const parts = clean.split('/').filter(Boolean);
 
-  if (clean === '/home') {
+  // "/" is the splash screen of the app, but it is the address people and tools open first.
+  // It gets the same title, H1, canonical (/home) and schema as the storefront home.
+  if (clean === '/home' || clean === '/') {
     const cats = await liveCategories(m);
     return {
       // Same values as components/user/Home.jsx
@@ -64,7 +66,10 @@ async function pageFor(path, m) {
       description: 'Shop authentic handcrafted marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery, secure payments.',
       path: '/home',
       h1: 'Jaipurio: Handcrafted Marble Idols, Mitti Pottery and Rajasthani Handicrafts',
-      jsonLd: [{ '@context': 'https://schema.org', '@type': 'Organization', name: 'Jaipurio', url: SITE_URL, logo: `${SITE_URL}/jaipurio_logo.png` }],
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Jaipurio', url: SITE_URL, logo: `${SITE_URL}/jaipurio_logo.png` },
+        { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Jaipurio', url: SITE_URL },
+      ],
       links: [...cats.map((c) => ({ href: `/product-categories/${c.slug}`, text: c.title })), { href: '/shop', text: 'Shop all products' }, { href: '/blog', text: 'Blog' }],
     };
   }
@@ -86,9 +91,26 @@ async function pageFor(path, m) {
     const or = [{ slug: key }];
     if (mongoose.Types.ObjectId.isValid(key)) or.push({ _id: key });
     const p = await m.Product.findOne({ $and: [LIVE_PRODUCT, { $or: or }] })
-      .select('name title slug description image category seo')
+      .select('name title slug description image category categoryRef seo')
       .lean();
     if (!p) return null;
+    // Same links a visitor sees: breadcrumb (Home / Shop / category) and the
+    // related row, here the other live products in the same category.
+    const cat = p.categoryRef && mongoose.Types.ObjectId.isValid(String(p.categoryRef))
+      ? await m.Category.findOne({ _id: p.categoryRef, isActive: { $ne: false } }).select('title slug').lean()
+      : p.category
+        ? await m.Category.findOne({ title: p.category, isActive: { $ne: false } }).select('title slug').lean()
+        : null;
+    const productLinks = [{ href: '/home', text: 'Home' }, { href: '/shop', text: 'Shop' }];
+    if (cat && usable(cat.slug)) {
+      productLinks.push({ href: `/product-categories/${cat.slug}`, text: cat.title });
+      const same = await m.Product.find({ $and: [LIVE_PRODUCT, { _id: { $ne: p._id } }, { $or: [{ categoryIds: cat._id }, { category: cat.title }] }] })
+        .select('name title slug')
+        .sort({ updatedAt: -1 })
+        .limit(9)
+        .lean();
+      productLinks.push(...same.filter((r) => usable(r.slug) && r.slug !== p.slug).slice(0, 8).map(productLink));
+    }
     const g = p.seo?.general || {};
     const name = p.name || p.title;
     const path = `/products/${encodeURIComponent(p.slug || p._id)}`;
@@ -113,7 +135,7 @@ async function pageFor(path, m) {
           ].map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${SITE_URL}${it.path}` })),
         },
       ],
-      links: [{ href: '/shop', text: 'Shop' }],
+      links: productLinks,
     };
   }
 

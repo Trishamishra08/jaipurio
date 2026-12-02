@@ -112,6 +112,9 @@ const classify = (req) => {
       '/api/locations',
       '/api/policies',
       '/api/pages/public',
+      // Server HTML for storefront pages (nginx @shell). A 429 here makes nginx
+      // serve the bare index.html: no H1, canonical or text for that crawl.
+      '/api/seo-shell',
     ];
     const isAdminish = path.includes('/admin');
     if (!isAdminish && publicPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {

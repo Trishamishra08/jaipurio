@@ -36,6 +36,7 @@ RUN npm run build
 FROM nginx:stable-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/security-headers.conf
 # 00- so the map it defines is loaded before default.conf uses $legacy_redirect_target
 COPY legacy-redirects.conf /etc/nginx/conf.d/00-legacy-redirects.conf
 COPY legacy-tag-redirects.conf /etc/nginx/conf.d/00-legacy-tag-redirects.conf

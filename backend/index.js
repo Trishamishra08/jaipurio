@@ -43,6 +43,7 @@ const migrateContactStatus = require('./scripts/migrateContactStatus');
 
 // Initialize Express App
 const app = express();
+app.disable('x-powered-by');
 
 // Production nginx already sends X-Forwarded-For. Enable only on the server:
 // TRUST_PROXY=1

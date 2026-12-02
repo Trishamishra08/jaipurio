@@ -50,6 +50,23 @@ test('product page: own title, description, canonical, one H1 with the product n
   assert.equal((html.match(/<title>/g) || []).length, 1, 'one title only');
 });
 
+test('product page links like its breadcrumb and related row: home, shop, its category, same-category products', async () => {
+  const m = fakeModels({
+    product: { _id: 'p1', name: 'Red Surya Cufflinks', slug: 'red-surya', categoryRef: 'c1', category: 'Cufflinks', description: 'x', seo: {} },
+    category: { _id: 'c1', title: 'Cufflinks', slug: 'cufflinks' },
+    products: [{ name: 'Red Surya Cufflinks', slug: 'red-surya' }, { name: 'Blue Surya Cufflinks', slug: 'blue-surya' }, { name: 'Bad', slug: 'a b' }],
+  });
+  const page = await pageFor('/products/red-surya', m);
+  const hrefs = page.links.map((l) => l.href);
+  assert.deepEqual(hrefs, ['/home', '/shop', '/product-categories/cufflinks', '/products/blue-surya']);
+});
+
+test('product with no category record still links home and shop', async () => {
+  const m = fakeModels({ product: { _id: 'p1', name: 'Idol', slug: 'idol', description: 'x', seo: {} } });
+  const page = await pageFor('/products/idol', m);
+  assert.deepEqual(page.links.map((l) => l.href), ['/home', '/shop']);
+});
+
 test('admin SEO title and description win, like ProductDetail.jsx', async () => {
   const m = fakeModels({ product: { _id: 'p1', name: 'Idol', slug: 'idol', description: 'x', seo: { general: { metaTitle: 'Marble Ganesh Idol for Home Temple', metaDescription: 'Owner text.' } } } });
   const html = renderShell(SHELL, await pageFor('/products/idol', m), 'https://jaipurio.in');
@@ -124,4 +141,23 @@ test('missing records are real 404s; app screens and fixed pages are not', () =>
   for (const p of ['/', '/home', '/shop', '/cart', '/checkout', '/profile', '/about', '/privacy-policy', '/return-policy', '/blog/x', '/shop/dubai', '/vendor/dashboard', '/product-categories']) {
     assert.equal(isRecordPath(p), false, p);
   }
+});
+
+test('"/" gets the home page shell: one H1, canonical to /home, Organization and WebSite schema', async () => {
+  const page = await pageFor('/', fakeModels({ categories: [] }));
+  assert.ok(page, 'the root path must not be left as the bare shell');
+  assert.equal(page.path, '/home');
+  assert.deepEqual(page.jsonLd.map((b) => b['@type']), ['Organization', 'WebSite']);
+  const html = renderShell(SHELL, page, 'https://jaipurio.in');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/home" \/>/);
+  assert.match(html, /"@type":"WebSite"/);
+});
+
+test('nginx sends "/" through the API shell (crawlers still get the 301 to /home)', () => {
+  const conf = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/nginx.conf'), 'utf8');
+  const root = conf.slice(conf.indexOf('location = / {'), conf.indexOf('location / {'));
+  assert.match(root, /return 301 https:\/\/\$host\/home;/);
+  assert.match(root, /try_files \/__no_such_file__ @shell;/);
+  assert.doesNotMatch(root, /try_files \/index\.html/);
 });
