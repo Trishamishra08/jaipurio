@@ -80,6 +80,16 @@ export function parseProductFaqs(faqs) {
   } catch {
     /* plain text format */
   }
+  // HTML written from admin or the connector: <h3>Question</h3><p>Answer</p> ...
+  // Marked html: only these are shown on the product page. The JSON rows include the
+  // admin editor's sample FAQs (certificates, QR codes, lifetime guarantee), which are
+  // not facts for every product.
+  if (/<h[2-6][^>]*>/i.test(String(faqs))) {
+    const text = (html) => String(html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    return [...String(faqs).matchAll(/<h[2-6][^>]*>([\s\S]*?)<\/h[2-6]>([\s\S]*?)(?=<h[2-6][^>]*>|$)/gi)]
+      .map((m) => ({ q: text(m[1]), a: text(m[2]), html: true }))
+      .filter((row) => row.q && row.a);
+  }
   const rows = [];
   String(faqs)
     .split('\n')

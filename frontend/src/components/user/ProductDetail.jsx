@@ -1093,6 +1093,20 @@ const ProductDetail = () => {
                     `<p>Handcrafted ${product.name} from authentic Rajasthan artisans.</p>`,
                 }}
               />
+              {/* Product FAQs written as HTML (the faqs field), shown as plain text. */}
+              {product.faqs?.some((f) => f.html && f.q && f.a) && (
+                <section className="w-full max-w-4xl">
+                  <h2 className="text-lg font-bold text-gray-900 font-serif mb-3">Questions about this product</h2>
+                  <div className="space-y-4">
+                    {product.faqs.filter((f) => f.html && f.q && f.a).map((f) => (
+                      <div key={f.q}>
+                        <h3 className="text-sm sm:text-base font-semibold text-gray-900">{f.q}</h3>
+                        <p className="mt-1 text-sm text-gray-700 leading-relaxed">{f.a}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 

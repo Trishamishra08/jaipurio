@@ -553,6 +553,8 @@ const getProductCategories = async (req, res) => {
               count: st.count,
               isFeatured: !!c.isFeatured,
               image: resolveImageUrl(c.image || st.image || '') || null,
+              // Category text from admin, shown under the products (same text the server HTML has).
+              ...(c.description ? { description: String(c.description) } : {}),
             });
           }
           walk(String(c._id), level + 1);

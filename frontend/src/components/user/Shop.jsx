@@ -4,7 +4,7 @@ import ProductCard from './ProductCard';
 import { SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../../utils/api';
 import { useCategoryTree } from '../../utils/useCategoryTree';
-import { mapApiProductToStorefront } from '../../utils/storefrontProduct';
+import { mapApiProductToStorefront, sanitizeProductHtml } from '../../utils/storefrontProduct';
 import { usePageSeo } from '../../utils/seo';
 
 const SORT_MAP = {
@@ -79,6 +79,16 @@ const Shop = ({ categoryOverride = '' }) => {
           .sort((a, b) => a.level - b.level)[0]
       : undefined);
   const topLevel = categories.filter((c) => !c.parent);
+  // Shown only on the plain category page (no search, brand, offer or price filter).
+  const categoryDescription =
+    selectedNode?.description && !searchParam && !brandParam && !offersOnly && !maxPrice && pageParam === 1
+      ? sanitizeProductHtml(
+          String(selectedNode.description)
+            .replace(/<script[\s\S]*?<\/script>/gi, '')
+            .replace(/\son\w+="[^"]*"/gi, '')
+            .replace(/href="https?:\/\/(www\.)?jaipurio\.in\/*/gi, 'href="/')
+        )
+      : '';
   // Home / Shop / Home & Living / … / current — every level is a link
   const trail = (() => {
     const chain = [];
@@ -348,6 +358,15 @@ const Shop = ({ categoryOverride = '' }) => {
               <ChevronRight size={16} />
             </button>
           </div>
+        ) : null}
+
+        {/* The category's own text from admin (Admin -> Product categories -> description).
+            Before, only the server HTML carried it and the page itself never showed it. */}
+        {categoryDescription ? (
+          <section
+            className="mt-8 max-w-3xl font-dm text-[13px] sm:text-[14px] leading-relaxed text-[#4A3A30] [&_h2]:font-playfair [&_h2]:text-[18px] sm:[&_h2]:text-[22px] [&_h2]:text-[#3F261B] [&_h2]:font-semibold [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:text-[#3F261B] [&_h3]:mt-4 [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-5 [&_ul]:list-disc [&_a]:text-[#8B2E3A] [&_a]:underline"
+            dangerouslySetInnerHTML={{ __html: categoryDescription }}
+          />
         ) : null}
       </div>
     </div>
