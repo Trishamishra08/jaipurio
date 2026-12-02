@@ -91,9 +91,26 @@ async function pageFor(path, m) {
     const or = [{ slug: key }];
     if (mongoose.Types.ObjectId.isValid(key)) or.push({ _id: key });
     const p = await m.Product.findOne({ $and: [LIVE_PRODUCT, { $or: or }] })
-      .select('name title slug description image category seo')
+      .select('name title slug description image category categoryRef seo')
       .lean();
     if (!p) return null;
+    // Same links a visitor sees: breadcrumb (Home / Shop / category) and the
+    // related row, here the other live products in the same category.
+    const cat = p.categoryRef && mongoose.Types.ObjectId.isValid(String(p.categoryRef))
+      ? await m.Category.findOne({ _id: p.categoryRef, isActive: { $ne: false } }).select('title slug').lean()
+      : p.category
+        ? await m.Category.findOne({ title: p.category, isActive: { $ne: false } }).select('title slug').lean()
+        : null;
+    const productLinks = [{ href: '/home', text: 'Home' }, { href: '/shop', text: 'Shop' }];
+    if (cat && usable(cat.slug)) {
+      productLinks.push({ href: `/product-categories/${cat.slug}`, text: cat.title });
+      const same = await m.Product.find({ $and: [LIVE_PRODUCT, { _id: { $ne: p._id } }, { $or: [{ categoryIds: cat._id }, { category: cat.title }] }] })
+        .select('name title slug')
+        .sort({ updatedAt: -1 })
+        .limit(9)
+        .lean();
+      productLinks.push(...same.filter((r) => usable(r.slug) && r.slug !== p.slug).slice(0, 8).map(productLink));
+    }
     const g = p.seo?.general || {};
     const name = p.name || p.title;
     const path = `/products/${encodeURIComponent(p.slug || p._id)}`;
@@ -118,7 +135,7 @@ async function pageFor(path, m) {
           ].map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${SITE_URL}${it.path}` })),
         },
       ],
-      links: [{ href: '/shop', text: 'Shop' }],
+      links: productLinks,
     };
   }
 
