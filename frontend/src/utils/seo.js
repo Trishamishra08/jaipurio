@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 // with its own values; on unmount the site-wide defaults come back.
 
 export const SITE_NAME = 'Jaipurio';
-export const DEFAULT_TITLE = 'Jaipurio | Handcrafted Marble, Mitti & Rajasthani Handicrafts';
+export const DEFAULT_TITLE = 'Jaipurio | Handcrafted Marble, Mitti & Rajasthani Crafts';
 export const DEFAULT_DESCRIPTION =
   'Shop authentic handcrafted marble idols, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery.';
 export const DEFAULT_IMAGE = '/jaipurio_banner.png';

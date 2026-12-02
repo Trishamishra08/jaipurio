@@ -62,7 +62,7 @@ async function pageFor(path, m) {
     const cats = await liveCategories(m);
     return {
       // Same values as components/user/Home.jsx
-      title: 'Jaipurio | Handcrafted Marble Idols, Mitti Pottery & Rajasthani Handicrafts',
+      title: 'Jaipurio | Marble Idols, Mitti Pottery & Rajasthani Crafts',
       description: 'Shop authentic handcrafted marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery, secure payments.',
       path: '/home',
       h1: 'Jaipurio: Handcrafted Marble Idols, Mitti Pottery and Rajasthani Handicrafts',
