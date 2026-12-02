@@ -171,10 +171,15 @@ async function pageFor(path, m) {
   }
 
   if ((parts[0] === 'blog' || parts[0] === 'journal') && parts.length === 2 && usable(parts[1])) {
-    const b = await m.Blog.findOne({ slug: parts[1], status: 'Published' })
+    // Same lookup as the blog page (and /api/blogs/exists): slug, Mongo id or old numeric id.
+    // An id URL gets the article's own title and its canonical on the slug URL, not the
+    // site-wide default title and description (Owner's Work #457, #460, #464, #468).
+    const key = parts[1];
+    const by = /^[0-9a-fA-F]{24}$/.test(key) ? { _id: key } : /^\d+$/.test(key) ? { $or: [{ legacyId: Number(key) }, { slug: key }] } : { slug: key };
+    const b = await m.Blog.findOne({ ...by, status: 'Published' })
       .select('title slug excerpt description content image seo seoTitle seoDescription author createdAt updatedAt')
       .lean();
-    if (!b) return null;
+    if (!b || !usable(b.slug)) return null;
     const path = `/blog/${b.slug}`;
     const excerpt = b.excerpt || b.description || '';
     return {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useLocation } from 'react-router-dom';
 import { ShopProvider } from './context/ShopContext';
 import AdsenseInjector from './components/shared/AdsenseInjector';
@@ -30,81 +30,81 @@ import BlogDetail from './components/user/BlogDetail';
 import Auth from './components/user/Auth';
 import Register from './components/user/Register';
 
-import VendorLayout from './components/vendor/VendorLayout';
-import VendorAuthGuard from './components/vendor/VendorAuthGuard';
-import VendorLogin from './components/vendor/VendorLogin';
-import VendorRegister from './components/vendor/VendorRegister';
-import VendorHome from './components/vendor/VendorHome';
-import VendorProducts from './components/vendor/VendorProducts';
-import VendorAddProduct from './components/vendor/VendorAddProduct';
-import VendorInventory from './components/vendor/VendorInventory';
-import VendorOrders from './components/vendor/VendorOrders';
-import VendorIncompleteOrders from './components/vendor/VendorIncompleteOrders';
-import VendorShipments from './components/vendor/VendorShipments';
-import VendorReturns from './components/vendor/VendorReturns';
-import VendorLogistics from './components/vendor/VendorLogistics';
-import VendorEarnings from './components/vendor/VendorEarnings';
-import VendorPayouts from './components/vendor/VendorPayouts';
-import VendorCoupons from './components/vendor/VendorCoupons';
-import VendorReviews from './components/vendor/VendorReviews';
-import VendorNotifications from './components/vendor/VendorNotifications';
-import VendorAnalytics from './components/vendor/VendorAnalytics';
-import VendorSupport from './components/vendor/VendorSupport';
-import VendorStorefront from './components/vendor/VendorStorefront';
-import VendorSettings from './components/vendor/VendorSettings';
-import AdminEcommerceReports from './components/admin/ecommerce/AdminEcommerceReports';
-import AdminEcommerceOrders from './components/admin/ecommerce/AdminEcommerceOrders';
-import AdminEcommerceOrderEdit from './components/admin/ecommerce/AdminEcommerceOrderEdit';
-import AdminEcommerceIncompleteOrders from './components/admin/ecommerce/AdminEcommerceIncompleteOrders';
-import AdminEcommerceOrderReturns from './components/admin/ecommerce/AdminEcommerceOrderReturns';
-import AdminEcommerceShipments from './components/admin/ecommerce/AdminEcommerceShipments';
-import AdminEcommerceInvoices from './components/admin/ecommerce/AdminEcommerceInvoices';
-import AdminEcommerceProducts from './components/admin/ecommerce/AdminEcommerceProducts';
-import AdminEcommerceProductEdit from './components/admin/ecommerce/AdminEcommerceProductEdit';
-import AdminEcommerceProductPrices from './components/admin/ecommerce/AdminEcommerceProductPrices';
-import AdminEcommerceProductInventory from './components/admin/ecommerce/AdminEcommerceProductInventory';
-import AdminEcommerceProductCategories from './components/admin/ecommerce/AdminEcommerceProductCategories';
-import AdminEcommerceProductTags from './components/admin/ecommerce/AdminEcommerceProductTags';
-import AdminEcommerceProductTagEdit from './components/admin/ecommerce/AdminEcommerceProductTagEdit';
-import AdminEcommerceProductAttributeSets from './components/admin/ecommerce/AdminEcommerceProductAttributeSets';
-import AdminEcommerceProductAttributeSetEdit from './components/admin/ecommerce/AdminEcommerceProductAttributeSetEdit';
-import AdminEcommerceProductOptions from './components/admin/ecommerce/AdminEcommerceProductOptions';
-import AdminEcommerceProductOptionEdit from './components/admin/ecommerce/AdminEcommerceProductOptionEdit';
-import AdminEcommerceProductCollections from './components/admin/ecommerce/AdminEcommerceProductCollections';
-import AdminEcommerceProductCollectionEdit from './components/admin/ecommerce/AdminEcommerceProductCollectionEdit';
-import AdminEcommerceProductLabels from './components/admin/ecommerce/AdminEcommerceProductLabels';
-import AdminEcommerceProductLabelEdit from './components/admin/ecommerce/AdminEcommerceProductLabelEdit';
-import AdminEcommerceBrands from './components/admin/ecommerce/AdminEcommerceBrands';
-import AdminEcommerceBrandEdit from './components/admin/ecommerce/AdminEcommerceBrandEdit';
-import AdminEcommerceReviews from './components/admin/ecommerce/AdminEcommerceReviews';
-import AdminEcommerceReviewCreate from './components/admin/ecommerce/AdminEcommerceReviewCreate';
-import AdminEcommerceFlashSales from './components/admin/ecommerce/AdminEcommerceFlashSales';
-import AdminEcommerceFlashSaleEdit from './components/admin/ecommerce/AdminEcommerceFlashSaleEdit';
-import AdminEcommerceDiscounts from './components/admin/ecommerce/AdminEcommerceDiscounts';
-import AdminEcommerceDiscountEdit from './components/admin/ecommerce/AdminEcommerceDiscountEdit';
-import AdminEcommerceCustomers from './components/admin/ecommerce/AdminEcommerceCustomers';
-import AdminEcommerceCustomerEdit from './components/admin/ecommerce/AdminEcommerceCustomerEdit';
-import AdminEcommerceSpecificationGroups from './components/admin/ecommerce/AdminEcommerceSpecificationGroups';
-import AdminEcommerceSpecificationGroupEdit from './components/admin/ecommerce/AdminEcommerceSpecificationGroupEdit';
-import AdminEcommerceSpecificationAttributes from './components/admin/ecommerce/AdminEcommerceSpecificationAttributes';
-import AdminEcommerceSpecificationAttributeEdit from './components/admin/ecommerce/AdminEcommerceSpecificationAttributeEdit';
-import AdminEcommerceSpecificationTables from './components/admin/ecommerce/AdminEcommerceSpecificationTables';
-import AdminEcommerceSpecificationTableEdit from './components/admin/ecommerce/AdminEcommerceSpecificationTableEdit';
-import AdminMarketplaceReports from './components/admin/marketplace/AdminMarketplaceReports';
-import AdminMarketplaceStores from './components/admin/marketplace/AdminMarketplaceStores';
-import AdminMarketplaceStoreEdit from './components/admin/marketplace/AdminMarketplaceStoreEdit';
-import AdminMarketplaceWithdrawals from './components/admin/marketplace/AdminMarketplaceWithdrawals';
-import AdminMarketplaceWithdrawalEdit from './components/admin/marketplace/AdminMarketplaceWithdrawalEdit';
-import AdminBanners from './components/admin/AdminBanners';
-import AdminMedia from './components/admin/AdminMedia';
-import AdminPages from './components/admin/AdminPages';
-import AdminPageEdit from './components/admin/AdminPageEdit';
-import AdminBlogs from './components/admin/AdminBlogs';
-import AdminBlogEdit from './components/admin/AdminBlogEdit';
-import AdminBlogCategories from './components/admin/AdminBlogCategories';
-import AdminRoutes from './components/admin/AdminRoutes';
-import AdminAuthGuard from './components/admin/AdminAuthGuard';
-import AdminLogin from './components/admin/AdminLogin';
+const VendorLayout = lazy(() => import('./components/vendor/VendorLayout'));
+const VendorAuthGuard = lazy(() => import('./components/vendor/VendorAuthGuard'));
+const VendorLogin = lazy(() => import('./components/vendor/VendorLogin'));
+const VendorRegister = lazy(() => import('./components/vendor/VendorRegister'));
+const VendorHome = lazy(() => import('./components/vendor/VendorHome'));
+const VendorProducts = lazy(() => import('./components/vendor/VendorProducts'));
+const VendorAddProduct = lazy(() => import('./components/vendor/VendorAddProduct'));
+const VendorInventory = lazy(() => import('./components/vendor/VendorInventory'));
+const VendorOrders = lazy(() => import('./components/vendor/VendorOrders'));
+const VendorIncompleteOrders = lazy(() => import('./components/vendor/VendorIncompleteOrders'));
+const VendorShipments = lazy(() => import('./components/vendor/VendorShipments'));
+const VendorReturns = lazy(() => import('./components/vendor/VendorReturns'));
+const VendorLogistics = lazy(() => import('./components/vendor/VendorLogistics'));
+const VendorEarnings = lazy(() => import('./components/vendor/VendorEarnings'));
+const VendorPayouts = lazy(() => import('./components/vendor/VendorPayouts'));
+const VendorCoupons = lazy(() => import('./components/vendor/VendorCoupons'));
+const VendorReviews = lazy(() => import('./components/vendor/VendorReviews'));
+const VendorNotifications = lazy(() => import('./components/vendor/VendorNotifications'));
+const VendorAnalytics = lazy(() => import('./components/vendor/VendorAnalytics'));
+const VendorSupport = lazy(() => import('./components/vendor/VendorSupport'));
+const VendorStorefront = lazy(() => import('./components/vendor/VendorStorefront'));
+const VendorSettings = lazy(() => import('./components/vendor/VendorSettings'));
+const AdminEcommerceReports = lazy(() => import('./components/admin/ecommerce/AdminEcommerceReports'));
+const AdminEcommerceOrders = lazy(() => import('./components/admin/ecommerce/AdminEcommerceOrders'));
+const AdminEcommerceOrderEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceOrderEdit'));
+const AdminEcommerceIncompleteOrders = lazy(() => import('./components/admin/ecommerce/AdminEcommerceIncompleteOrders'));
+const AdminEcommerceOrderReturns = lazy(() => import('./components/admin/ecommerce/AdminEcommerceOrderReturns'));
+const AdminEcommerceShipments = lazy(() => import('./components/admin/ecommerce/AdminEcommerceShipments'));
+const AdminEcommerceInvoices = lazy(() => import('./components/admin/ecommerce/AdminEcommerceInvoices'));
+const AdminEcommerceProducts = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProducts'));
+const AdminEcommerceProductEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductEdit'));
+const AdminEcommerceProductPrices = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductPrices'));
+const AdminEcommerceProductInventory = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductInventory'));
+const AdminEcommerceProductCategories = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductCategories'));
+const AdminEcommerceProductTags = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductTags'));
+const AdminEcommerceProductTagEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductTagEdit'));
+const AdminEcommerceProductAttributeSets = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductAttributeSets'));
+const AdminEcommerceProductAttributeSetEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductAttributeSetEdit'));
+const AdminEcommerceProductOptions = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductOptions'));
+const AdminEcommerceProductOptionEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductOptionEdit'));
+const AdminEcommerceProductCollections = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductCollections'));
+const AdminEcommerceProductCollectionEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductCollectionEdit'));
+const AdminEcommerceProductLabels = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductLabels'));
+const AdminEcommerceProductLabelEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductLabelEdit'));
+const AdminEcommerceBrands = lazy(() => import('./components/admin/ecommerce/AdminEcommerceBrands'));
+const AdminEcommerceBrandEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceBrandEdit'));
+const AdminEcommerceReviews = lazy(() => import('./components/admin/ecommerce/AdminEcommerceReviews'));
+const AdminEcommerceReviewCreate = lazy(() => import('./components/admin/ecommerce/AdminEcommerceReviewCreate'));
+const AdminEcommerceFlashSales = lazy(() => import('./components/admin/ecommerce/AdminEcommerceFlashSales'));
+const AdminEcommerceFlashSaleEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceFlashSaleEdit'));
+const AdminEcommerceDiscounts = lazy(() => import('./components/admin/ecommerce/AdminEcommerceDiscounts'));
+const AdminEcommerceDiscountEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceDiscountEdit'));
+const AdminEcommerceCustomers = lazy(() => import('./components/admin/ecommerce/AdminEcommerceCustomers'));
+const AdminEcommerceCustomerEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceCustomerEdit'));
+const AdminEcommerceSpecificationGroups = lazy(() => import('./components/admin/ecommerce/AdminEcommerceSpecificationGroups'));
+const AdminEcommerceSpecificationGroupEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceSpecificationGroupEdit'));
+const AdminEcommerceSpecificationAttributes = lazy(() => import('./components/admin/ecommerce/AdminEcommerceSpecificationAttributes'));
+const AdminEcommerceSpecificationAttributeEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceSpecificationAttributeEdit'));
+const AdminEcommerceSpecificationTables = lazy(() => import('./components/admin/ecommerce/AdminEcommerceSpecificationTables'));
+const AdminEcommerceSpecificationTableEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceSpecificationTableEdit'));
+const AdminMarketplaceReports = lazy(() => import('./components/admin/marketplace/AdminMarketplaceReports'));
+const AdminMarketplaceStores = lazy(() => import('./components/admin/marketplace/AdminMarketplaceStores'));
+const AdminMarketplaceStoreEdit = lazy(() => import('./components/admin/marketplace/AdminMarketplaceStoreEdit'));
+const AdminMarketplaceWithdrawals = lazy(() => import('./components/admin/marketplace/AdminMarketplaceWithdrawals'));
+const AdminMarketplaceWithdrawalEdit = lazy(() => import('./components/admin/marketplace/AdminMarketplaceWithdrawalEdit'));
+const AdminBanners = lazy(() => import('./components/admin/AdminBanners'));
+const AdminMedia = lazy(() => import('./components/admin/AdminMedia'));
+const AdminPages = lazy(() => import('./components/admin/AdminPages'));
+const AdminPageEdit = lazy(() => import('./components/admin/AdminPageEdit'));
+const AdminBlogs = lazy(() => import('./components/admin/AdminBlogs'));
+const AdminBlogEdit = lazy(() => import('./components/admin/AdminBlogEdit'));
+const AdminBlogCategories = lazy(() => import('./components/admin/AdminBlogCategories'));
+const AdminRoutes = lazy(() => import('./components/admin/AdminRoutes'));
+const AdminAuthGuard = lazy(() => import('./components/admin/AdminAuthGuard'));
+const AdminLogin = lazy(() => import('./components/admin/AdminLogin'));
 import CmsPage from './components/user/CmsPage';
 import { DEFAULT_PRIVACY_POLICY } from './data/privacyPolicy';
 import CityPage, { ShipsToIndex } from './components/user/CityPage';
@@ -165,6 +165,9 @@ function App() {
         <PushBootstrap />
         <PushToast />
         <SplashGate />
+        {/* Admin and vendor screens load as separate files, only when opened, so the
+            storefront does not download them (mobile LCP). */}
+        <Suspense fallback={null}>
         <Routes>
           {/* Website and app both open with the camel video splash (once per visit), then home or login. */}
           <Route path="/" element={<SplashPage />} />
@@ -355,6 +358,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </Suspense>
       </Router>
     </ShopProvider>
   );
