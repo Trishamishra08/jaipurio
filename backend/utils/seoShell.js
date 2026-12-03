@@ -69,10 +69,22 @@ const toMetaDescription = (text = '', max = 160) => {
 };
 
 /** Same rule as frontend usePageSeo: "| Jaipurio" is added when the title lacks the brand. */
+const shortTitle = (t, max = 60) => {
+  if (t.length <= max) return t;
+  const parts = t.split(/(\s+[|\u2013-]\s+|:\s+)/);
+  let out = parts[0];
+  for (let i = 1; i + 1 < parts.length && (out + parts[i] + parts[i + 1]).trimEnd().length <= max; i += 2) out += parts[i] + parts[i + 1];
+  // A first segment that is very short ("Jaipurio") says too little: cut the whole title at a word.
+  if (out.length > max || out.length < 40) out = t.slice(0, max + 1).replace(/\s+\S*$/, '').slice(0, max);
+  return out.replace(/[\s|:,&\u2013-]+$/, '');
+};
+// end shortTitle
 const fullTitle = (title) => {
   const t = plainText(title);
   if (!t) return '';
-  return /jaipurio/i.test(t) ? t : `${t} | ${SITE_NAME}`;
+  if (/jaipurio/i.test(t)) return shortTitle(t);
+  const withBrand = `${t} | ${SITE_NAME}`;
+  return withBrand.length <= 60 ? withBrand : shortTitle(t);
 };
 
 const absoluteUrl = (origin, pathOrUrl) => {
@@ -136,4 +148,14 @@ function renderShell(shell, page, origin) {
   return html;
 }
 
-module.exports = { renderShell, plainText, paragraphs, toMetaDescription, fullTitle, escapeHtml, SITE_NAME };
+const GA_HOSTS = new Set(['jaipurio.in', 'www.jaipurio.in']);
+/** Same rules as frontend utils/ga4.js: real G- ID, live host only. The app then reuses this script. */
+function withGaTag(html, rawId, host) {
+  const id = String(rawId || '').trim().toUpperCase();
+  if (!/^G-[A-Z0-9]{6,12}$/.test(id) || /^G-X+$/.test(id)) return html;
+  if (!GA_HOSTS.has(String(host || '').toLowerCase().split(':')[0])) return html;
+  if (html.includes('googletagmanager.com/gtag/js')) return html;
+  return html.replace('</head>', `  <script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>\n  </head>`);
+}
+
+module.exports = { renderShell, withGaTag, plainText, paragraphs, toMetaDescription, fullTitle, escapeHtml, SITE_NAME };

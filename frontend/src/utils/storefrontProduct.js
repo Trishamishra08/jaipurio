@@ -2,61 +2,15 @@
  * Maps backend product records to the storefront shape used by ShopContext / ProductDetail.
  */
 import { mediaUrl } from '../data/cloudinaryMedia';
+import { stripClaimsHtml, hasClaim } from './claims';
 
-const isStubHtml = (html) => {
-  const plain = String(html || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return !plain || plain.length < 180;
-};
-
-const buildDescriptionHtml = (productName = 'Jaipurio handmade piece') =>
-  `<p><strong>Ready to bring authentic Jaipur craftsmanship home?</strong> Our ${productName} is handcrafted for everyday beauty and lasting heritage.</p>
-<p><strong>What You'll Receive:</strong></p>
-<ul>
-<li>Genuine artisan-made piece from Jaipur</li>
-<li>Premium mitti / marble craftsmanship</li>
-<li>Thoughtful design for home and ritual use</li>
-<li>Secure packaging with care guidance</li>
-<li>Trusted by families who choose handmade over factory ware</li>
-</ul>`;
-
-const buildContentHtml = (productName = 'Jaipurio handmade piece') =>
-  `<p>Elevate your space with our ${productName}. Each piece is finished by hand so small variations in tone and texture are a mark of authenticity — not factory moulds.</p>
-<h3>Why families choose Jaipurio</h3>
-<p><strong>Mass-produced décor fades fast.</strong> Our artisans work with traditional methods so your piece stays beautiful for years of daily use, gifting, and festive rituals.</p>
-<figure class="table">
-<table>
-<thead><tr><th>Detail</th><th>What you get</th><th>Why it matters</th></tr></thead>
-<tbody>
-<tr><td>Origin</td><td>Jaipur artisan workshops</td><td>Real heritage craft</td></tr>
-<tr><td>Make</td><td>Handmade finish</td><td>Unique character in every piece</td></tr>
-<tr><td>Use</td><td>Home, puja and gifting</td><td>Beauty with purpose</td></tr>
-<tr><td>Care</td><td>Simple dry / soft-cloth clean</td><td>Easy everyday maintenance</td></tr>
-</tbody>
-</table>
-</figure>
-<h3>A note from the workshop</h3>
-<p><strong>Result:</strong> When you choose ${productName} from Jaipurio, you support living craft traditions and bring a piece of Rajasthan into your home.</p>`;
-
-const ensureRichCopy = (name, description, content) => {
-  const productName = name || 'Jaipurio handmade piece';
-  let nextDescription = isStubHtml(description)
-    ? buildDescriptionHtml(productName)
-    : description;
-  let nextContent = isStubHtml(content)
-    ? isStubHtml(description)
-      ? buildContentHtml(productName)
-      : String(description)
-    : content;
-  if (nextDescription && nextContent && nextDescription === nextContent) {
-    nextDescription = buildDescriptionHtml(productName);
-    nextContent = buildContentHtml(productName);
-  }
-  return { description: nextDescription, content: nextContent };
-};
+// Products with little or no text used to get a made-up template ("Premium mitti / marble
+// craftsmanship", "Trusted by families ...") even on clothes. Owner, 2 Dec 2026: no
+// invented copy. The page shows only what is saved for the product.
+const ensureRichCopy = (name, description, content) => ({
+  description: description || '',
+  content: content || description || '',
+});
 export function parseProductFaqs(faqs) {
   if (!faqs) return [];
   if (Array.isArray(faqs)) {
@@ -79,6 +33,16 @@ export function parseProductFaqs(faqs) {
     }
   } catch {
     /* plain text format */
+  }
+  // HTML written from admin or the connector: <h3>Question</h3><p>Answer</p> ...
+  // Marked html: only these are shown on the product page. The JSON rows include the
+  // admin editor's sample FAQs (certificates, QR codes, lifetime guarantee), which are
+  // not facts for every product.
+  if (/<h[2-6][^>]*>/i.test(String(faqs))) {
+    const text = (html) => String(html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    return [...String(faqs).matchAll(/<h[2-6][^>]*>([\s\S]*?)<\/h[2-6]>([\s\S]*?)(?=<h[2-6][^>]*>|$)/gi)]
+      .map((m) => ({ q: text(m[1]), a: text(m[2]), html: true }))
+      .filter((row) => row.q && row.a);
   }
   const rows = [];
   String(faqs)
@@ -213,7 +177,7 @@ export function mapApiProductToStorefront(raw) {
     '';
 
   const name = cleanProductName(raw.title || raw.name || '');
-  const copy = ensureRichCopy(name, sanitizeProductHtml(raw.description), sanitizeProductHtml(raw.content));
+  const copy = ensureRichCopy(name, stripClaimsHtml(sanitizeProductHtml(raw.description)), stripClaimsHtml(sanitizeProductHtml(raw.content)));
 
   const formattedWeight = formatProductWeight(raw.weight);
   const weightKgNumber = typeof raw.weight === 'number'
@@ -257,7 +221,7 @@ export function mapApiProductToStorefront(raw) {
     stockStatus: raw.stockStatus,
     warehouse: raw.warehouse,
     trackQuantity: raw.trackQuantity,
-    faqs: parseProductFaqs(raw.faqs),
+    faqs: parseProductFaqs(raw.faqs).filter((f) => !hasClaim(`${f.q} ${f.a}`)),
     attributes: raw.attributes || [],
     options: raw.options || [],
     isFeatured: Boolean(raw.isFeatured),
