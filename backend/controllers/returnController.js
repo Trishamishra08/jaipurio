@@ -62,7 +62,7 @@ const createReturn = async (req, res) => {
       source: 'return-request',
       forwarded: 'seller and admin notification, admin return list',
       data: { rma: item.rmaNumber, kind: 'Refund' },
-    });
+    }, req);
 
     res.status(201).json({ success: true, data: serializeReturn(item) });
   } catch (error) {
