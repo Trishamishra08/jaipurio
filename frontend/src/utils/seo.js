@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 // with its own values; on unmount the site-wide defaults come back.
 
 export const SITE_NAME = 'Jaipurio';
-export const DEFAULT_TITLE = 'Jaipurio | Handcrafted Marble, Mitti & Rajasthani Handicrafts';
+export const DEFAULT_TITLE = 'Jaipurio | Handcrafted Marble, Mitti & Rajasthani Crafts';
 export const DEFAULT_DESCRIPTION =
   'Shop authentic handcrafted marble idols, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery.';
 export const DEFAULT_IMAGE = '/jaipurio_banner.png';
@@ -103,6 +103,18 @@ const applySeo = ({ title, description, canonical, image, type, robots, jsonLd }
  * @param {object|object[]|string} [opts.jsonLd]
  * @param {boolean} [opts.ready=true]  false while data is loading (keeps defaults)
  */
+/** Same rule as backend utils/seoShell.js: <title> at most 60 characters, cut at a separator or word. */
+const shortTitle = (t, max = 60) => {
+  if (t.length <= max) return t;
+  const parts = t.split(/(\s+[|\u2013-]\s+|:\s+)/);
+  let out = parts[0];
+  for (let i = 1; i + 1 < parts.length && (out + parts[i] + parts[i + 1]).trimEnd().length <= max; i += 2) out += parts[i] + parts[i + 1];
+  // A first segment that is very short ("Jaipurio") says too little: cut the whole title at a word.
+  if (out.length > max || out.length < 40) out = t.slice(0, max + 1).replace(/\s+\S*$/, '').slice(0, max);
+  return out.replace(/[\s|:,&\u2013-]+$/, '');
+};
+// end shortTitle
+
 export const usePageSeo = (opts = {}) => {
   const {
     title,
@@ -122,8 +134,10 @@ export const usePageSeo = (opts = {}) => {
     const fullTitle = !title
       ? DEFAULT_TITLE
       : /jaipurio/i.test(title)
-        ? title
-        : `${title} | ${SITE_NAME}`;
+        ? shortTitle(title)
+        : `${title} | ${SITE_NAME}`.length <= 60
+          ? `${title} | ${SITE_NAME}`
+          : shortTitle(title);
     const canonicalUrl = noindex
       ? ''
       : canonical || absoluteUrl(path || window.location.pathname);

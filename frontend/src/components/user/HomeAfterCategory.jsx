@@ -505,7 +505,6 @@ const HomeAfterCategory = () => {
   const { products: popular } = useShop();
   const mixed = useMixedProducts();
   const products = mixed.length ? mixed : popular;
-  const [left, setLeft] = useState({ h: 12, m: 44, s: 46 });
   const mitti = useMemo(() => products.slice(0, 6), [products]);
   // Live catalog slices for every "product card" rail on this page — these
   // used to come from a hardcoded CATALOG array (real-sounding names paired
@@ -641,37 +640,8 @@ const HomeAfterCategory = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryKey]);
-  const sampleMaxDiscount = useMemo(
-    () =>
-      products.reduce((max, p) => {
-        const d = p.oldPrice && p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
-        return d > max ? d : max;
-      }, 0),
-    [products]
-  );
-  // Real biggest discount in the catalogue (from the offers feed), else the sample's.
-  const maxDiscount = Math.max(0, ...(customOfferTiles || []).map((t) => t.maxDiscount || 0)) || sampleMaxDiscount;
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      setLeft((t) => {
-        let { h, m, s } = t;
-        if (s > 0) s -= 1;
-        else if (m > 0) {
-          m -= 1;
-          s = 59;
-        } else if (h > 0) {
-          h -= 1;
-          m = 59;
-          s = 59;
-        }
-        return { h, m, s };
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, []);
 
-  const pad = (n) => String(n).padStart(2, '0');
 
   const renderers = {
     offers: () => (
@@ -807,38 +777,19 @@ const HomeAfterCategory = () => {
             <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#6F241D] text-white px-3 py-3 sm:px-6 sm:py-5">
               <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
               <div className="absolute right-10 -bottom-10 w-20 h-20 rounded-full bg-white/5 pointer-events-none" />
-              <p className="font-body text-[8px] sm:text-[10px] tracking-[0.16em] uppercase text-[#E8D4B5]">
-                Limited Time
-              </p>
+              {/* Owner, 2 Dec: no "Limited Time", countdown, "Ends soon" or "Up to N% off" claims here. */}
               <h3 className="font-playfair font-semibold text-[16px] sm:text-[24px] leading-tight mt-0.5">
-                {maxDiscount > 0 ? `Festive Flash Sale — Up to ${maxDiscount}% off` : 'Festive Flash Sale'}
+                Products on offer
               </h3>
               <p className="font-body text-[10px] sm:text-[12px] text-white/80 mt-0.5 leading-snug">
-                Across our handcrafted catalog. Ends soon.
+                The price shown on each product page is the price you pay.
               </p>
               <div className="flex items-center gap-1.5 sm:gap-2.5 mt-2.5">
-                {[
-                  [pad(left.h), 'Hrs'],
-                  [pad(left.m), 'Min'],
-                  [pad(left.s), 'Sec'],
-                ].map(([v, l], i) => (
-                  <div
-                    key={l}
-                    className={`w-11 h-11 sm:w-14 sm:h-14 rounded-lg bg-[#4A1614] flex flex-col items-center justify-center ${
-                      i === 2 ? 'flash-tick' : ''
-                    }`}
-                  >
-                    <strong className="font-body text-[13px] sm:text-[16px] leading-none">{v}</strong>
-                    <span className="font-body text-[7px] sm:text-[8px] uppercase tracking-wider text-white/65 mt-0.5">
-                      {l}
-                    </span>
-                  </div>
-                ))}
                 <Link
                   to="/shop?offers=1"
                   className="ml-auto bg-white text-[#6F241D] font-body text-[10px] sm:text-[12px] font-semibold px-3 sm:px-5 py-2 sm:py-2.5 rounded-full shrink-0"
                 >
-                  Shop the Sale
+                  See offers
                 </Link>
               </div>
             </div>
