@@ -74,6 +74,10 @@ services:
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-}
       WITHDRAWAL_FEE_RATE: ${WITHDRAWAL_FEE_RATE:-}
 
+      # SEO Intel CRM copy of customer queries (empty = off)
+      CRM_URL: ${CRM_URL:-}
+      CRM_TOKEN: ${CRM_TOKEN:-}
+
       # Rate limits (empty = code defaults in backend/middlewares/rateLimiter.js)
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-}

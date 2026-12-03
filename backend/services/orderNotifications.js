@@ -1,4 +1,5 @@
 const { notify, orderRef, orderVendorIds } = require('./notify');
+const { sendToCrm } = require('./crm');
 
 /**
  * Notifications that go out when a new order is created:
@@ -12,6 +13,18 @@ async function notifyOrderCreated(order, { paid = false } = {}) {
   const orderNumber = orderRef(order);
   const total = order.totalPrice;
   const id = order._id;
+
+  sendToCrm({
+    kind: 'order',
+    name: order.customerName,
+    phone: order.customerPhone,
+    email: order.customerEmail,
+    subject: `New order ${orderNumber}`,
+    ref: orderNumber,
+    source: 'order-placed',
+    forwarded: 'customer, seller and admin notification, admin order list',
+    data: { total, cod: !paid, items: (order.orderItems || []).length, city: order.shippingAddress?.city },
+  });
 
   await notify({
     event: paid ? 'order.paid' : 'order.placed',

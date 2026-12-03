@@ -1,5 +1,6 @@
 const Consultation = require('../models/consultationModel');
 const { notify } = require('../services/notify');
+const { sendToCrm } = require('../services/crm');
 
 // @desc    Create a consultation request
 // @route   POST /api/consultations
@@ -28,6 +29,18 @@ const createConsultation = async (req, res, next) => {
       data: { name: consultation.name, phone: consultation.phone },
       relatedId: consultation._id,
       relatedModel: 'Consultation',
+    });
+    sendToCrm({
+      kind: 'enquiry',
+      name: consultation.name,
+      phone: consultation.phone,
+      email: consultation.email,
+      subject: 'Consultation request',
+      message: consultation.concern,
+      ref: String(consultation._id),
+      source: 'consultation-form',
+      forwarded: 'admin notification, admin consultation list',
+      data: { date: consultation.date, time: consultation.time },
     });
     res.status(201).json({
       success: true,
