@@ -214,8 +214,10 @@ const squash = (s) => String(s || '').replace(/\r\n/g, '\n').replace(/[ \t]+$/gm
 // The previous built-in default also blocked /login and /register, which kept
 // Google from seeing their noindex tag (so the bare URLs stayed in results).
 const withoutAuthBlocks = (text) => squash(text).replace(/^Disallow: \/(login|register)\n/gm, '');
+const { isOldDefault } = require('./utils/robotsDefaults');
 const isLegacyDefaultRobots = (text, currentDefault) =>
   squash(text) === squash(LEGACY_DEFAULT_ROBOTS) ||
+  isOldDefault(text, currentDefault) ||
   (squash(text) !== squash(currentDefault) && withoutAuthBlocks(text) === squash(currentDefault));
 app.get('/robots.txt', async (req, res) => {
   if (!isIndexableRequest(req)) {

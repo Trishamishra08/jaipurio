@@ -75,15 +75,7 @@ Disallow: /*?*q=
 Disallow: /*?*ref=
 Allow: /
 
-# AI TRAINING BOTS — BLOCKED
-User-agent: GPTBot
-Disallow: /
-User-agent: ClaudeBot
-Disallow: /
-User-agent: CCBot
-Disallow: /
-User-agent: Google-Extended
-Disallow: /
+# AGGRESSIVE SCRAPER — BLOCKED (AI training bots allowed: owner policy, 3 Dec 2026)
 User-agent: Bytespider
 Disallow: /
 
