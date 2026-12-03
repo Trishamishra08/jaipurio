@@ -91,7 +91,7 @@ test('unknown product, unpublished blog and app screens leave the shell untouche
   const m = fakeModels();
   assert.equal(await pageFor('/products/nope', m), null);
   assert.equal(await pageFor('/blog/nope', m), null);
-  for (const p of ['/checkout', '/login', '/profile', '/orders', '/admin', '/vendor/dashboard']) assert.equal(await pageFor(p, m), null, p);
+  for (const p of ['/admin', '/vendor/dashboard', '/vendor/login']) assert.equal(await pageFor(p, m), null, p);
   assert.equal(renderShell(SHELL, null, 'https://jaipurio.in'), SHELL);
 });
 
@@ -160,4 +160,70 @@ test('nginx sends "/" through the API shell (crawlers still get the 301 to /home
   assert.match(root, /return 301 https:\/\/\$host\/home;/);
   assert.match(root, /try_files \/__no_such_file__ @shell;/);
   assert.doesNotMatch(root, /try_files \/index\.html/);
+});
+
+test('contact page: own title, one H1, address, phone and email in the server HTML (owner rows #466, #476, #622)', async () => {
+  const page = await pageFor('/contact', fakeModels());
+  const html = renderShell(SHELL, page, 'https://jaipurio.in');
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/contact" \/>/);
+  assert.equal((html.match(/<h1>/g) || []).length, 1);
+  assert.match(html, /<h1>Contact Us<\/h1>/);
+  assert.match(html, /133-134, Jandu 4 Apartment, Jaipur, Rajasthan 302012/);
+  assert.match(html, /href="tel:\+919929949258"/);
+  assert.match(html, /href="mailto:info@jaipurio\.com"/);
+});
+
+test('home: Organization schema carries the contact page details, text and a tap-to-call link (owner rows #676, #725, #726)', async () => {
+  const page = await pageFor('/home', fakeModels());
+  const org = page.jsonLd.find((j) => j['@type'] === 'Organization');
+  assert.equal(org.telephone, '+91 9929949258');
+  assert.equal(org.email, 'info@jaipurio.com');
+  assert.equal(org.address.postalCode, '302012');
+  assert.ok(page.text.length >= 2);
+  assert.ok(page.links.some((l) => l.href === 'tel:+919929949258'));
+  const html = renderShell(SHELL, page, 'https://jaipurio.in');
+  assert.equal((html.match(/<h1>/g) || []).length, 1);
+});
+
+test('long stored titles are cut at a natural break to 60 characters or less (owner rows #101, #406, #464)', () => {
+  const { fullTitle, fitTitle } = require('../utils/seoShell');
+  const long = 'Ram Darbar Statue in Marble: Divine Family Masterpiece | Luxury Temple';
+  assert.equal(fullTitle(long), 'Ram Darbar Statue in Marble: Divine Family Masterpiece');
+  assert.ok(fitTitle('Word '.repeat(30)).length <= 60);
+  assert.equal(fullTitle('Sign In'), 'Sign In | Jaipurio');
+  assert.equal(fullTitle('x'.repeat(10) + ' ' + 'y'.repeat(70)).length <= 60, true);
+});
+
+test('account screens: own title, description and H1, noindex and no canonical (owner rows #460, #623, #234, #225)', async () => {
+  const m = fakeModels();
+  const seen = new Set();
+  for (const p of ['/login', '/register', '/orders', '/wishlist', '/profile', '/checkout']) {
+    const page = await pageFor(p, m);
+    const html = renderShell(SHELL, page, 'https://jaipurio.in');
+    assert.match(html, /<meta name="robots" content="noindex, follow" \/>/, p);
+    assert.doesNotMatch(html, /rel="canonical"/, p);
+    assert.equal((html.match(/<h1>/g) || []).length, 1, p);
+    seen.add(html.match(/<title>(.*?)<\/title>/)[1]);
+    seen.add(html.match(/name="description" content="(.*?)"/)[1]);
+  }
+  assert.equal(seen.size, 12, 'every screen has its own title and description');
+});
+
+test('product page carries Product schema from the record: price, stock, brand, images', async () => {
+  const m = fakeModels({ product: { _id: 'p1', name: 'Brass Diya', slug: 'brass-diya', description: 'Hand made.', image: '/i/a.jpg', images: ['/i/b.jpg'], price: 499, sku: 'BD-1', brand: 'Jaipurio Heritage', stockStatus: 'In Stock', reviews: 0, seo: {} } });
+  const html = renderShell(SHELL, await pageFor('/products/brass-diya', m), 'https://jaipurio.in');
+  const ld = JSON.parse(html.match(/data-page-schema="true">(.*?)<\/script>/)[1]);
+  assert.equal(ld['@type'], 'Product');
+  assert.equal(ld.offers.price, '499');
+  assert.equal(ld.offers.availability, 'https://schema.org/InStock');
+  assert.deepEqual(ld.image, ['https://jaipurio.in/i/a.jpg', 'https://jaipurio.in/i/b.jpg']);
+  assert.equal(ld.aggregateRating, undefined, 'no rating until someone reviewed');
+  const none = await pageFor('/products/brass-diya', fakeModels({ product: { _id: 'p1', name: 'X', slug: 'x', description: 'y', seo: {} } }));
+  assert.equal(none.jsonLd.filter(Boolean).length, 1, 'no price, no Product schema');
+});
+
+test('blog post opened by its id gets the slug as canonical', async () => {
+  const m = fakeModels({ blog: { title: 'Care for marble', slug: 'care-for-marble', content: '<p>Wipe softly.</p>' } });
+  const html = renderShell(SHELL, await pageFor('/blog/6aba542dac63cf455f4a2e89', m), 'https://jaipurio.in');
+  assert.match(html, /rel="canonical" href="https:\/\/jaipurio\.in\/blog\/care-for-marble"/);
 });

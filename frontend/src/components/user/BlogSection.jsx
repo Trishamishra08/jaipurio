@@ -12,7 +12,7 @@ const BlogSection = () => {
     description: 'Read guides on marble idols, terracotta and mitti pottery, Rajasthani jewellery and home decor: how they are made, how to care for them and what to gift.',
     path: '/blog',
   });
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const page = Math.max(1, parseInt(searchParams.get('page'), 10) || 1);
   const category = searchParams.get('category') || '';
 
@@ -49,12 +49,14 @@ const BlogSection = () => {
     };
   }, [page, category]);
 
-  const goToPage = (next) => {
+  // Real links (href) so Google can follow every page of posts (Owner's Work #221, #319:
+  // most posts were reachable only through a JavaScript button).
+  const pageHref = (n) => {
     const params = new URLSearchParams(searchParams);
-    if (next > 1) params.set('page', String(next));
+    if (n > 1) params.set('page', String(n));
     else params.delete('page');
-    setSearchParams(params);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const q = params.toString();
+    return q ? `/blog?${q}` : '/blog';
   };
 
   return (
@@ -95,25 +97,31 @@ const BlogSection = () => {
 
             {totalPages > 1 ? (
               <div className="flex items-center justify-center gap-1.5 mt-8">
-                <button
-                  type="button"
-                  onClick={() => goToPage(page - 1)}
-                  disabled={page <= 1}
-                  className="px-3 h-8 rounded-lg border border-[#E8E2D9] text-[#3F261B] text-[12px] font-semibold disabled:opacity-30"
-                >
-                  Prev
-                </button>
+                {page > 1 ? (
+                  <Link
+                    to={pageHref(page - 1)}
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="px-3 h-8 inline-flex items-center rounded-lg border border-[#E8E2D9] text-[#3F261B] text-[12px] font-semibold"
+                  >
+                    Prev
+                  </Link>
+                ) : (
+                  <span className="px-3 h-8 inline-flex items-center rounded-lg border border-[#E8E2D9] text-[#3F261B] text-[12px] font-semibold opacity-30">Prev</span>
+                )}
                 <span className="text-[12px] text-[#70452F] px-2">
                   Page {page} of {totalPages} · {total} posts
                 </span>
-                <button
-                  type="button"
-                  onClick={() => goToPage(page + 1)}
-                  disabled={page >= totalPages}
-                  className="px-3 h-8 rounded-lg border border-[#E8E2D9] text-[#3F261B] text-[12px] font-semibold disabled:opacity-30"
-                >
-                  Next
-                </button>
+                {page < totalPages ? (
+                  <Link
+                    to={pageHref(page + 1)}
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="px-3 h-8 inline-flex items-center rounded-lg border border-[#E8E2D9] text-[#3F261B] text-[12px] font-semibold"
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span className="px-3 h-8 inline-flex items-center rounded-lg border border-[#E8E2D9] text-[#3F261B] text-[12px] font-semibold opacity-30">Next</span>
+                )}
               </div>
             ) : null}
           </>
