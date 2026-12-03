@@ -79,6 +79,8 @@ const shortTitle = (t, max = 60) => {
   return out.replace(/[\s|:,&\u2013-]+$/, '');
 };
 // end shortTitle
+// Older name used by some callers and tests: same rule.
+const fitTitle = (t, max = 60) => shortTitle(t, max);
 const fullTitle = (title) => {
   const t = plainText(title);
   if (!t) return '';
@@ -158,4 +160,4 @@ function withGaTag(html, rawId, host) {
   return html.replace('</head>', `  <script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>\n  </head>`);
 }
 
-module.exports = { renderShell, withGaTag, plainText, paragraphs, toMetaDescription, fullTitle, escapeHtml, SITE_NAME };
+module.exports = { renderShell, withGaTag, plainText, paragraphs, toMetaDescription, fullTitle, fitTitle, escapeHtml, SITE_NAME };
