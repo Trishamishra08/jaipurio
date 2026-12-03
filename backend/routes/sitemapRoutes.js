@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const Product = require('../models/productModel');
 const Category = require('../models/categoryModel');
-const EcommerceBrand = require('../models/ecommerceBrandModel');
 const Blog = require('../models/blogModel');
 const { categoriesForSitemap } = require('../utils/sitemapCategories');
 
@@ -83,12 +82,9 @@ const SECTIONS = {
       .map((c) => ({ loc: `${SITE_URL}/product-categories/${c.slug}`, lastmod: c.updatedAt }));
   },
 
-  'sitemap-brands.xml': async () => {
-    const rows = await EcommerceBrand.find({ status: 'Published' }).select('slug updatedAt').lean();
-    return rows
-      .filter((b) => usableSlug(b.slug))
-      .map((b) => ({ loc: `${SITE_URL}/brands/${b.slug}`, lastmod: b.updatedAt }));
-  },
+  // /brands/<slug> is not a page: the app sends it on to /shop?brand=<slug> (LegacyRedirects.jsx),
+  // so Google picked /shop as canonical (owner rows #321, #466). Only final pages go in a sitemap.
+  'sitemap-brands.xml': async () => [],
 
   'sitemap-blog.xml': async () => {
     const rows = await Blog.find({ status: 'Published' }).select('slug updatedAt').limit(MAX_URLS).lean();
