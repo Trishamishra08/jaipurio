@@ -2,6 +2,7 @@ const Vendor = require('../models/vendorModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { notify } = require('../services/notify');
+const { sendToCrm } = require('../services/crm');
 
 const generateToken = (id) => {
   return jwt.sign({ id, role: 'vendor' }, process.env.JWT_ACCESS_SECRET || 'secret123', {
@@ -52,6 +53,18 @@ const registerVendor = async (req, res, next) => {
         data: { storeName: vendorReq.storeName || vendorReq.businessName || vendorReq.fullName, city: vendorReq.city },
         relatedId: vendorReq._id,
         relatedModel: 'Vendor',
+      });
+      sendToCrm({
+        kind: 'franchise',
+        name: vendorReq.fullName,
+        phone: vendorReq.mobile,
+        email: vendorReq.email,
+        subject: `Seller application: ${vendorReq.storeName || vendorReq.businessName}`,
+        message: vendorReq.storeDescription,
+        ref: String(vendorReq._id),
+        source: 'seller-application',
+        forwarded: 'admin notification, admin vendor list',
+        data: { businessName: vendorReq.businessName, businessType: vendorReq.businessType, city: vendorReq.city, state: vendorReq.state, categories: vendorReq.categories, plan: vendorReq.plan },
       });
       res.status(201).json({
         success: true,

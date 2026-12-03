@@ -3,6 +3,7 @@ const Coupon = require('../models/couponModel');
 const Affiliate = require('../models/affiliateModel');
 const { notify, orderRef, orderVendorIds } = require('../services/notify');
 const { notifyOrderCreated } = require('../services/orderNotifications');
+const { sendToCrm } = require('../services/crm');
 const { computeOrderQuote } = require('../utils/pricing');
 const { nextOrderNumber, serializeOrder } = require('../utils/marketplace');
 const { canAccessOrder, ensureEarnings } = require('./orderFlowController');
@@ -647,6 +648,18 @@ const requestReturn = async (req, res) => {
         notify({ event: 'vendor.return_requested', to: { vendorId }, data: returnData, relatedId: order._id, relatedModel: 'Order' });
       }
       notify({ event: 'admin.return_requested', to: { admins: true }, data: returnData, relatedId: order._id, relatedModel: 'Order' });
+      sendToCrm({
+        kind: 'complaint',
+        name: order.customerName || req.user.name,
+        phone: order.customerPhone,
+        email: order.customerEmail,
+        subject: `${order.returnAction === 'Replace' ? 'Replacement' : 'Return'} request`,
+        message: order.returnReason,
+        ref: orderRef(order),
+        source: 'return-request',
+        forwarded: 'seller and admin notification, admin return list',
+        data: { action: order.returnAction },
+      });
     }
 
     res.status(200).json({ success: true, message: 'Return/Replacement requested successfully', data: order });

@@ -1,5 +1,6 @@
 const SupportTicket = require('../models/supportTicketModel');
 const { notify } = require('../services/notify');
+const { sendToCrm } = require('../services/crm');
 
 // @desc    Create a support ticket
 // @route   POST /api/tickets
@@ -24,6 +25,19 @@ const createTicket = async (req, res, next) => {
     res.status(201).json({
       success: true,
       data: ticket
+    });
+
+    sendToCrm({
+      kind: 'complaint',
+      name: req.user.name || req.user.fullName,
+      phone: req.user.phone || req.user.mobile,
+      email: req.user.email,
+      subject: ticket.subject,
+      message: ticket.description,
+      ref: String(ticket._id),
+      source: 'support-ticket',
+      forwarded: 'admin notification, admin ticket list',
+      data: { priority: ticket.priority, orderId: ticket.orderId ? String(ticket.orderId) : '' },
     });
 
     notify({
