@@ -199,7 +199,7 @@ const BlogDetail = () => {
             mainEntityOfPage: absoluteUrl(blogPath),
           },
           breadcrumbSchema([
-            { name: 'Home', path: '/home' },
+            { name: 'Home', path: '/' },
             { name: 'Blog', path: '/blog' },
             { name: title, path: blogPath },
           ]),
@@ -236,7 +236,7 @@ const BlogDetail = () => {
       <JharokhaBand />
       <div className="blog-wrap">
         <div className="breadcrumb" style={{ padding: '16px 0 20px' }}>
-          <Link to="/home">Home</Link><span>/</span>
+          <Link to="/">Home</Link><span>/</span>
           <Link to="/blog">Blog</Link><span>/</span>
           {title}
         </div>

@@ -10,7 +10,7 @@ import AuthFrame from './AuthFrame';
 import { usePageSeo } from '../../utils/seo';
 
 
-const resolveRedirect = (from, fallback = '/home') => {
+const resolveRedirect = (from, fallback = '/') => {
   if (!from) return fallback;
   if (typeof from === 'string') {
     if (from === '/' || from === '/login' || from === '/splash') return fallback;
@@ -38,7 +38,7 @@ const Auth = () => {
 
   useEffect(() => {
     if (isAuthenticated && !isAdminPath) {
-      navigate(resolveRedirect(location.state?.from, '/home'), { replace: true });
+      navigate(resolveRedirect(location.state?.from, '/'), { replace: true });
     }
   }, [isAuthenticated, isAdminPath, navigate, location.state]);
 
@@ -159,7 +159,7 @@ const Auth = () => {
           syncPush('user', { force: true });
           persistLogin(userData);
           showNotification('Login Successful! Welcome to jaipurio.');
-          setTimeout(() => navigate(resolveRedirect(location.state?.from, '/home')), 800);
+          setTimeout(() => navigate(resolveRedirect(location.state?.from, '/')), 800);
         }
       }
     } catch (err) {
@@ -278,7 +278,7 @@ const Auth = () => {
 
               <p className="mt-3 text-center">
                 <Link
-                  to="/home"
+                  to="/"
                   className="font-body text-xs font-semibold text-[#C45C6A] hover:underline"
                 >
                   Continue as Guest

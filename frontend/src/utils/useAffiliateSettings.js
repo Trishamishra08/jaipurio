@@ -5,7 +5,7 @@ import api from './api';
 // Admin → Affiliate Program → Referral link (saved as settings.affiliate).
 //   {baseUrl}{landingPath}?{paramName}={code}
 // baseUrl empty = use the site's own address.
-export const AFFILIATE_LINK_DEFAULTS = { baseUrl: '', landingPath: '/home', paramName: 'ref' };
+export const AFFILIATE_LINK_DEFAULTS = { baseUrl: '', landingPath: '/', paramName: 'ref' };
 
 /** Clean up whatever was saved so a bad value can never produce a broken link. */
 export const mergeAffiliateLink = (saved) => {
@@ -21,7 +21,7 @@ export const mergeAffiliateLink = (saved) => {
   return { baseUrl, landingPath, paramName };
 };
 
-/** The referral link for a code, e.g. https://jaipurio.in/home?ref=MY-BRAND */
+/** The referral link for a code, e.g. https://jaipurio.in/?ref=MY-BRAND */
 export const buildReferralLink = (code, cfg, fallbackBase = '') => {
   if (!code) return '';
   const base = (cfg.baseUrl || fallbackBase || '').replace(/\/+$/, '');

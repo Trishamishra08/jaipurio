@@ -3,6 +3,8 @@ const router = express.Router();
 const Product = require('../models/productModel');
 const Category = require('../models/categoryModel');
 const Blog = require('../models/blogModel');
+const Page = require('../models/pageModel');
+const { LIVE_PRODUCT } = require('../utils/liveProduct');
 const { categoriesForSitemap } = require('../utils/sitemapCategories');
 
 const SITE_URL = (process.env.SITE_URL || 'https://jaipurio.in').replace(/\/$/, '');
@@ -10,9 +12,12 @@ const SITE_URL = (process.env.SITE_URL || 'https://jaipurio.in').replace(/\/$/, 
 // Google's limit is 50,000 URLs / 50 MB per sitemap file.
 const MAX_URLS = 45000;
 
-// Same visibility rule the shop uses (getProducts / getProductById), so the sitemap
-// never lists a product the storefront would 404.
-const LIVE_PRODUCT = { $or: [{ lifecycle: 'Published' }, { status: 'approved' }] };
+// A page marked noindex must not be listed (Search Console: "noindex page in sitemap").
+// Matches both ways the admin can set it: the noIndex switch and a robots value.
+const INDEXABLE = {
+  'seo.advanced.noIndex': { $ne: true },
+  'seo.general.robots': { $not: /noindex/i },
+};
 
 // A slug is only listed when it can sit in a URL path as-is (no spaces, slashes, ? or #).
 const usableSlug = (s) => typeof s === 'string' && s.length > 0 && !/[\s/?#]/.test(s);
@@ -54,11 +59,21 @@ function sendXml(res, xml) {
 const SECTIONS = {
   // Fixed pages. No lastmod: these have no real "last changed" date, and a fake
   // "today" on every fetch makes Google distrust lastmod for the whole site.
+  // The home page is "/" ("/home" 301s to it).
   'sitemap-static.xml': async () =>
-    ['/home', '/shop', '/blog', '/about-us', '/contact'].map((p) => ({ loc: `${SITE_URL}${p}` })),
+    ['/', '/shop', '/blog', '/contact'].map((p) => ({ loc: `${SITE_URL}${p}` })),
+
+  // Published pages from Admin -> Pages (about-us, policies, ...). They are indexable, so they
+  // belong in the sitemap too (Search Console: "indexed, not in sitemap").
+  'sitemap-pages.xml': async () => {
+    const rows = await Page.find({ status: 'Published', ...INDEXABLE }).select('slug updatedAt').lean();
+    return rows
+      .filter((pg) => usableSlug(pg.slug))
+      .map((pg) => ({ loc: `${SITE_URL}/${pg.slug}`, lastmod: pg.updatedAt }));
+  },
 
   'sitemap-products.xml': async () => {
-    const rows = await Product.find(LIVE_PRODUCT).select('slug updatedAt').limit(MAX_URLS).lean();
+    const rows = await Product.find({ ...LIVE_PRODUCT, ...INDEXABLE }).select('slug updatedAt').limit(MAX_URLS).lean();
     return rows
       .filter((p) => usableSlug(p.slug))
       .map((p) => ({ loc: `${SITE_URL}/products/${p.slug}`, lastmod: p.updatedAt }));
@@ -87,7 +102,7 @@ const SECTIONS = {
   'sitemap-brands.xml': async () => [],
 
   'sitemap-blog.xml': async () => {
-    const rows = await Blog.find({ status: 'Published' }).select('slug updatedAt').limit(MAX_URLS).lean();
+    const rows = await Blog.find({ status: 'Published', ...INDEXABLE }).select('slug updatedAt').limit(MAX_URLS).lean();
     return rows
       .filter((b) => usableSlug(b.slug))
       .map((b) => ({ loc: `${SITE_URL}/blog/${b.slug}`, lastmod: b.updatedAt }));

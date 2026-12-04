@@ -2,7 +2,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 
-const HEROES = ['/login_hero_1.png', '/login_hero_2.png'];
+const HEROES = ['/login_hero_1.webp', '/login_hero_2.webp'];
 
 /**
  * Shared Pink-City shell for login + signup.

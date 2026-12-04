@@ -103,7 +103,7 @@ const VendorDashboard = () => {
             <span className="text-xs font-bold text-white">Shyam Pottery (Jaipur)</span>
           </div>
           <a
-            href="/home"
+            href="/"
             className="flex items-center gap-2 text-xs font-bold text-[#E8D4B5]/80 hover:text-white"
           >
             <LogOut size={15} />

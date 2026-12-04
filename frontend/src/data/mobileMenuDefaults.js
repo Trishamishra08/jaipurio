@@ -5,7 +5,7 @@ import { CATEGORIES_TOKEN } from '../utils/menuUrl';
 // previous jaipurio.in menu, but every entry points at a page that exists.
 // `@categories` expands to the live category tree.
 export const DEFAULT_MOBILE_MENU = [
-  { id: 'home', title: 'Home', url: '/home' },
+  { id: 'home', title: 'Home', url: '/' },
   { id: 'categories', title: 'Shop by Category', url: CATEGORIES_TOKEN },
   { id: 'journal', title: 'Journal', url: '/blog' },
   { id: 'story', title: 'Our Story', url: '/our-story' },
