@@ -5,6 +5,10 @@ const LABELS = {
   cloudflare_account_id: 'Cloudflare Account ID (free AI images)',
   cloudflare_api_token: 'Cloudflare API Token, Workers AI (free AI images)',
   pollinations_api_key: 'Pollinations key (optional fallback)',
+  gsc_service_account_json: 'Search Console: service account JSON (whole file)',
+  gsc_property: 'Search Console property (sc-domain:jaipurio.in)',
+  ga4_property_id: 'GA4 property id (digits)',
+  bing_webmaster_api_key: 'Bing Webmaster API key',
 };
 
 /** Free AI image keys for the Claude connector. Saved encrypted; a saved value is never shown again. */
@@ -31,8 +35,8 @@ const AdminAiKeys = () => {
 
   return (
     <div className="mt-6 bg-white border border-slate-200 rounded-lg p-5" id="ai-keys">
-      <h2 className="text-sm font-semibold text-slate-800">AI image keys</h2>
-      <p className="text-xs text-slate-500 mb-4">Free Cloudflare Workers AI first, Pollinations as fallback. Saved encrypted; never shown again.</p>
+      <h2 className="text-sm font-semibold text-slate-800">Connector keys</h2>
+      <p className="text-xs text-slate-500 mb-4">AI images (Cloudflare first, Pollinations fallback), Search Console, GA4 and Bing. Saved encrypted; never shown again.</p>
       {keys.map((k) => (
         <div key={k.name} className="flex flex-wrap items-center gap-3 py-2 border-t border-slate-100" data-key={k.name}>
           <div className="flex-1 min-w-[220px]">
