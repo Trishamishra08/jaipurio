@@ -107,6 +107,14 @@ test('category page lists its live products as links', async () => {
   assert.ok(!html.includes('has space'));
 });
 
+test('empty category (row 913, /product-categories/home-decor) is noindex; a category with products is not', async () => {
+  const empty = fakeModels({ category: { _id: 'c2', title: 'Home Decor', slug: 'home-decor', description: '' }, products: [] });
+  const html = renderShell(SHELL, await pageFor('/product-categories/home-decor', empty), 'https://jaipurio.in');
+  assert.match(html, /<meta name="robots" content="noindex/);
+  const full = fakeModels({ category: { _id: 'c1', title: 'Terracotta Planters', slug: 'terracotta-planters', description: '' }, products: [{ name: 'Round Planter', slug: 'round-planter' }] });
+  assert.ok(!(await pageFor('/product-categories/terracotta-planters', full)).noindex);
+});
+
 test('CMS page: /about reads the about-us page, canonical is the address asked for', async () => {
   let asked = null;
   const m = fakeModels();
