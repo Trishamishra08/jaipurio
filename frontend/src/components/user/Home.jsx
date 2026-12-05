@@ -34,7 +34,7 @@ const Home = () => {
   usePageSeo({
     title: 'Jaipurio | Marble Idols, Mitti Pottery & Rajasthani Crafts',
     description: 'Shop authentic handcrafted marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery, secure payments.',
-    path: '/home',
+    path: '/',
     jsonLd: organizationSchema(),
   });
   const home = useHomeSections();

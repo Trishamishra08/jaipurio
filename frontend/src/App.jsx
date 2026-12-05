@@ -6,7 +6,7 @@ import Ga4Tracker from './components/tracking/Ga4Tracker';
 import MetaPixelTracker from './components/tracking/MetaPixelTracker';
 import CookieConsent from './components/tracking/CookieConsent';
 
-import SplashPage, { SplashGate } from './components/shared/SplashPage';
+import { SplashGate, needsLogin } from './components/shared/SplashPage';
 import Navbar from './components/user/Navbar';
 // The "Get the Jaipurio app" popup (NewsletterPopup) is switched off: Play Store review
 // rejected it as an interstitial covering the site, including the Privacy Policy.
@@ -127,9 +127,12 @@ const ReferralTracker = () => {
   return null;
 };
 
+/** "/" is the home page. The app sends a signed-out visitor to login first. */
+const RootRoute = () => (needsLogin() ? <Navigate to="/login" replace /> : <Home />);
+
 const PublicLayout = () => {
   const { pathname } = useLocation();
-  const showFooter = pathname === '/home';
+  const showFooter = pathname === '/';
   const isLocationPage = pathname === '/location';
 
   return (
@@ -169,8 +172,9 @@ function App() {
             storefront does not download them (mobile LCP). */}
         <Suspense fallback={null}>
         <Routes>
-          {/* Website and app both open with the camel video splash (once per visit), then home or login. */}
-          <Route path="/" element={<SplashPage />} />
+          {/* The home page lives at "/". Website and app play the camel splash over it once per visit
+              (SplashGate); /home is the old address and goes to "/". */}
+          <Route path="/home" element={<Navigate to="/" replace />} />
 
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<Auth />} />
@@ -182,7 +186,7 @@ function App() {
 
           {/* Main app after login */}
           <Route element={<PublicLayout />}>
-            <Route path="/home" element={<Home />} />
+            <Route path="/" element={<RootRoute />} />
             <Route path="/shop" element={<Shop />} />
             <Route path="/shop/:slug" element={<CityPage />} />
             <Route path="/ships-to" element={<ShipsToIndex />} />
@@ -353,7 +357,7 @@ function App() {
           <Route path="/admin/*" element={<AdminRoutes />} />
           </Route>
 
-          {/* Unknown URLs get a real "not found" page instead of a redirect to /home (soft 404). */}
+          {/* Unknown URLs get a real "not found" page instead of a redirect to the home page (soft 404). */}
           <Route element={<PublicLayout />}>
             <Route path="*" element={<NotFound />} />
           </Route>

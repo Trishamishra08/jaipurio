@@ -164,7 +164,7 @@ const useSeo = (page, preview) => {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${getSiteOrigin()}/home` },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${getSiteOrigin()}/` },
           { '@type': 'ListItem', position: 2, name: 'Ships To', item: `${getSiteOrigin()}/ships-to` },
           { '@type': 'ListItem', position: 3, name: `${page.city}, ${page.country}`, item: url },
         ],
@@ -209,7 +209,7 @@ export const CityPageView = ({ page, preview = false }) => {
     <div className="bg-white pb-20 md:pb-10 overflow-x-hidden">
       {/* Breadcrumb */}
       <nav className="site-container pt-3 font-dm text-[11px] text-[#806653]">
-        <Link to="/home" className="hover:text-[#6F241D]">Home</Link> <span className="mx-1">/</span>
+        <Link to="/" className="hover:text-[#6F241D]">Home</Link> <span className="mx-1">/</span>
         <Link to="/ships-to" className="hover:text-[#6F241D]">Ships To</Link> <span className="mx-1">/</span>
         <span className="text-[#8B2E1E] font-medium">{page.city}, {page.country}</span>
       </nav>

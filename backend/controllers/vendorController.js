@@ -65,7 +65,7 @@ const registerVendor = async (req, res, next) => {
         source: 'seller-application',
         forwarded: 'admin notification, admin vendor list',
         data: { businessName: vendorReq.businessName, businessType: vendorReq.businessType, city: vendorReq.city, state: vendorReq.state, categories: vendorReq.categories, plan: vendorReq.plan },
-      });
+      }, req);
       res.status(201).json({
         success: true,
         message: 'Registration successful! Your application is pending admin approval.'

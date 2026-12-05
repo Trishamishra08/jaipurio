@@ -58,13 +58,13 @@ test('product page links like its breadcrumb and related row: home, shop, its ca
   });
   const page = await pageFor('/products/red-surya', m);
   const hrefs = page.links.map((l) => l.href);
-  assert.deepEqual(hrefs, ['/home', '/shop', '/product-categories/cufflinks', '/products/blue-surya']);
+  assert.deepEqual(hrefs, ['/', '/shop', '/product-categories/cufflinks', '/products/blue-surya']);
 });
 
 test('product with no category record still links home and shop', async () => {
   const m = fakeModels({ product: { _id: 'p1', name: 'Idol', slug: 'idol', description: 'x', seo: {} } });
   const page = await pageFor('/products/idol', m);
-  assert.deepEqual(page.links.map((l) => l.href), ['/home', '/shop']);
+  assert.deepEqual(page.links.map((l) => l.href), ['/', '/shop']);
 });
 
 test('admin SEO title and description win, like ProductDetail.jsx', async () => {
@@ -107,6 +107,14 @@ test('category page lists its live products as links', async () => {
   assert.ok(!html.includes('has space'));
 });
 
+test('empty category (row 913, /product-categories/home-decor) is noindex; a category with products is not', async () => {
+  const empty = fakeModels({ category: { _id: 'c2', title: 'Home Decor', slug: 'home-decor', description: '' }, products: [] });
+  const html = renderShell(SHELL, await pageFor('/product-categories/home-decor', empty), 'https://jaipurio.in');
+  assert.match(html, /<meta name="robots" content="noindex/);
+  const full = fakeModels({ category: { _id: 'c1', title: 'Terracotta Planters', slug: 'terracotta-planters', description: '' }, products: [{ name: 'Round Planter', slug: 'round-planter' }] });
+  assert.ok(!(await pageFor('/product-categories/terracotta-planters', full)).noindex);
+});
+
 test('CMS page: /about reads the about-us page, canonical is the address asked for', async () => {
   let asked = null;
   const m = fakeModels();
@@ -122,9 +130,9 @@ test('CMS page: /about reads the about-us page, canonical is the address asked f
 
 test('home page has the Organization schema and category links', async () => {
   const m = fakeModels({ categories: [{ _id: 'c1', title: 'Marble Idols', slug: 'marble-idols' }] });
-  const html = renderShell(SHELL, await pageFor('/home', m), 'https://jaipurio.in');
+  const html = renderShell(SHELL, await pageFor('/', m), 'https://jaipurio.in');
   assert.match(html, /"@type":"Organization"/);
-  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/home" \/>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/" \/>/);
   assert.match(html, /<a href="\/product-categories\/marble-idols">Marble Idols<\/a>/);
 });
 
@@ -143,21 +151,22 @@ test('missing records are real 404s; app screens and fixed pages are not', () =>
   }
 });
 
-test('"/" gets the home page shell: one H1, canonical to /home, Organization and WebSite schema', async () => {
+test('"/" gets the home page shell: one H1, canonical to /, Organization and WebSite schema', async () => {
   const page = await pageFor('/', fakeModels({ categories: [] }));
   assert.ok(page, 'the root path must not be left as the bare shell');
-  assert.equal(page.path, '/home');
+  assert.equal(page.path, '/');
   assert.deepEqual(page.jsonLd.map((b) => b['@type']), ['Organization', 'WebSite']);
   const html = renderShell(SHELL, page, 'https://jaipurio.in');
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/home" \/>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/" \/>/);
   assert.match(html, /"@type":"WebSite"/);
 });
 
-test('nginx sends "/" through the API shell (crawlers still get the 301 to /home)', () => {
+test('nginx: "/" is the home page (API shell, no redirect for anyone) and /home is a 301 to "/"', () => {
   const conf = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/nginx.conf'), 'utf8');
-  const root = conf.slice(conf.indexOf('location = / {'), conf.indexOf('location / {'));
-  assert.match(root, /return 301 https:\/\/\$host\/home;/);
+  const root = conf.slice(conf.indexOf('location = / {'), conf.indexOf('location = /home'));
+  assert.doesNotMatch(root, /return 301/);
+  assert.match(conf, /location = \/home \{\s*return 301 https:\/\/\$host\/\$is_args\$args;/);
   assert.match(root, /try_files \/__no_such_file__ @shell;/);
   assert.doesNotMatch(root, /try_files \/index\.html/);
 });
@@ -174,7 +183,7 @@ test('contact page: own title, one H1, address, phone and email in the server HT
 });
 
 test('home: Organization schema carries the contact page details, text and a tap-to-call link (owner rows #676, #725, #726)', async () => {
-  const page = await pageFor('/home', fakeModels());
+  const page = await pageFor('/', fakeModels());
   const org = page.jsonLd.find((j) => j['@type'] === 'Organization');
   assert.equal(org.telephone, '+91 9929949258');
   assert.equal(org.email, 'info@jaipurio.com');

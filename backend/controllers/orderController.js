@@ -659,7 +659,7 @@ const requestReturn = async (req, res) => {
         source: 'return-request',
         forwarded: 'seller and admin notification, admin return list',
         data: { action: order.returnAction },
-      });
+      }, req);
     }
 
     res.status(200).json({ success: true, message: 'Return/Replacement requested successfully', data: order });

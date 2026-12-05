@@ -9,6 +9,8 @@
 //
 // Only data from the database is used. Nothing here invents copy.
 
+const { smartTitle, cleanDescription, hasMarkupJunk } = require('./seoTitle');
+
 const SITE_NAME = 'Jaipurio';
 const DEFAULT_IMAGE = '/jaipurio_banner.png';
 
@@ -62,6 +64,8 @@ const paragraphs = (html = '', maxChars = 6000) => {
 
 /** Same rule as frontend utils/seo.js toMetaDescription. */
 const toMetaDescription = (text = '', max = 160) => {
+  // Stored text with leaked markup/class junk (e.g. `&amp;]:mt-2 list-disc ...`) is cleaned first.
+  if (hasMarkupJunk(plainText(text)) || hasMarkupJunk(text)) return cleanDescription(text, max);
   const plain = plainText(text);
   if (plain.length <= max) return plain;
   const cut = plain.slice(0, max - 1);
@@ -82,11 +86,17 @@ const shortTitle = (t, max = 60) => {
 // Older name used by some callers and tests: same rule.
 const fitTitle = (t, max = 60) => shortTitle(t, max);
 const fullTitle = (title) => {
-  const t = plainText(title);
+  let t = plainText(title);
   if (!t) return '';
-  if (/jaipurio/i.test(t)) return shortTitle(t);
+  if (hasMarkupJunk(t)) t = cleanDescription(t, 200);
+  if (!t) return '';
+  // Brand-first titles ("Jaipurio | ...") keep the shared shortTitle rule.
+  if (/^jaipurio\b/i.test(t)) return shortTitle(t);
+  // Over 60 (including a name hard-cut at 70): rebuilt from the name's own segments, never mid-word.
+  if (t.length > 60) return smartTitle(t, { max: 60, brand: SITE_NAME });
+  if (/jaipurio/i.test(t)) return t;
   const withBrand = `${t} | ${SITE_NAME}`;
-  return withBrand.length <= 60 ? withBrand : shortTitle(t);
+  return withBrand.length <= 60 ? withBrand : t;
 };
 
 const absoluteUrl = (origin, pathOrUrl) => {

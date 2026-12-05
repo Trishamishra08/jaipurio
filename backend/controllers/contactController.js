@@ -41,7 +41,7 @@ const submitContact = async (req, res) => {
       source: 'contact-form',
       forwarded: 'admin notification, admin contact list',
       data: { formType: doc.formType, fields: doc.fields },
-    });
+    }, req);
     res.status(201).json({ success: true, data: { id: String(doc._id) } });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });

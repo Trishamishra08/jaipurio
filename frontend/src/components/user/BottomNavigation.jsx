@@ -8,7 +8,7 @@ const BottomNavigation = () => {
   const { cartCount, wishlistCount } = useShop();
 
   const navItems = [
-    { label: 'Home', path: '/home', icon: HomeIcon },
+    { label: 'Home', path: '/', icon: HomeIcon },
     { label: 'Wishlist', path: '/wishlist', icon: Heart },
     { label: 'Shop', path: '/shop', icon: ShoppingBag },
     { label: 'Orders', path: '/orders', icon: Package },
@@ -27,7 +27,7 @@ const BottomNavigation = () => {
     >
       <div className="h-[58px] flex items-center justify-around px-1">
         {navItems.map((item) => {
-          const isActive = item.path === '/home' ? location.pathname === '/home' : location.pathname.startsWith(item.path);
+          const isActive = item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path);
           const badge = item.label === 'Shop' ? cartCount : item.label === 'Wishlist' ? wishlistCount : 0;
           const Icon = item.icon;
           return (
