@@ -495,9 +495,11 @@ const VendorRegister = () => {
                         <div>
                           <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Email Address *</label>
                           <input 
-                            type="email" 
-                            placeholder="e.g. seller@jaipurio.in" 
-                            required 
+                            type="email"
+                            name="vendor-email"
+                            autoComplete="off"
+                            placeholder="e.g. seller@jaipurio.in"
+                            required
                             value={formData.email}
                             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                             className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400" 
@@ -518,9 +520,11 @@ const VendorRegister = () => {
                           <div>
                             <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Password *</label>
                             <input 
-                              type="password" 
-                              placeholder="••••••" 
-                              required 
+                              type="password"
+                              name="new-password"
+                              autoComplete="new-password"
+                              placeholder="••••••"
+                              required
                               value={formData.password}
                               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                               className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400" 
@@ -529,9 +533,11 @@ const VendorRegister = () => {
                           <div>
                             <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Confirm *</label>
                             <input 
-                              type="password" 
-                              placeholder="••••••" 
-                              required 
+                              type="password"
+                              name="confirm-new-password"
+                              autoComplete="new-password"
+                              placeholder="••••••"
+                              required
                               value={formData.confirmPassword}
                               onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                               className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400" 
