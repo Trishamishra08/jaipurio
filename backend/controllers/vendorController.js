@@ -4,8 +4,32 @@ const jwt = require('jsonwebtoken');
 const { notify } = require('../services/notify');
 const { sendToCrm } = require('../services/crm');
 
+const { jwtSecret } = require('../utils/jwtSecret');
+const { VENDOR_PLANS } = require('../constants/flow');
+
+// Fields a seller may send on the public 5-step register form
+// (frontend/src/components/vendor/VendorRegister.jsx). Everything else
+// (role, isApproved, kycStatus, bankVerified, commissionRate, fcmTokens...) is set
+// by the server or an admin only.
+const REGISTER_FIELDS = [
+  'fullName', 'email', 'mobile', 'password',
+  'businessName', 'gstNumber', 'businessType', 'businessAddress', 'city', 'state',
+  'accountHolderName', 'bankName', 'accountNumber', 'ifscCode', 'upiId',
+  'storeName', 'storeDescription', 'categories', 'documents',
+  'pickupAddress', 'preferredCourierPartner', 'orderProcessingTime',
+];
+
+const pickRegisterFields = (body = {}) => {
+  const out = {};
+  for (const k of REGISTER_FIELDS) if (body[k] !== undefined) out[k] = body[k];
+  // Aliases some clients send.
+  if (out.fullName === undefined && body.name !== undefined) out.fullName = body.name;
+  if (out.mobile === undefined && body.phone !== undefined) out.mobile = body.phone;
+  return out;
+};
+
 const generateToken = (id) => {
-  return jwt.sign({ id, role: 'vendor' }, process.env.JWT_ACCESS_SECRET || 'secret123', {
+  return jwt.sign({ id, role: 'vendor' }, jwtSecret(), {
     expiresIn: '30d',
   });
 };
@@ -15,7 +39,17 @@ const generateToken = (id) => {
 // @access  Public
 const registerVendor = async (req, res, next) => {
   try {
-    const { email, mobile, password } = req.body;
+    const fields = pickRegisterFields(req.body);
+    const { email, mobile, password } = fields;
+    if (!email || !mobile || !password || typeof password !== 'string') {
+      res.status(400);
+      throw new Error('Email, mobile and password are required');
+    }
+    const plan = req.body.plan || 'Starter';
+    if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(VENDOR_PLANS, plan)) {
+      res.status(400);
+      throw new Error(`Unknown plan. Choose one of: ${Object.keys(VENDOR_PLANS).join(', ')}`);
+    }
 
     // GSTIN must be well-formed and registered in the business's own state.
     if (req.body.gstNumber) {
@@ -27,7 +61,7 @@ const registerVendor = async (req, res, next) => {
       }
     }
 
-    const vendorExists = await Vendor.findOne({ $or: [{ email }, { mobile }] });
+    const vendorExists = await Vendor.findOne({ $or: [{ email: String(email) }, { mobile: String(mobile) }] });
 
     if (vendorExists) {
       res.status(400);
@@ -37,14 +71,23 @@ const registerVendor = async (req, res, next) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const vendorReq = await Vendor.create({
-      ...req.body,
-      password: hashedPassword,
-      isApproved: false,
-      kycStatus: 'Pending',
-      plan: req.body.plan || 'Starter',
-      commissionRate: require('../constants/flow').VENDOR_PLANS[req.body.plan || 'Starter'].commissionRate,
-    });
+    let vendorReq;
+    try {
+      vendorReq = await Vendor.create({
+        ...fields,
+        password: hashedPassword,
+        isApproved: false,
+        kycStatus: 'Pending',
+        plan,
+        commissionRate: VENDOR_PLANS[plan].commissionRate,
+      });
+    } catch (err) {
+      if (err && (err.name === 'ValidationError' || err.name === 'CastError' || err.code === 11000)) {
+        res.status(400);
+        throw new Error(err.code === 11000 ? 'Vendor with this email or mobile already exists' : err.message);
+      }
+      throw err;
+    }
 
     if (vendorReq) {
       notify({
@@ -556,49 +599,45 @@ const updateVendorProfile = async (req, res, next) => {
       }
     }
 
+    const current = await Vendor.findById(vendorId).select('accountNumber ifscCode plan');
+    if (!current) {
+      return res.status(404).json({ success: false, message: 'Vendor not found' });
+    }
+
+    // Only profile fields. plan, commissionRate, role, isApproved, kycStatus and
+    // bankVerified are admin-only; the body cannot reach them.
+    const update = {
+      storeName,
+      fullName,
+      email,
+      phone,
+      gstNumber,
+      panNumber,
+      fssaiLicense,
+      aadharNumber,
+      accountHolderName,
+      bankName,
+      accountNumber,
+      ifscCode,
+      upiId,
+      storeDescription,
+      pickupAddress,
+      preferredCourierPartner,
+      orderProcessingTime,
+    };
+    // New bank account or IFSC must be verified again before payouts.
+    const changed = (k) => update[k] !== undefined && String(update[k]) !== String(current[k] ?? '');
+    if (changed('accountNumber') || changed('ifscCode')) update.bankVerified = false;
+    // A plan change is only a request: it waits for an admin, commission stays as is.
+    if (plan && plan !== current.plan && typeof plan === 'string' && Object.prototype.hasOwnProperty.call(VENDOR_PLANS, plan)) {
+      update.pendingPlan = plan;
+    }
+
     const updatedVendor = await Vendor.findByIdAndUpdate(
       vendorId,
-      {
-        storeName,
-        fullName,
-        email,
-        phone,
-        gstNumber,
-        panNumber,
-        fssaiLicense,
-        aadharNumber,
-        accountHolderName,
-        bankName,
-        accountNumber,
-        ifscCode,
-        upiId,
-        storeDescription,
-        pickupAddress,
-        preferredCourierPartner,
-        orderProcessingTime,
-      },
+      update,
       { new: true, runValidators: true }
     ).select('-password');
-
-    if (plan && plan !== updatedVendor.plan) {
-      const { VENDOR_PLANS } = require('../constants/flow');
-      if (VENDOR_PLANS[plan]) {
-        const rank = ['Starter', 'Growth', 'Premium'];
-        const current = rank.indexOf(updatedVendor.plan);
-        const next = rank.indexOf(plan);
-        if (next >= current) {
-          updatedVendor.plan = plan;
-          updatedVendor.commissionRate = VENDOR_PLANS[plan].commissionRate;
-          updatedVendor.pendingPlan = null;
-        } else {
-          updatedVendor.pendingPlan = plan;
-          const effective = new Date();
-          effective.setMonth(effective.getMonth() + 1);
-          updatedVendor.planEffectiveAt = effective;
-        }
-        await updatedVendor.save();
-      }
-    }
 
     res.status(200).json({
       success: true,
@@ -675,5 +714,6 @@ module.exports = {
   getVendorReviews,
   getVendorDashboardStats,
   getVendorProfile,
-  updateVendorProfile
+  updateVendorProfile,
+  pickRegisterFields,
 };

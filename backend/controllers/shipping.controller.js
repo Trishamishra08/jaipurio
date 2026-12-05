@@ -1,6 +1,27 @@
 const Order = require('../models/orderModel');
 const { notify, orderRef } = require('../services/notify');
 const shiprocketService = require('../services/shiprocket.service');
+const crypto = require('crypto');
+
+// Shiprocket sends the token set in its webhook panel in the x-api-key header.
+// Without SHIPROCKET_WEBHOOK_TOKEN, production refuses every call; dev accepts.
+const webhookTokenOk = (req) => {
+  const expected = process.env.SHIPROCKET_WEBHOOK_TOKEN || '';
+  if (!expected) return process.env.NODE_ENV !== 'production';
+  const got = String(req.headers['x-api-key'] || req.headers['x-webhook-token'] || '');
+  const a = Buffer.from(got);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+// Tracking: the customer who placed the order, a vendor with items in it, or the admin.
+const canTrackOrder = (user, order) => {
+  if (!user || !order) return false;
+  const uid = String(user._id);
+  if (user.role === 'admin') return true;
+  if (user.role === 'vendor') return (order.orderItems || []).some((i) => i.vendor && String(i.vendor._id || i.vendor) === uid);
+  return order.user != null && String(order.user._id || order.user) === uid;
+};
 
 // Generate a random string for order_id required by Shiprocket (has to be unique)
 const generateShiprocketOrderId = (dbOrderId) => {
@@ -159,6 +180,9 @@ const trackShipment = async (req, res, next) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
+    if (!canTrackOrder(req.user, order)) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
 
     if (!order.awbCode) {
       return res.status(400).json({ success: false, message: 'Tracking AWB not generated for this order yet' });
@@ -273,7 +297,10 @@ const cancelShipping = async (req, res, next) => {
  */
 const shiprocketWebhook = async (req, res, next) => {
   try {
-    const { awb, current_status, current_status_id, order_id } = req.body;
+    if (!webhookTokenOk(req)) {
+      return res.status(401).json({ success: false, message: 'Invalid webhook token' });
+    }
+    const { awb, current_status, current_status_id, order_id } = req.body || {};
 
     // Acknowledge receipt immediately
     res.status(200).send('OK');
@@ -281,8 +308,9 @@ const shiprocketWebhook = async (req, res, next) => {
     if (awb || order_id) {
       // Find the order by awbCode or shiprocketOrderId
       let query = {};
-      if (awb) query.awbCode = awb;
-      else if (order_id) query.shiprocketOrderId = order_id;
+      // Cast to String so a JSON object ({"$ne": null}) cannot become a query operator.
+      if (awb) query.awbCode = String(awb);
+      else if (order_id) query.shiprocketOrderId = String(order_id);
 
       const order = await Order.findOne(query);
       if (order) {
@@ -326,5 +354,7 @@ module.exports = {
   trackShipment,
   getAdminShippingDetails,
   cancelShipping,
-  shiprocketWebhook
+  shiprocketWebhook,
+  webhookTokenOk,
+  canTrackOrder,
 };

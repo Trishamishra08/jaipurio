@@ -27,13 +27,15 @@ router.get('/top-rated', getTopRatedProducts);
 router.get('/offers', cachePublic('product-offers', 120), getOfferTiles);
 router.get('/vendor', protect, authorize('vendor'), getVendorProducts);
 router.get('/admin', protect, authorize('admin'), getAdminProducts);
-router.post('/', protect, createProduct);
+// Changes: admin, or the vendor who owns the product (checked again in the controller). Customers 403.
+const sellerOrAdmin = authorize('admin', 'vendor');
+router.post('/', protect, sellerOrAdmin, createProduct);
 router.put('/:id/status', protect, authorize('admin'), updateProductStatus);
-router.put('/:id/submit', protect, submitProduct);
-router.post('/:id/duplicate', protect, duplicateProduct);
+router.put('/:id/submit', protect, sellerOrAdmin, submitProduct);
+router.post('/:id/duplicate', protect, sellerOrAdmin, duplicateProduct);
 router.get('/:id/related', cachePublic('product-related', 60), getRelatedProducts);
 router.get('/:id', optionalProtect, getProductById);
-router.put('/:id', protect, updateProduct);
-router.delete('/:id', protect, deleteProduct);
+router.put('/:id', protect, sellerOrAdmin, updateProduct);
+router.delete('/:id', protect, sellerOrAdmin, deleteProduct);
 
 module.exports = router;

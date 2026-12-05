@@ -13,6 +13,12 @@ const { normalizeSeo, slugify } = require('../utils/seoFields');
 const { ensureRichCopy } = require('../utils/productCopy');
 const { resolveProductImages, resolveImageUrl } = require('../utils/minioStorage');
 
+// Who may change a product: an admin, or the vendor who owns it. Customers never.
+const isOwnerVendor = (user, product) =>
+  user?.role === 'vendor' && product?.vendor != null && String(product.vendor._id || product.vendor) === String(user._id);
+const canManageProduct = (user, product) => user?.role === 'admin' || isOwnerVendor(user, product);
+const canCreateProduct = (user) => user?.role === 'admin' || user?.role === 'vendor';
+
 const isUsableImageUrl = (url) =>
   typeof url === 'string' && url.trim() !== '' && !url.startsWith('blob:');
 
@@ -693,6 +699,9 @@ const getRelatedProducts = async (req, res) => {
 
 const createProduct = async (req, res) => {
   try {
+    if (!canCreateProduct(req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     const productData = applyFlowFields(req.body, req.user.role);
 
     if (req.user.role === 'admin') {
@@ -703,6 +712,7 @@ const createProduct = async (req, res) => {
         productData.published = true;
       }
     } else {
+      delete productData.admin;
       productData.vendor = req.user._id;
       productData.storeName = productData.storeName || req.user.storeName;
       if (productData.lifecycle === 'Published') {
@@ -830,7 +840,7 @@ const submitProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
-    if (req.user.role === 'vendor' && product.vendor?.toString() !== req.user._id.toString()) {
+    if (!canManageProduct(req.user, product)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
     if (!product.title && !product.name || !product.sku || !product.category || product.price == null) {
@@ -862,11 +872,16 @@ const updateProduct = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    if (req.user.role === 'vendor' && product.vendor?.toString() !== req.user._id.toString()) {
+    if (!canManageProduct(req.user, product)) {
       return res.status(403).json({ success: false, message: 'Not authorized to update this product' });
     }
 
     const flow = applyFlowFields({ ...product.toObject(), ...req.body }, req.user.role);
+    if (req.user.role === 'vendor') {
+      // A vendor cannot hand the product to another seller or to the admin catalogue.
+      flow.vendor = product.vendor;
+      flow.admin = product.admin;
+    }
     if (req.user.role === 'vendor' && flow.lifecycle === 'Published' && product.lifecycle !== 'Published') {
       flow.lifecycle = 'Pending Approval';
       flow.published = false;
@@ -897,7 +912,7 @@ const deleteProduct = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    if (req.user.role === 'vendor' && product.vendor?.toString() !== req.user._id.toString()) {
+    if (!canManageProduct(req.user, product)) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this product' });
     }
 
@@ -917,10 +932,7 @@ const duplicateProduct = async (req, res) => {
     if (!source) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
-    if (req.user.role === 'vendor' && source.vendor?.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ success: false, message: 'Not authorized' });
-    }
-    if (req.user.role !== 'admin' && req.user.role !== 'vendor') {
+    if (!canManageProduct(req.user, source)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
 
@@ -978,4 +990,6 @@ module.exports = {
   updateProduct,
   deleteProduct,
   duplicateProduct,
+  canManageProduct,
+  canCreateProduct,
 };

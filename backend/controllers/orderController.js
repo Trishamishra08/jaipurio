@@ -13,6 +13,10 @@ const PaymentTransaction = require('../models/paymentTransactionModel');
 const { decryptConfig } = require('./paymentMethodController');
 const { getGateway } = require('../services/paymentGateways');
 
+const canUpdateOrderItem = (user, item) =>
+  user?.role === 'admin' ||
+  (user?.role === 'vendor' && Boolean(item?.vendor) && String(item.vendor._id || item.vendor) === String(user._id));
+
 const getEnabledMethodConfig = async (code) => {
   const method = await PaymentMethod.findOne({ code, isEnabled: true, status: 'Published' });
   if (!method) return null;
@@ -26,7 +30,7 @@ const quoteItemsPayload = (items = []) => items.map((item) => ({
   image: item.image
 }));
 
-const savePricedOrder = async ({ userId, quote, shippingAddress, paymentMethod, paymentResult, isPaid, referralCode, skipTransactionLog = false }) => {
+const savePricedOrder = async ({ userId, quote, shippingAddress, paymentMethod, paymentResult, isPaid, referralCode, skipTransactionLog = false, idempotencyKey }) => {
   // Affiliate attribution — resolved here rather than via computeOrderQuote
   // like couponCode, since a referral doesn't change pricing at all, only
   // who gets credited. Only an Approved affiliate's code counts.
@@ -86,6 +90,7 @@ const savePricedOrder = async ({ userId, quote, shippingAddress, paymentMethod, 
     orderStatus: isPaid ? 'Payment Confirmed' : 'Order Placed',
     paidAmount: isPaid ? quote.total : 0,
     shipment: { status: 'Not created' },
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   });
 
   if (quote.coupon?.code) {
@@ -124,8 +129,35 @@ const quoteOrder = async (req, res) => {
   }
 };
 
+// Optional Idempotency-Key header on POST /api/orders: a second tap or a retry with
+// the same key returns the first order instead of placing a duplicate COD order.
+const readIdempotencyKey = (req) => {
+  const raw = req.headers['idempotency-key'];
+  if (raw == null || raw === '') return null;
+  const key = String(raw).trim();
+  return /^[A-Za-z0-9_.:-]{8,100}$/.test(key) ? key : undefined;
+};
+const ordersInFlight = new Set();
+
+const orderCreatedResponse = (order) => ({ success: true, data: { order: { orderId: order._id, ...(order._doc || order) } } });
+
 const createOrder = async (req, res) => {
+  const idemKey = readIdempotencyKey(req);
+  if (idemKey === undefined) {
+    return res.status(400).json({ success: false, message: 'Idempotency-Key must be 8-100 letters, digits, - _ . or :' });
+  }
+  const flightKey = idemKey ? `${req.user._id}:${idemKey}` : null;
+  if (flightKey) {
+    if (ordersInFlight.has(flightKey)) {
+      return res.status(409).json({ success: false, message: 'This order is already being placed.' });
+    }
+    ordersInFlight.add(flightKey);
+  }
   try {
+    if (idemKey) {
+      const existing = await Order.findOne({ user: req.user._id, idempotencyKey: idemKey });
+      if (existing) return res.status(200).json(orderCreatedResponse(existing));
+    }
     const { items, shippingAddress, couponCode, referralCode } = req.body;
     if (!items || items.length === 0) {
       return res.status(400).json({ success: false, message: 'No order items' });
@@ -153,23 +185,18 @@ const createOrder = async (req, res) => {
       shippingAddress,
       paymentMethod,
       isPaid: false,
-      referralCode
+      referralCode,
+      idempotencyKey: idemKey || undefined,
     });
 
     // Customer, sellers and admins are told about the new (COD) order.
     notifyOrderCreated(createdOrder, { paid: false });
 
-    res.status(201).json({
-      success: true,
-      data: {
-        order: {
-          orderId: createdOrder._id,
-          ...createdOrder._doc
-        }
-      }
-    });
+    res.status(201).json(orderCreatedResponse(createdOrder));
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  } finally {
+    if (flightKey) ordersInFlight.delete(flightKey);
   }
 };
 
@@ -567,8 +594,8 @@ const updateOrderItemStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Item not found in order' });
     }
 
-    // Authorization check
-    if (req.user.role === 'vendor' && (!item.vendor || item.vendor.toString() !== req.user._id.toString())) {
+    // Only the admin or the vendor who sells this item. Customers never.
+    if (!canUpdateOrderItem(req.user, item)) {
       return res.status(403).json({ success: false, message: 'Not authorized to update this item' });
     }
 
@@ -736,5 +763,7 @@ module.exports = {
   updateOrderItemStatus,
   requestReturn,
   updateRefundDetails,
-  adminUpdateReturn
+  adminUpdateReturn,
+  canUpdateOrderItem,
+  readIdempotencyKey,
 };

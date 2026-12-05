@@ -3,9 +3,26 @@ const Order = require('../models/orderModel');
 const Earning = require('../models/earningModel');
 const { RETURN_STATUS } = require('../constants/flow');
 const { nextRmaNumber, serializeReturn } = require('../utils/marketplace');
-const { canAccessOrder } = require('./orderFlowController');
 const { notify, orderRef } = require('../services/notify');
 const { sendToCrm } = require('../services/crm');
+
+const sameId = (a, b) => a != null && b != null && String(a._id || a) === String(b._id || b);
+
+// A return is opened only by the customer who placed the order.
+const canCreateReturn = (user, order) => Boolean(user && order && sameId(order.user, user._id));
+
+// Advance / reject: the admin, or the vendor the return belongs to. Never the customer.
+const canActOnReturn = (user, ret) =>
+  user?.role === 'admin' || (user?.role === 'vendor' && sameId(ret?.vendor, user._id));
+
+// Commission reversal touches only this return's vendor and only money not yet
+// paid out or locked into a payout request.
+const REVERSIBLE_EARNING_STATUS = ['Pending', 'Available'];
+const reversalFilter = (ret) => ({
+  order: ret.order,
+  ...(ret.vendor ? { vendor: ret.vendor } : {}),
+  status: { $in: REVERSIBLE_EARNING_STATUS },
+});
 
 const listReturns = async (req, res) => {
   try {
@@ -21,7 +38,7 @@ const createReturn = async (req, res) => {
   try {
     const order = await Order.findById(req.body.orderId || req.body.order);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (!canAccessOrder(req, order) && req.user.role !== 'user') {
+    if (!canCreateReturn(req.user, order)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
     if (order.shipment?.status !== 'Delivered' && !order.isDelivered) {
@@ -74,7 +91,7 @@ const advanceReturn = async (req, res) => {
   try {
     const item = await ReturnRequest.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Return not found' });
-    if (req.user.role === 'vendor' && item.vendor?.toString() !== req.user._id.toString()) {
+    if (!canActOnReturn(req.user, item)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
 
@@ -97,7 +114,7 @@ const advanceReturn = async (req, res) => {
     }
     if (nextStatus === 'Commission reversed') {
       await Earning.updateMany(
-        { order: item.order },
+        reversalFilter(item),
         { $set: { status: 'Reversed', reversedAt: new Date() } }
       );
     }
@@ -112,7 +129,7 @@ const rejectReturn = async (req, res) => {
   try {
     const item = await ReturnRequest.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Return not found' });
-    if (req.user.role === 'vendor' && item.vendor?.toString() !== req.user._id.toString()) {
+    if (!canActOnReturn(req.user, item)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
     item.status = 'Rejected — admin dispute available';
@@ -134,4 +151,7 @@ module.exports = {
   createReturn,
   advanceReturn,
   rejectReturn,
+  canCreateReturn,
+  canActOnReturn,
+  reversalFilter,
 };

@@ -15,7 +15,7 @@ router.get('/my-orders', protect, getMyOrders);
 router.get('/vendor', protect, getVendorOrders);
 router.get('/admin', protect, authorize('admin'), getAdminOrders);
 router.get('/shipments', protect, listShipments);
-router.post('/earnings/release', protect, releaseEarnings);
+router.post('/earnings/release', protect, authorize('admin'), releaseEarnings);
 router.put('/:id/accept', protect, acceptOrder);
 router.put('/:id/order-status', protect, updateOrderTrack);
 router.put('/:id/shipment', protect, updateShipmentTrack);

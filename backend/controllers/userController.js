@@ -1,7 +1,8 @@
 const User = require('../models/userModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { sendSmsOtp, STATIC_OTP, isStaticOtpMode } = require('../services/otpService');
+const { sendSmsOtp, STATIC_OTP, TEST_MOBILE, isStaticOtpMode } = require('../services/otpService');
+const { jwtSecret } = require('../utils/jwtSecret');
 const LoginActivity = require('../models/loginActivityModel');
 const { extractClientIp } = require('../utils/geoip');
 const { deviceLabelFromUserAgent } = require('../utils/deviceLabel');
@@ -19,7 +20,7 @@ const logLoginAttempt = (req, email, user, status, reason = '') => {
 };
 // Generate JWT Token
 const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_ACCESS_SECRET || 'secret123', {
+  return jwt.sign({ id, role }, jwtSecret(), {
     expiresIn: '30d',
   });
 };
@@ -44,15 +45,13 @@ const customerProfile = (user) => ({
 const signup = async (req, res, next) => {
   try {
     const { 
-      fullName, name, email, password, role, mobile,
-      // Vendor specific fields from frontend
-      businessName, gstNumber, businessType, businessAddress, city, state,
-      accountHolderName, bankName, accountNumber, ifscCode, upiId,
-      storeName, storeDescription, categories
+      fullName, name, email, password, mobile,
     } = req.body;
 
     const actualName = fullName || name;
-    const userRole = role || 'user'; // Defaults to user if not provided
+    // Public sign-up always makes a customer. A role sent in the body is ignored:
+    // admins are made by an admin, vendors register through /api/vendors/register.
+    const userRole = 'user';
 
     if (!actualName || !email || !password) {
       res.status(400);
@@ -70,12 +69,6 @@ const signup = async (req, res, next) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const vendorDetails = userRole === 'vendor' ? {
-      businessName, gstNumber, businessType, businessAddress, city, state,
-      accountHolderName, bankName, accountNumber, ifscCode, upiId,
-      storeName, storeDescription, categories
-    } : undefined;
-
     // Create user
     const user = await User.create({
       name: actualName,
@@ -83,7 +76,6 @@ const signup = async (req, res, next) => {
       password: hashedPassword,
       role: userRole,
       mobile,
-      vendorDetails
     });
 
     if (user) {
@@ -234,8 +226,6 @@ const sendRegisterOtp = async (req, res, next) => {
     user.otpExpiry = expiry;
     await user.save();
 
-    console.log(`Registration OTP for ${mobile} is ${otp}`);
-
     const smsResult = await sendSmsOtp(mobile, otp);
     if (!smsResult.success) {
       console.warn(`Failed to send SMS to ${mobile}: ${smsResult.message}`);
@@ -309,7 +299,7 @@ const sendOtp = async (req, res, next) => {
 
     let user = await User.findOne({ mobile });
     if (!user || user.name === 'New Customer') {
-      if (mobile === '9999988888') {
+      if (String(mobile) === TEST_MOBILE && isStaticOtpMode(mobile)) {
         // Automatically create or activate the test account
         if (!user) {
           user = await User.create({
@@ -344,8 +334,6 @@ const sendOtp = async (req, res, next) => {
     user.otp = otp;
     user.otpExpiry = expiry;
     await user.save();
-
-    console.log(`Login OTP for ${mobile} is ${otp}`);
 
     const smsResult = await sendSmsOtp(mobile, otp);
     if (!smsResult.success) {

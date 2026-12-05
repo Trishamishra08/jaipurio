@@ -3,6 +3,10 @@ const { nextIncompleteCode, } = require('../utils/marketplace');
 
 const listIncompleteOrders = async (req, res) => {
   try {
+    // Abandoned carts hold customer names, phones and emails: admin sees all, a vendor its own, nobody else.
+    if (req.user?.role !== 'admin' && req.user?.role !== 'vendor') {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     const filter = req.user.role === 'vendor' ? { vendor: req.user._id } : {};
     const rows = await IncompleteOrder.find(filter).sort('-createdAt');
     res.status(200).json({

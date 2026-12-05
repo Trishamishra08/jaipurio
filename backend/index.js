@@ -29,6 +29,8 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { ipRateLimiter } = require('./middlewares/rateLimiter');
 const { connectRedis, getRedisStatus } = require('./config/redis');
+// Fails fast in production when JWT_ACCESS_SECRET is missing (no known fallback secret).
+require('./utils/jwtSecret').jwtSecret();
 const connectDB = require('./config/db');
 const { freePort } = require('./scripts/free-port');
 const ensureDemoAdmin = require('./scripts/ensureDemoAdmin');
@@ -54,25 +56,11 @@ if (process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1') {
 // Connect to Database and cache (server starts after DB connects)
 connectRedis().catch(() => {});
 
-// Middlewares — allow Vercel + local frontends
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  'https://jaipurio-one.vercel.app',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:5176',
-].filter(Boolean);
-
+// CORS: only our own site (prod, www, staging, localhost in dev). No-Origin requests
+// (Android apps) pass. See utils/corsOrigins.js.
 app.use(
   cors({
-    origin(origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin) || /\.vercel\.app$/i.test(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, true);
-    },
+    origin: require('./utils/corsOrigins').corsOrigin,
     credentials: true,
   })
 );
