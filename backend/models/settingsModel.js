@@ -85,4 +85,6 @@ Sitemap: https://jaipurio.in/sitemap.xml`,
   timestamps: true
 });
 
+require('../services/contentEvents').watch(settingsSchema, 'settings');
+
 module.exports = mongoose.model('Settings', settingsSchema);

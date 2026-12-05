@@ -22,6 +22,8 @@ const widgetInstanceSchema = new mongoose.Schema(
 
 widgetInstanceSchema.index({ sidebarKey: 1, order: 1 });
 
+require('../services/contentEvents').watch(widgetInstanceSchema, 'widget');
+
 module.exports = mongoose.model('WidgetInstance', widgetInstanceSchema);
 module.exports.SIDEBAR_KEYS = SIDEBAR_KEYS;
 module.exports.WIDGET_TYPES = WIDGET_TYPES;

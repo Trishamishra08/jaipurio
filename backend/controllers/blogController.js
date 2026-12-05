@@ -1,4 +1,5 @@
 const Blog = require('../models/blogModel');
+const { cleanBlog } = require('../utils/stripNetworkLinks');
 const BlogCategory = require('../models/blogCategoryModel');
 const BlogTag = require('../models/blogTagModel');
 const UiBlock = require('../models/uiBlockModel');
@@ -97,7 +98,8 @@ const serializeBlog = (doc) => {
       : [];
   o.category = o.category || o.categories[0] || '';
   o.tags = Array.isArray(o.tags) ? o.tags : [];
-  return o;
+  // No links to the owner's other sites in any public answer (owner, 5 Dec 2026).
+  return cleanBlog(o);
 };
 
 const normalizeBlogPayload = (body = {}, user) => {
@@ -350,8 +352,16 @@ const blogExists = async (req, res) => {
     if (/^[0-9a-fA-F]{24}$/.test(raw)) query = { _id: raw };
     else if (/^\d+$/.test(raw)) query = { $or: [{ legacyId: Number(raw) }, { slug: raw }] };
     else query = { slug: raw };
-    const found = await Blog.exists(query);
+    // Only a published article is a page; a draft URL is a 404 like a missing one.
+    const found = await Blog.exists({ ...query, status: 'Published' });
     if (found) return res.sendStatus(204);
+    // Redirects from the Redirect collection (e.g. an old slug after a rename) come first.
+    const hit = await require('../services/redirects').lookup(`/blog/${raw}`);
+    // nginx answers 301 to https://<host><header>, so only same-site paths go here.
+    if (hit && hit.to.startsWith('/')) {
+      res.set('X-Blog-Redirect', hit.to);
+      return res.sendStatus(204);
+    }
     // Missing: a clearly matching article gets a redirect (nginx reads this header
     // and answers 301); otherwise 403 -> nginx answers a real 404.
     const target = await suggestForMissing(raw);

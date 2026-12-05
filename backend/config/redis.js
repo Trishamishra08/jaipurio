@@ -116,7 +116,40 @@ const cacheDel = async (...keys) => {
   }
 };
 
+// Key index: a set of cache keys per name, so one write can delete every variant.
+const memoryIndex = new Map();
+
+const indexAdd = async (setKey, member, ttlSeconds = 86400) => {
+  if (!memoryIndex.has(setKey)) memoryIndex.set(setKey, new Set());
+  memoryIndex.get(setKey).add(member);
+  if (redisReady && client) {
+    try {
+      await client.sadd(setKey, member);
+      await client.expire(setKey, ttlSeconds);
+    } catch (err) {
+      redisReady = false;
+    }
+  }
+};
+
+/** All members of the set (memory + Redis); the set is emptied. */
+const indexTake = async (setKey) => {
+  const out = new Set(memoryIndex.get(setKey) || []);
+  memoryIndex.delete(setKey);
+  if (redisReady && client) {
+    try {
+      (await client.smembers(setKey)).forEach((k) => out.add(k));
+      await client.del(setKey);
+    } catch (err) {
+      redisReady = false;
+    }
+  }
+  return [...out];
+};
+
 module.exports = {
+  indexAdd,
+  indexTake,
   connectRedis,
   getRedisStatus,
   cacheGet,

@@ -143,10 +143,10 @@ test('paragraphs keep block breaks and stop at the size limit', () => {
 
 test('missing records are real 404s; app screens and fixed pages are not', () => {
   const { isRecordPath } = require('../routes/seoShellRoutes');
-  for (const p of ['/products/not-a-product', '/product/abc', '/product-categories/old-cat', '/cate-365-375', '/some-old-page/']) {
+  for (const p of ['/products/not-a-product', '/product/abc', '/product-categories/old-cat', '/cate-365-375', '/some-old-page/', '/blog/x', '/blog/draft-post']) {
     assert.equal(isRecordPath(p), true, p);
   }
-  for (const p of ['/', '/home', '/shop', '/cart', '/checkout', '/profile', '/about', '/privacy-policy', '/return-policy', '/blog/x', '/shop/dubai', '/vendor/dashboard', '/product-categories']) {
+  for (const p of ['/', '/home', '/shop', '/cart', '/checkout', '/profile', '/about', '/privacy-policy', '/return-policy', '/blog', '/shop/dubai', '/vendor/dashboard', '/product-categories']) {
     assert.equal(isRecordPath(p), false, p);
   }
 });

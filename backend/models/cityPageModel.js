@@ -61,5 +61,7 @@ cityPageSchema.pre('save', function gate() {
   if (!this.publishedAt) this.publishedAt = new Date();
 });
 
+require('../services/contentEvents').watch(cityPageSchema, 'cityPage');
+
 module.exports = mongoose.model('CityPage', cityPageSchema);
 module.exports.countWords = countWords;

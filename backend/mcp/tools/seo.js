@@ -418,20 +418,9 @@ const tools = [
     inputSchema: S({ paths: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 100 } }, ['paths']),
     run: async ({ paths }, ctx) => {
       if (!isIndexableRequest(ctx.req)) throw new ToolError('This is staging (noindex). IndexNow is only sent from the live site.');
-      let key = await credentialGet('indexnow_key');
-      if (!key) {
-        key = crypto.randomBytes(16).toString('hex');
-        await credentialSet('indexnow_key', key, ctx.user.email);
-      }
-      const host = new URL(SITE_URL).host;
-      const urlList = paths.map((p) => new URL(p, SITE_URL).toString()).filter((u) => new URL(u).host === host);
-      const res = await fetch('https://api.indexnow.org/indexnow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-        body: JSON.stringify({ host, key, keyLocation: `${SITE_URL}/api/indexnow/${key}.txt`, urlList }),
-        signal: AbortSignal.timeout(20_000),
-      });
-      return { status: res.status, accepted: res.status === 200 || res.status === 202, urls: urlList.length };
+      const indexNow = require('../../services/indexNow');
+      const key = await indexNow.getKey(ctx.user.email);
+      return indexNow.submit(paths, { key });
     },
   },
   {

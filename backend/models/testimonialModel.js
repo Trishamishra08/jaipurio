@@ -31,4 +31,6 @@ const testimonialSchema = new mongoose.Schema({
   timestamps: true
 });
 
+require('../services/contentEvents').watch(testimonialSchema, 'testimonial');
+
 module.exports = mongoose.model('Testimonial', testimonialSchema);

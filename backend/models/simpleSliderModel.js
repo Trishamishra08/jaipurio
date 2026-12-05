@@ -26,4 +26,6 @@ simpleSliderSchema.virtual('shortcode').get(function () {
   return `[simple-slider alias="${this.key}"][/simple-slider]`;
 });
 
+require('../services/contentEvents').watch(simpleSliderSchema, 'slider');
+
 module.exports = mongoose.model('SimpleSlider', simpleSliderSchema);

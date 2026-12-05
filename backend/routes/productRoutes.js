@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { lockLiveSlug } = require('../utils/liveProduct');
 const {
   getProducts,
   getProductCategories,
@@ -35,7 +36,7 @@ router.put('/:id/submit', protect, sellerOrAdmin, submitProduct);
 router.post('/:id/duplicate', protect, sellerOrAdmin, duplicateProduct);
 router.get('/:id/related', cachePublic('product-related', 60), getRelatedProducts);
 router.get('/:id', optionalProtect, getProductById);
-router.put('/:id', protect, sellerOrAdmin, updateProduct);
+router.put('/:id', protect, sellerOrAdmin, lockLiveSlug(), updateProduct);
 router.delete('/:id', protect, sellerOrAdmin, deleteProduct);
 
 module.exports = router;

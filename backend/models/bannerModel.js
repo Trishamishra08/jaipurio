@@ -34,4 +34,6 @@ const bannerSchema = new mongoose.Schema({
   timestamps: true
 });
 
+require('../services/contentEvents').watch(bannerSchema, 'banner');
+
 module.exports = mongoose.model('Banner', bannerSchema);

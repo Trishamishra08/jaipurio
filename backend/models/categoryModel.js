@@ -39,4 +39,6 @@ const categorySchema = new mongoose.Schema({
 
 categorySchema.index({ title: 1, parent: 1 }, { unique: true });
 
+require('../services/contentEvents').watch(categorySchema, 'category');
+
 module.exports = mongoose.model('Category', categorySchema);
