@@ -22,7 +22,7 @@ const LocationPage = () => {
 
   const goBack = () => {
     if (window.history.length > 1) navigate(-1);
-    else navigate('/home');
+    else navigate('/');
   };
 
   const useLiveLocation = () => {

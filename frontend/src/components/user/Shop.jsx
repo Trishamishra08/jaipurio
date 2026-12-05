@@ -176,7 +176,7 @@ const Shop = ({ categoryOverride = '' }) => {
       <div className="site-container pt-3 pb-4">
         <div className="mb-3">
           <div className="flex items-center gap-1.5 font-dm text-[10px] text-[#806653] mb-1 overflow-x-auto whitespace-nowrap scrollbar-none">
-            <Link to="/home" className="hover:text-[#6F241D]">
+            <Link to="/" className="hover:text-[#6F241D]">
               Home
             </Link>
             <span>/</span>

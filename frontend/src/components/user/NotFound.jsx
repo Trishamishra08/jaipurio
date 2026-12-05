@@ -19,7 +19,7 @@ const NotFound = ({ title = 'Page not found', message }) => {
           {message || 'The page you were looking for has moved or no longer exists.'}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link to="/home" className="rounded-full bg-[#6F241D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#873A24]">
+          <Link to="/" className="rounded-full bg-[#6F241D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#873A24]">
             Go to home
           </Link>
           <Link to="/shop" className="rounded-full border border-[#6F241D] px-5 py-2.5 text-sm font-semibold text-[#6F241D] hover:bg-[#FCF8F2]">

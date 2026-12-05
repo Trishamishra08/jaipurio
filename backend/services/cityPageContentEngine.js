@@ -11,6 +11,7 @@
  * publish gate in models/cityPageModel.js blocks pages without them.
  */
 const { SHIPPING_ZONES } = require('../data/shippingZones');
+const { smartTitle, cleanDescription } = require('../utils/seoTitle');
 
 const H1_TEMPLATES = [
   (c) => `Shop Rajasthani Handicrafts Online in ${c}`,
@@ -77,8 +78,8 @@ const generateCityContent = (input) => {
 
   return {
     zone: { key: input.zoneKey, ...zone, countries: undefined },
-    title: `Shop Rajasthani Handicrafts Online in ${city} | Jaipurio`.slice(0, 70),
-    metaDescription: `Buy ${cats} in ${city}. Ships from Jaipur, ${zone.transitDaysMin}-${zone.transitDaysMax} day delivery, easy returns.`.slice(0, 160),
+    title: smartTitle(`Shop Rajasthani Handicrafts Online in ${city}`, { max: 60, brand: 'Jaipurio' }),
+    metaDescription: cleanDescription(`Buy ${cats} in ${city}. Ships from Jaipur, ${zone.transitDaysMin}-${zone.transitDaysMax} day delivery, easy returns.`, 160),
     eyebrow: `Jaipur to ${city}`,
     h1: hashPick(city, 'h1', H1_TEMPLATES)(city),
     summary,

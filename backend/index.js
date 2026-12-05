@@ -214,8 +214,10 @@ const squash = (s) => String(s || '').replace(/\r\n/g, '\n').replace(/[ \t]+$/gm
 // The previous built-in default also blocked /login and /register, which kept
 // Google from seeing their noindex tag (so the bare URLs stayed in results).
 const withoutAuthBlocks = (text) => squash(text).replace(/^Disallow: \/(login|register)\n/gm, '');
+const { isOldDefault } = require('./utils/robotsDefaults');
 const isLegacyDefaultRobots = (text, currentDefault) =>
   squash(text) === squash(LEGACY_DEFAULT_ROBOTS) ||
+  isOldDefault(text, currentDefault) ||
   (squash(text) !== squash(currentDefault) && withoutAuthBlocks(text) === squash(currentDefault));
 app.get('/robots.txt', async (req, res) => {
   if (!isIndexableRequest(req)) {
@@ -250,7 +252,7 @@ app.get('/llms.txt', (req, res) => {
       '> Jaipurio is an online bazaar for authentic handcrafted products from Jaipur and Rajasthan: marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts, sold by verified artisans and sellers with pan-India delivery.',
       '',
       '## Main pages',
-      `- [Home](${SITE_URL}/home): featured categories, deals and new arrivals`,
+      `- [Home](${SITE_URL}/): featured categories, deals and new arrivals`,
       `- [Shop](${SITE_URL}/shop): full catalogue with category filters`,
       `- [Blog](${SITE_URL}/blog): guides on Rajasthani crafts, care and gifting`,
       `- [About](${SITE_URL}/about): who we are`,

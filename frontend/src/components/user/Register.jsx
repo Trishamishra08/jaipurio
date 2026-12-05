@@ -130,7 +130,7 @@ const Register = () => {
         showNotification('Account created successfully! Welcome to jaipurio.', 'success');
         const from = location.state?.from;
         const back = typeof from === 'string' ? from : from?.pathname;
-        setTimeout(() => navigate(back && back !== '/login' ? back : '/home'), 1200);
+        setTimeout(() => navigate(back && back !== '/login' ? back : '/'), 1200);
       }
     } catch (error) {
       showNotification(error.response?.data?.message || 'Registration failed', 'error');
@@ -338,7 +338,7 @@ const Register = () => {
 
               <p className="mt-2.5 text-center">
                 <Link
-                  to="/home"
+                  to="/"
                   className="font-body text-xs font-semibold text-[#C45C6A] hover:underline"
                 >
                   Continue as Guest

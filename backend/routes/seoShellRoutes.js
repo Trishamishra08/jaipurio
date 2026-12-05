@@ -12,7 +12,7 @@ const router = express.Router();
 
 const SITE_URL = (process.env.SITE_URL || 'https://jaipurio.in').replace(/\/$/, '');
 const SHELL_URL = process.env.WEB_SHELL_URL || 'http://jaipurio-web/index.html';
-const LIVE_PRODUCT = { $or: [{ lifecycle: 'Published' }, { status: 'approved' }] };
+const { LIVE_PRODUCT } = require('../utils/liveProduct');
 const SLUG = /^[A-Za-z0-9_-]{1,200}$/;
 
 // Same fixed slugs as frontend App.jsx (/about -> CmsPage slug="about-us" ...).
@@ -119,14 +119,14 @@ async function pageFor(path, m, query = '') {
   const parts = clean.split('/').filter(Boolean);
 
   // "/" is the splash screen of the app, but it is the address people and tools open first.
-  // It gets the same title, H1, canonical (/home) and schema as the storefront home.
-  if (clean === '/home' || clean === '/') {
+  // It gets the same title, H1, canonical (/) and schema as the storefront home.
+  if (clean === '/') {
     const cats = await liveCategories(m);
     return {
       // Same values as components/user/Home.jsx
       title: 'Jaipurio | Marble Idols, Mitti Pottery & Rajasthani Crafts',
       description: 'Shop authentic handcrafted marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery, secure payments.',
-      path: '/home',
+      path: '/',
       h1: 'Jaipurio: Handcrafted Marble Idols, Mitti Pottery and Rajasthani Handicrafts',
       jsonLd: [
         ORGANIZATION,
@@ -162,7 +162,7 @@ async function pageFor(path, m, query = '') {
       links: [
         { href: `tel:${CONTACT.phone.replace(/\s/g, '')}`, text: `Call ${CONTACT.phone}` },
         { href: `mailto:${CONTACT.email}`, text: CONTACT.email },
-        { href: '/home', text: 'Home' },
+        { href: '/', text: 'Home' },
         { href: '/shop', text: 'Shop' },
       ],
     };
@@ -218,7 +218,7 @@ async function pageFor(path, m, query = '') {
       : p.category
         ? await m.Category.findOne({ title: p.category, isActive: { $ne: false } }).select('title slug').lean()
         : null;
-    const productLinks = [{ href: '/home', text: 'Home' }, { href: '/shop', text: 'Shop' }];
+    const productLinks = [{ href: '/', text: 'Home' }, { href: '/shop', text: 'Shop' }];
     if (cat && usable(cat.slug)) {
       productLinks.push({ href: `/product-categories/${cat.slug}`, text: cat.title });
       const same = await m.Product.find({ $and: [LIVE_PRODUCT, { _id: { $ne: p._id } }, { $or: [{ categoryIds: cat._id }, { category: cat.title }] }] })
@@ -239,6 +239,7 @@ async function pageFor(path, m, query = '') {
       description: stripClaimsText(plainText(g.metaDescription || p.seo?.social?.ogDescription || p.description || '')),
       path,
       canonical: g.canonicalUrl || undefined,
+      noindex: Boolean(p.seo?.advanced?.noIndex || /noindex/i.test(g.robots || '')),
       image: p.image,
       type: 'product',
       h1: name,
@@ -249,7 +250,7 @@ async function pageFor(path, m, query = '') {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { name: 'Home', path: '/home' },
+            { name: 'Home', path: '/' },
             { name: 'Shop', path: '/shop' },
             { name, path },
           ].map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${SITE_URL}${it.path}` })),
@@ -276,6 +277,10 @@ async function pageFor(path, m, query = '') {
       h1: `${c.title} Collection`,
       text: paragraphs(c.description, 2000),
       links: products.filter((p) => usable(p.slug)).map(productLink),
+      // Row 913 (5 Dec 2026): a category with no live product (e.g. /product-categories/home-decor)
+      // is an empty page: noindex. It is already out of the sitemap (sitemapCategories) and the
+      // menus (getProductCategories lists only categories with products). No redirect.
+      ...(products.length ? {} : { noindex: true }),
     };
   }
 
@@ -299,11 +304,14 @@ async function pageFor(path, m, query = '') {
     const key = parts[1];
     const by = /^[0-9a-fA-F]{24}$/.test(key) ? { _id: key } : /^\d+$/.test(key) ? { $or: [{ legacyId: Number(key) }, { slug: key }] } : { slug: key };
     const b = await m.Blog.findOne({ ...by, status: 'Published' })
-      .select('title slug excerpt description content image seo seoTitle seoDescription author createdAt updatedAt')
+      .select('title slug excerpt description content image seo seoTitle seoDescription author createdAt updatedAt quickAnswer')
       .lean();
     if (!b || !usable(b.slug)) return null;
     const path = `/blog/${b.slug}`;
     const excerpt = b.excerpt || b.description || '';
+    // The "Quick Answer" box the page shows above the article (BlogDetail.jsx), in the server HTML too.
+    const qa = b.quickAnswer || {};
+    const quick = [qa.heading, qa.summary, ...(qa.points || [])].map((t) => plainText(t || '')).filter(Boolean);
     return {
       // Same values as components/user/BlogDetail.jsx
       title: b.seo?.general?.metaTitle || b.seoTitle || b.title,
@@ -312,7 +320,7 @@ async function pageFor(path, m, query = '') {
       image: b.image,
       type: 'article',
       h1: b.title,
-      text: paragraphs(b.content, 12000),
+      text: [...quick, ...paragraphs(b.content, 12000)],
       jsonLd: [
         {
           '@context': 'https://schema.org',

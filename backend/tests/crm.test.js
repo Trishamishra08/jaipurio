@@ -37,7 +37,20 @@ test('posts the JSON with the token header', async () => {
   } finally { restore(); }
 });
 
-test('does nothing without CRM_URL or CRM_TOKEN', async () => {
+test('without CRM_URL/CRM_TOKEN it posts through the internal relay with the customer host', async () => {
+  let seen;
+  global.fetch = async (url, opts) => { seen = { url, opts }; return { ok: true, status: 201 }; };
+  try {
+    delete process.env.CRM_URL; delete process.env.CRM_TOKEN;
+    const req = { get: (h) => ({ host: 'www.jaipurio.in' })[h.toLowerCase()] };
+    assert.equal(await sendToCrm({ kind: 'order' }, req), true);
+    assert.equal(seen.url, 'http://jaipurio-web:8081/crm/in/7');
+    assert.equal(seen.opts.headers['X-CRM-Host'], 'www.jaipurio.in');
+    assert.equal(seen.opts.headers['X-CRM-Token'], undefined);
+  } finally { restore(); }
+});
+
+test('does nothing without env when the customer host is unknown', async () => {
   let called = false;
   global.fetch = async () => { called = true; return { ok: true }; };
   try {
