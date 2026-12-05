@@ -25,3 +25,14 @@ test('Express hides X-Powered-By', () => {
   const index = fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8');
   assert.match(index, /app\.disable\('x-powered-by'\)/);
 });
+
+test('HSTS covers subdomains, Permissions-Policy is set, CSP-Report-Only is present and not enforced', () => {
+  assert.equal(header('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  assert.equal(header('Permissions-Policy'), 'camera=(), microphone=(), geolocation=(self), payment=(self)');
+  const ro = header('Content-Security-Policy-Report-Only');
+  assert.match(ro, /frame-ancestors 'self'/);
+  for (const host of ['googletagmanager.com', 'connect.facebook.net', 'checkout.razorpay.com', 'sdk.cashfree.com']) {
+    assert.ok(ro.includes(host), host);
+  }
+  assert.equal(header('Content-Security-Policy'), "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https:; upgrade-insecure-requests");
+});
