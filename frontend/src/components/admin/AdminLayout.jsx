@@ -206,7 +206,7 @@ const AdminLayout = () => {
           </button>
 
           <div className="admin-header-actions">
-            <Link to="/home" target="_blank" className="admin-view-site">
+            <Link to="/" target="_blank" className="admin-view-site">
               <Globe size={15} />
               View website
             </Link>

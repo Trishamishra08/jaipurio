@@ -214,7 +214,7 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
 
         <div className="flex items-center gap-3 text-xs">
           <a
-            href="/home"
+            href="/"
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:flex items-center gap-1.5 text-slate-300 hover:text-white px-2 py-1 rounded-md hover:bg-slate-700 transition"

@@ -252,7 +252,7 @@ app.get('/llms.txt', (req, res) => {
       '> Jaipurio is an online bazaar for authentic handcrafted products from Jaipur and Rajasthan: marble idols and temples, terracotta and mitti pottery, home decor, jewellery and gifts, sold by verified artisans and sellers with pan-India delivery.',
       '',
       '## Main pages',
-      `- [Home](${SITE_URL}/home): featured categories, deals and new arrivals`,
+      `- [Home](${SITE_URL}/): featured categories, deals and new arrivals`,
       `- [Shop](${SITE_URL}/shop): full catalogue with category filters`,
       `- [Blog](${SITE_URL}/blog): guides on Rajasthani crafts, care and gifting`,
       `- [About](${SITE_URL}/about): who we are`,

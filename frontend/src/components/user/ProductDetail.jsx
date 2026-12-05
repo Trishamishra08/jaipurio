@@ -349,7 +349,7 @@ const ProductDetail = () => {
       ? [
           productSchema,
           breadcrumbSchema([
-            { name: 'Home', path: '/home' },
+            { name: 'Home', path: '/' },
             { name: 'Shop', path: '/shop' },
             ...(product.category ? [{ name: String(product.category), path: `/shop?category=${encodeURIComponent(product.category)}` }] : []),
             { name: product.name, path: canonicalPath },
@@ -385,6 +385,26 @@ const ProductDetail = () => {
   // Admin-editable copy and toggles (Appearance → Product Page).
   const pageCfg = useProductPageSettings();
   // Saved admin items too: any item with a claim the owner removed (2 Dec 2026) is not shown.
+  // Only values this product really has (no "Handmade Craft" / "Jaipurio Heritage" stand-ins).
+  const specRows = [
+    ['Material', product?.material || ''],
+    ['Brand', product?.brand || ''],
+    ['Origin', product?.location || ''],
+    ['Artisan House', vendor?.name || '', sellerId && vendor?.name ? `/store/${sellerId}` : ''],
+    ['Weight', product?.weight || (product?.weightKg ? `${product.weightKg} kg` : '')],
+    ['Dimensions (L×W×H)', [product?.length, product?.width, product?.height].filter(Boolean).join(' × ')],
+    ['SKU Code', product?.sku || product?._id || ''],
+  ].filter(([, value]) => value);
+  // A short description gets this product's own facts underneath (category, material, size, seller).
+  const descText = String(product?.content || product?.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const factRows = descText.length < 400
+    ? [
+      ['Category', product?.category || ''],
+      ...specRows.filter(([label]) => ['Material', 'Weight', 'Dimensions (L×W×H)', 'Artisan House'].includes(label)).map(([l, v]) => [l, v]),
+    ].filter(([, v]) => v)
+    : [];
+  const careText = stripClaimsText(String(product?.careInstructions || '').replace(/<[^>]+>/g, ' ')).trim();
+  const shippingText = stripClaimsText(String(product?.shippingNotes || '').replace(/<[^>]+>/g, ' ')).trim();
   const trustItems = (pageCfg.trust.items || []).filter((item) => !hasClaim(`${item.title || ''} ${item.text || ''}`));
   // Highlight bullets are shared by every product, so material claims come from
   // the product itself: "{material}" (or the old fixed "Makrana Marble /
@@ -397,7 +417,8 @@ const ProductDetail = () => {
       const material = String(product?.material || '').trim();
       return material ? `Material: ${material}` : '';
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((point) => !hasClaim(point));
   const [sizeIndex, setSizeIndex] = useState(0);
   const [finish, setFinish] = useState('');
   const [pack, setPack] = useState(1);
@@ -454,7 +475,7 @@ const ProductDetail = () => {
     addToCart(product, qty * pack);
     setToast(true);
     setIsCartDrawerOpen?.(true);
-    setTimeout(() => setToast(false), 2200);
+    setTimeout(() => setToast(false), 6000);
   };
 
   const buyNow = () => {
@@ -888,7 +909,17 @@ const ProductDetail = () => {
               {qtyMsg && <p className="text-xs font-medium text-red-600 -mt-1">{qtyMsg}</p>}
 
               {/* Action Buttons */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              {outOfStock && (
+                <div className="pt-1 space-y-2">
+                  <button type="button" disabled className="w-full py-2.5 px-4 bg-gray-200 text-gray-500 text-xs sm:text-sm font-bold rounded-lg cursor-not-allowed">
+                    Currently out of stock
+                  </button>
+                  <Link to="/contact" className="block w-full text-center py-2.5 px-4 border border-[#6F241D] text-[#6F241D] hover:bg-[#6F241D] hover:text-white text-xs sm:text-sm font-bold rounded-lg transition-colors">
+                    Ask us when it is back
+                  </Link>
+                </div>
+              )}
+              <div className={`grid grid-cols-2 gap-3 pt-1 ${outOfStock ? 'hidden' : ''}`}>
                 <button
                   type="button"
                   onClick={add}
@@ -907,7 +938,8 @@ const ProductDetail = () => {
               </div>
               {toast && (
                 <div className="text-center text-xs font-semibold text-emerald-600 animate-fade-in">
-                  ✓ Added to cart successfully!
+                  ✓ Added to cart.{' '}
+                  <Link to="/checkout" className="underline text-[#6F241D]">Go to checkout →</Link>
                 </div>
               )}
             </div>
@@ -1101,6 +1133,16 @@ const ProductDetail = () => {
                     product.content || product.description || '',
                 }}
               />
+              {factRows.length > 0 && (
+                <section className="w-full max-w-4xl">
+                  <h2 className="text-lg font-bold text-gray-900 font-serif mb-3">About this piece</h2>
+                  <ul className="space-y-1 text-sm text-gray-700">
+                    {factRows.map(([label, value]) => (
+                      <li key={label}><span className="font-semibold">{label}:</span> {value}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {/* Product FAQs written as HTML (the faqs field), shown as plain text. */}
               {product.faqs?.some((f) => f.html && f.q && f.a) && (
                 <section className="w-full max-w-4xl">
@@ -1125,40 +1167,14 @@ const ProductDetail = () => {
               <div className="overflow-hidden border border-gray-200 rounded-xl bg-white shadow-xs">
                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
                   <tbody>
-                    <tr className="border-b border-gray-100">
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50 w-1/3">Material</td>
-                      <td className="py-3 px-4 text-gray-800">{finish || product.material || 'Handmade Craft'}</td>
-                    </tr>
-                    <tr className="border-b border-gray-100">
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50">Brand</td>
-                      <td className="py-3 px-4 text-gray-800">{product.brand || 'Jaipurio Heritage'}</td>
-                    </tr>
-                    <tr className="border-b border-gray-100">
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50">Origin</td>
-                      <td className="py-3 px-4 text-gray-800">{product.location || 'Jaipur, Rajasthan'}</td>
-                    </tr>
-                    <tr className="border-b border-gray-100">
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50">Artisan House</td>
-                      <td className="py-3 px-4 text-gray-800">
-                        {sellerId && vendor.name ? (
-                          <Link to={`/store/${sellerId}`} className="font-semibold text-[#8B2E3A] hover:underline">{vendor.name}</Link>
-                        ) : (
-                          vendor.name || 'Jaipurio'
-                        )}
-                      </td>
-                    </tr>
-                    <tr className="border-b border-gray-100">
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50">Weight</td>
-                      <td className="py-3 px-4 text-gray-800">{product.weight || (product.weightKg ? `${product.weightKg} kg` : '—')}</td>
-                    </tr>
-                    <tr className="border-b border-gray-100">
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50">Dimensions (L×W×H)</td>
-                      <td className="py-3 px-4 text-gray-800">{[product.length, product.width, product.height].filter(Boolean).join(' × ') || 'Standard proportion'}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50">SKU Code</td>
-                      <td className="py-3 px-4 text-gray-800 font-mono text-xs">{product.sku || product._id}</td>
-                    </tr>
+                    {specRows.map(([label, value, to]) => (
+                      <tr key={label} className="border-b border-gray-100 last:border-b-0">
+                        <td className="py-3 px-4 font-semibold text-gray-700 bg-gray-50 w-1/3">{label}</td>
+                        <td className={`py-3 px-4 text-gray-800 ${label === 'SKU Code' ? 'font-mono text-xs' : ''}`}>
+                          {to ? <Link to={to} className="font-semibold text-[#8B2E3A] hover:underline">{value}</Link> : value}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -1168,25 +1184,30 @@ const ProductDetail = () => {
           {/* Tab 3: Care & Delivery */}
           {activeTab === 'care' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-[#FAF6EE] p-6 rounded-2xl border border-[#E8D4B5]">
-                <h4 className="text-base font-bold text-[#6F241D] mb-3 flex items-center gap-2">
-                  <Shield size={18} /> Care Instructions
-                </h4>
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                  {product.careInstructions ||
-                    'Clean gently with a soft microfiber cloth. Avoid harsh chemical cleaners or acidic detergents. For marble and terracotta, natural aging and subtle patina enhance its authentic character.'}
-                </p>
-              </div>
+              {/* Only this product's own care and shipping text; no template copy. */}
+              {careText && (
+                <div className="bg-[#FAF6EE] p-6 rounded-2xl border border-[#E8D4B5]">
+                  <h4 className="text-base font-bold text-[#6F241D] mb-3 flex items-center gap-2">
+                    <Shield size={18} /> Care Instructions
+                  </h4>
+                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">{careText}</p>
+                </div>
+              )}
 
-              <div className="bg-[#FAF6EE] p-6 rounded-2xl border border-[#E8D4B5]">
-                <h4 className="text-base font-bold text-[#6F241D] mb-3 flex items-center gap-2">
-                  <Truck size={18} /> Shipping & Transit
-                </h4>
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                  {product.shippingNotes ||
-                    'Custom multi-layered foam and corner guards ensure your delicate pottery or stone piece reaches your doorstep in pristine condition. Dispatched within 24–48 hours.'}
+              {shippingText && (
+                <div className="bg-[#FAF6EE] p-6 rounded-2xl border border-[#E8D4B5]">
+                  <h4 className="text-base font-bold text-[#6F241D] mb-3 flex items-center gap-2">
+                    <Truck size={18} /> Shipping & Transit
+                  </h4>
+                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">{shippingText}</p>
+                </div>
+              )}
+              {!careText && !shippingText && (
+                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed md:col-span-2">
+                  Delivery time and charges are shown at checkout. For care or packing questions about this piece,{' '}
+                  <Link to="/contact" className="underline text-[#6F241D]">contact us</Link>.
                 </p>
-              </div>
+              )}
             </div>
           )}
 
@@ -1363,7 +1384,7 @@ const ProductDetail = () => {
       </div>
 
       {/* Mobile Sticky Action Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 p-3 shadow-lg flex items-center gap-3">
+      <div className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 p-3 shadow-lg flex items-center gap-3 ${outOfStock ? 'hidden' : ''}`}>
         {qtyMsg && (
           <p className="absolute bottom-full left-0 right-0 bg-red-50 border-t border-red-200 px-3 py-1.5 text-xs font-medium text-red-600">
             {qtyMsg}

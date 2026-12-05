@@ -112,7 +112,7 @@ const AdminAffiliate = () => {
             <input
               value={linkCfg.landingPath}
               onChange={(e) => setLinkCfg({ ...linkCfg, landingPath: e.target.value })}
-              placeholder="/home"
+              placeholder="/"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
             />
           </label>

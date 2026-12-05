@@ -9,7 +9,7 @@ export const CATEGORIES_TOKEN = '@categories';
 const FIXED = {
   '/products': '/shop',
   '/shop': '/shop',
-  '/home': '/home',
+  '/home': '/',
   '/about': '/about',
   '/contact-us': '/contact',
   '/terms': '/terms-conditions',
@@ -45,7 +45,7 @@ export const isExternalUrl = (url) => /^(https?:)?\/\//i.test(url || '') || /^(m
  */
 export const resolveMenuUrl = (url, categories = []) => {
   const raw = String(url || '').trim();
-  if (!raw) return '/home';
+  if (!raw) return '/';
   if (isExternalUrl(raw)) return raw;
   const path = raw.startsWith('/') ? raw : `/${raw}`;
   const [pathname, query = ''] = path.split('?');

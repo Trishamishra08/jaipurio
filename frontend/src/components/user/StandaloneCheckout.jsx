@@ -73,7 +73,7 @@ export const StandaloneCheckout = () => {
             Order Reference: #ORD-REC-{Date.now().toString().slice(-6)}
           </div>
           <button
-            onClick={() => navigate('/home')}
+            onClick={() => navigate('/')}
             className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-md transition"
           >
             Return to Homepage
@@ -93,7 +93,7 @@ export const StandaloneCheckout = () => {
           <div className="lg:col-span-7 space-y-6 order-2 lg:order-1">
             {/* Header Logo */}
             <div className="pb-4 border-b border-slate-200">
-              <Link to="/home" className="inline-block">
+              <Link to="/" className="inline-block">
                 <span className="font-serif font-black text-2xl tracking-wider text-[#3F261B]">
                   JAIPURIO
                 </span>

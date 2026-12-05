@@ -12,8 +12,6 @@ export const PRODUCT_PAGE_DEFAULTS = {
     points: [
       // {material} = the product's own Material attribute (line hidden when the product has none)
       '{material}',
-      'Carefully packaged in heavy-duty break-proof carton',
-      'Ships within 24–48 hours direct from master artisans',
     ],
   },
   stock: {
@@ -35,7 +33,7 @@ export const PRODUCT_PAGE_DEFAULTS = {
     enabled: true,
     title: 'Check Delivery & Estimated Arrival',
     placeholder: 'Enter 6-digit pincode',
-    successMessage: '✓ Available: Estimated delivery in 4–7 business days. Cash on Delivery supported.',
+    successMessage: '✓ Delivery time and charges for your pincode are shown at checkout.',
   },
   vendorCard: {
     enabled: true,

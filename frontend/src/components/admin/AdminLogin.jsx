@@ -38,7 +38,7 @@ const AdminLogin = () => {
   return (
     <div className="admin-login-page">
       <div className="admin-login-card">
-        <Link to="/home" className="admin-login-logo">
+        <Link to="/" className="admin-login-logo">
           <img src={mediaUrl('/jaipurio_logo.png')} alt="Jaipurio" />
         </Link>
 

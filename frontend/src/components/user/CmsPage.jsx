@@ -150,7 +150,7 @@ const CmsPage = ({ slug: fixedSlug, fallbacks = [], defaultPage = null }) => {
       <div className="bg-gradient-to-b from-[#FBF4EA] to-white border-b border-[#F1E6D6]">
         <div className="site-container max-w-3xl py-6 sm:py-10">
           <nav className="font-dm text-[11px] text-[#806653] mb-2">
-            <Link to="/home" className="hover:text-[#6F241D]">Home</Link> <span className="mx-1">/</span>
+            <Link to="/" className="hover:text-[#6F241D]">Home</Link> <span className="mx-1">/</span>
             <span className="text-[#8B2E1E] font-medium">{page.name}</span>
           </nav>
           <h1 className="font-playfair text-[24px] sm:text-[34px] font-semibold text-[#3F261B] leading-tight">{page.name}</h1>
