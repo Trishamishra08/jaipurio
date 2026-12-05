@@ -23,6 +23,8 @@ export const useShippingSettings = () => {
           cache = {
             deliveryCharge: Number(s.deliveryCharge ?? DEFAULTS.deliveryCharge) || 0,
             freeDeliveryThreshold: Number(s.freeDeliveryThreshold ?? DEFAULTS.freeDeliveryThreshold) || 0,
+            // Read from the saved settings (not the fallback above): safe for schema.
+            loaded: s.deliveryCharge != null,
           };
           return cache;
         })

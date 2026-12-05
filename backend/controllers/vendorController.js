@@ -464,7 +464,7 @@ const getVendorDashboardStats = async (req, res, next) => {
     console.time('stats-reviews');
     const reviews = await Review.find({ product: { $in: productIds } }).select('rating');
     console.timeEnd('stats-reviews');
-    let storeRating = '4.5';
+    let storeRating = null; // no reviews yet: no rating (was a made-up 4.5)
     if (reviews.length > 0) {
       const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
       storeRating = (sum / reviews.length).toFixed(1);
@@ -480,7 +480,7 @@ const getVendorDashboardStats = async (req, res, next) => {
 
     const formattedOrders = recentOrders.map(o => {
       const vendorItems = o.orderItems.filter(item => productIds.some(pid => pid.toString() === item.product?.toString()));
-      const vendorAmount = vendorItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+      const vendorAmount = vendorItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
       
       let status = 'Pending';
       if (o.isDelivered) status = 'Delivered';

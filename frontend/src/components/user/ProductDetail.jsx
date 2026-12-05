@@ -35,9 +35,10 @@ import { useShop } from '../../context/ShopContext';
 import ProductCard from './ProductCard';
 import { CategoryItem } from './Categories';
 import { WHATSAPP_PHONE } from '../../utils/whatsapp';
-import { mapApiProductToStorefront, formatInr, productPath } from '../../utils/storefrontProduct';
+import { mapApiProductToStorefront, formatInr, productPath, isProductAvailable } from '../../utils/storefrontProduct';
 import { hasClaim, stripClaimsText } from '../../utils/claims';
-import { absoluteUrl, breadcrumbSchema, toMetaDescription, usePageSeo } from '../../utils/seo';
+import { absoluteUrl, breadcrumbSchema, toMetaDescription, usePageSeo, recordRobots } from '../../utils/seo';
+import { useShippingSettings } from '../../utils/useShippingSettings';
 import NotFound from './NotFound';
 import api from '../../utils/api';
 import { useCategoryTree } from '../../utils/useCategoryTree';
@@ -301,12 +302,28 @@ const ProductDetail = () => {
   const seoTitle = seoGeneral.metaTitle || product?.seo?.social?.ogTitle || product?.name || '';
   const seoDescription = stripClaimsText(seoGeneral.metaDescription || product?.seo?.social?.ogDescription || product?.description || '');
   const canonicalPath = product ? productPath(product) : undefined;
+  const shipping = useShippingSettings();
   const productSchema = useMemo(() => {
     if (!product) return null;
     const custom = product.seo?.advanced?.schemaMarkup;
     if (custom && custom.trim()) return custom.trim();
     const url = absoluteUrl(productPath(product));
-    const outOfStock = String(product.stockStatus || '').toLowerCase().includes('out');
+    const outOfStock = !isProductAvailable(product);
+    // product.price is the effective price (sale price when below list), the amount checkout charges.
+    const price = Number(product.price) || 0;
+    const sellerName = (typeof product.vendor === 'string' && product.vendor) || product.sellerName || 'Jaipurio';
+    // Only from the saved delivery settings (Admin → Logistics), the same values checkout uses.
+    const shippingDetails = shipping.loaded
+      ? {
+          '@type': 'OfferShippingDetails',
+          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+          shippingRate: {
+            '@type': 'MonetaryAmount',
+            currency: 'INR',
+            value: String(shipping.freeDeliveryThreshold > 0 && price >= shipping.freeDeliveryThreshold ? 0 : shipping.deliveryCharge),
+          },
+        }
+      : undefined;
     return {
       '@context': 'https://schema.org',
       '@type': 'Product',
@@ -319,10 +336,11 @@ const ProductDetail = () => {
         '@type': 'Offer',
         url,
         priceCurrency: 'INR',
-        price: String(product.price ?? ''),
+        price: String(price),
         availability: outOfStock ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
         itemCondition: 'https://schema.org/NewCondition',
-        seller: { '@type': 'Organization', name: product.vendor || 'Jaipurio' },
+        seller: { '@type': 'Organization', name: sellerName },
+        ...(shippingDetails ? { shippingDetails } : {}),
         // From the published returns page (/return-policy): returns within 14 days of delivery (#231).
         hasMerchantReturnPolicy: {
           '@type': 'MerchantReturnPolicy',
@@ -336,7 +354,7 @@ const ProductDetail = () => {
         : {}),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product]);
+  }, [product, shipping]);
   usePageSeo({
     ready: !!product,
     title: seoTitle,
@@ -345,6 +363,7 @@ const ProductDetail = () => {
     path: canonicalPath,
     image: product?.image,
     type: 'product',
+    robots: recordRobots(product?.seo),
     jsonLd: product
       ? [
           productSchema,
@@ -422,7 +441,9 @@ const ProductDetail = () => {
   const [sizeIndex, setSizeIndex] = useState(0);
   const [finish, setFinish] = useState('');
   const [pack, setPack] = useState(1);
-  const [qty, setQty] = useState(0);
+  // Starts at the product's minimum (1 when none is set), so Add to cart / Buy now work on the first tap.
+  const minQty = Math.max(1, Number(product?.minQty) || 1);
+  const [qty, setQty] = useState(minQty);
   const [qtyMsg, setQtyMsg] = useState('');
   const [pin, setPin] = useState('');
   const [pinMsg, setPinMsg] = useState('');
@@ -434,11 +455,11 @@ const ProductDetail = () => {
     setImgIndex(0);
     setSizeIndex(0);
     setPack(1);
-    setQty(0);
+    setQty(Math.max(1, Number(product?.minQty) || 1));
     setQtyMsg('');
     setFinish(product?.material || 'Natural finish');
     setPinMsg('');
-  }, [product?._id, product?.material]);
+  }, [product?._id, product?.material, product?.minQty]);
 
   if (!product) {
     if (loadState === 'error') {
@@ -458,15 +479,19 @@ const ProductDetail = () => {
   const discountPercent = originalPrice > unitPrice ? Math.round(((originalPrice - unitPrice) / originalPrice) * 100) : 0;
   // Products carry a stock status, not a count — never show a made-up number.
   const stockCount = Number(product.stockCount || product.quantity) || 0;
-  const outOfStock = String(product.stockStatus || '').toLowerCase().includes('out');
+  const outOfStock = !isProductAvailable(product);
 
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
   const shareText = encodeURIComponent(`${product.name} ${shareUrl}`);
 
-  // Quantity starts at 0, so the shopper has to pick how many they want.
+  // Quantity starts at the minimum; nothing is added when the product is out of stock.
   const needsQty = () => {
-    if (qty > 0) return false;
-    setQtyMsg('Please select a quantity (tap +).');
+    if (outOfStock) {
+      setQtyMsg('This product is out of stock.');
+      return true;
+    }
+    if (qty >= minQty) return false;
+    setQtyMsg(`Please select at least ${minQty}.`);
     return true;
   };
 
@@ -633,21 +658,29 @@ const ProductDetail = () => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={add}
-              className="px-4 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-white text-xs font-bold rounded-md shadow-xs transition-colors flex items-center gap-1.5"
-            >
-              <ShoppingCart size={13} />
-              Add to cart
-            </button>
-            <button
-              type="button"
-              onClick={buyNow}
-              className="px-4 py-1.5 bg-[#111827] hover:bg-black text-white text-xs font-bold rounded-md shadow-xs transition-colors"
-            >
-              Buy Now
-            </button>
+            {outOfStock ? (
+              <button type="button" disabled className="px-4 py-1.5 bg-gray-200 text-gray-500 text-xs font-bold rounded-md cursor-not-allowed">
+                Out of stock
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={add}
+                  className="px-4 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-white text-xs font-bold rounded-md shadow-xs transition-colors flex items-center gap-1.5"
+                >
+                  <ShoppingCart size={13} />
+                  Add to cart
+                </button>
+                <button
+                  type="button"
+                  onClick={buyNow}
+                  className="px-4 py-1.5 bg-[#111827] hover:bg-black text-white text-xs font-bold rounded-md shadow-xs transition-colors"
+                >
+                  Buy Now
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -891,7 +924,7 @@ const ProductDetail = () => {
                 <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden bg-white shadow-xs">
                   <button
                     type="button"
-                    onClick={() => setQty((n) => Math.max(0, n - 1))}
+                    onClick={() => setQty((n) => Math.max(minQty, n - 1))}
                     className="w-8 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors"
                   >
                     <Minus size={14} />
@@ -1393,7 +1426,7 @@ const ProductDetail = () => {
         <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden bg-white shrink-0">
           <button
             type="button"
-            onClick={() => setQty((n) => Math.max(0, n - 1))}
+            onClick={() => setQty((n) => Math.max(minQty, n - 1))}
             className="w-8 h-8 flex items-center justify-center text-gray-600"
           >
             <Minus size={13} />

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { breadcrumbSchema, absoluteUrl, usePageSeo } from '../../utils/seo';
+import { breadcrumbSchema, absoluteUrl, usePageSeo, recordRobots } from '../../utils/seo';
 import NotFound from './NotFound';
 import api from '../../utils/api';
 import { productPath } from '../../utils/storefrontProduct';
@@ -185,6 +185,7 @@ const BlogDetail = () => {
     path: blogPath,
     image,
     type: 'article',
+    robots: recordRobots(blog?.seo),
     jsonLd: blog
       ? [
           {

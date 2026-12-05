@@ -2,7 +2,7 @@ import React from 'react';
 import { Heart, Star, ShoppingBag } from 'lucide-react';
 import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { productPath } from '../../utils/storefrontProduct';
+import { productPath, isProductAvailable } from '../../utils/storefrontProduct';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 import ThumbImg from '../shared/ThumbImg';
 
@@ -36,9 +36,11 @@ const ProductCard = ({ product }) => {
     product.oldPrice && product.price && product.oldPrice > product.price
       ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
       : 0;
+  const inStock = isProductAvailable(product);
   const add = (e) => {
     e.stopPropagation();
-    addToCart(product, 1);
+    if (!inStock) return;
+    addToCart(product, product.minQty > 1 ? product.minQty : 1);
   };
 
   return (
@@ -57,10 +59,10 @@ const ProductCard = ({ product }) => {
 
         <span
           className={`absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wide shadow-sm ${
-            off > 0 ? 'bg-[#2E7D32] text-white' : badge.className
+            !inStock ? 'bg-gray-200 text-gray-600' : off > 0 ? 'bg-[#2E7D32] text-white' : badge.className
           }`}
         >
-          {off > 0 ? 'Sale' : badge.label}
+          {!inStock ? 'Out of stock' : off > 0 ? 'Sale' : badge.label}
         </span>
 
         <button
@@ -75,14 +77,14 @@ const ProductCard = ({ product }) => {
         </button>
 
         {/* Hover add-to-cart bar (pointer devices) */}
-        <button
+        {inStock && <button
           onClick={add}
           className="hidden md:flex absolute inset-x-2 bottom-2 z-10 items-center justify-center gap-1.5 rounded-lg bg-[#F5B82E] hover:bg-[#E9A915] text-[#2B1E1A] text-[12px] font-bold py-2 shadow-md translate-y-[130%] opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300"
           aria-label="Add to cart"
         >
           <ShoppingBag size={15} strokeWidth={2.2} />
           Add to cart
-        </button>
+        </button>}
       </div>
 
       <div className="px-2.5 pt-2 pb-2.5 sm:px-3 sm:pt-2.5 sm:pb-3 flex flex-col flex-1 bg-white border-t border-[#F1ECE4]">
@@ -115,8 +117,9 @@ const ProductCard = ({ product }) => {
 
           <button
             onClick={add}
-            className="md:hidden w-7 h-7 shrink-0 rounded-[6px] bg-[#354B35] text-white flex items-center justify-center shadow-sm"
-            aria-label="Add to cart"
+            disabled={!inStock}
+            className="md:hidden disabled:opacity-40 w-7 h-7 shrink-0 rounded-[6px] bg-[#354B35] text-white flex items-center justify-center shadow-sm"
+            aria-label={inStock ? 'Add to cart' : 'Out of stock'}
           >
             <ShoppingBag size={16} strokeWidth={2} />
           </button>
