@@ -154,12 +154,28 @@ export function productPath(product) {
   return key ? `/products/${encodeURIComponent(String(key))}` : '/shop';
 }
 
+/**
+ * Can this product be bought? Uses the API's `available` when present, else the same rule as
+ * the server: out of stock when marked so, or when stock is tracked, the count is 0 and no
+ * variant has stock.
+ */
+export function isProductAvailable(p) {
+  if (!p) return false;
+  if (typeof p.available === 'boolean') return p.available;
+  if (String(p.stockStatus || '').toLowerCase().includes('out')) return false;
+  if (p.trackQuantity !== true || p.stock == null) return true;
+  if (Number(p.stock) > 0) return true;
+  return (p.variants || []).some((v) => v && v.status !== 'Draft' && Number(v.stock) > 0);
+}
+
 export function mapApiProductToStorefront(raw) {
   if (!raw) return null;
   const listPrice = parseCleanPrice(raw.price);
   const salePrice = parseCleanPrice(raw.salePrice);
   const markedOld = parseCleanPrice(raw.oldPrice);
-  const sellingPrice = salePrice > 0 ? salePrice : listPrice;
+  // Same rule as backend utils/pricing.js effectivePrice (what checkout charges):
+  // the sale price only when it is below the list price.
+  const sellingPrice = salePrice > 0 && (listPrice <= 0 || salePrice < listPrice) ? salePrice : listPrice;
   const comparePrice =
     markedOld > sellingPrice
       ? markedOld
@@ -219,6 +235,9 @@ export function mapApiProductToStorefront(raw) {
     vendorId: raw.vendor?._id || raw.vendor,
     stock: raw.stock,
     stockStatus: raw.stockStatus,
+    available: isProductAvailable(raw),
+    minQty: Number(raw.minQty) > 0 ? Number(raw.minQty) : 1,
+    maxQty: Number(raw.maxQty) > 0 ? Number(raw.maxQty) : undefined,
     warehouse: raw.warehouse,
     trackQuantity: raw.trackQuantity,
     faqs: parseProductFaqs(raw.faqs).filter((f) => !hasClaim(`${f.q} ${f.a}`)),

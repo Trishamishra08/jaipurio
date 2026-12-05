@@ -294,6 +294,11 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Unknown /api/* routes: JSON 404 (was Express's HTML "Cannot GET"). Last route, before errors.
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, message: 'Not found' });
+});
+
 // Error Handling Middleware
 app.use(errorHandler);
 

@@ -6,6 +6,7 @@ import api from '../../utils/api';
 import { useCategoryTree } from '../../utils/useCategoryTree';
 import { mapApiProductToStorefront, sanitizeProductHtml } from '../../utils/storefrontProduct';
 import { usePageSeo } from '../../utils/seo';
+import { useShop } from '../../context/ShopContext';
 
 const SORT_MAP = {
   popular: 'popular',
@@ -16,7 +17,8 @@ const SORT_MAP = {
   new: 'new',
 };
 
-const PAGE_SIZE = 100;
+// 24 cards a page (was 100 full records, 1.7 MB): the grid loads fast and pages below.
+const PAGE_SIZE = 24;
 
 // categoryOverride: set by /product-categories/<slug>, which renders the shop for
 // that category directly (a real, indexable URL) instead of redirecting.
@@ -107,13 +109,37 @@ const Shop = ({ categoryOverride = '' }) => {
     return selectedNode.parent ? categories.filter((c) => c.parent === selectedNode.parent) : [];
   })();
 
+  // Plain /shop page 1 (popular order, no filter) is the first slice of the catalogue
+  // ShopContext already loads on every page, so it is not requested a second time.
+  const { products: catalog, catalogTotal, loading: catalogLoading } = useShop();
+  const isPlainFirstPage =
+    pageParam === 1 && !searchParam && !selectedCategory && !offersOnly && !maxPrice && !brandParam &&
+    (SORT_MAP[sortParam] || 'popular') === 'popular';
+  const usesCatalog = isPlainFirstPage && (catalogLoading || catalogTotal != null);
+
   useEffect(() => {
+    if (!usesCatalog) return;
+    setLoadError('');
+    if (catalogLoading) {
+      setLoading(true);
+      return;
+    }
+    setProducts(catalog.slice(0, PAGE_SIZE));
+    setBrandName('');
+    setTotal(catalogTotal);
+    setTotalPages(Math.max(1, Math.ceil(catalogTotal / PAGE_SIZE)));
+    setLoading(false);
+  }, [usesCatalog, catalogLoading, catalog, catalogTotal]);
+
+  useEffect(() => {
+    if (usesCatalog) return undefined;
     let cancelled = false;
     setLoading(true);
     setLoadError('');
     api
       .get('/products', {
         params: {
+          view: 'card',
           page: pageParam,
           limit: PAGE_SIZE,
           search: searchParam || undefined,
@@ -143,7 +169,7 @@ const Shop = ({ categoryOverride = '' }) => {
     return () => {
       cancelled = true;
     };
-  }, [pageParam, searchParam, selectedCategory, sortParam, offersOnly, maxPrice, brandParam]);
+  }, [usesCatalog, pageParam, searchParam, selectedCategory, sortParam, offersOnly, maxPrice, brandParam]);
 
   const updateParams = (patch, resetPage = true) => {
     const next = new URLSearchParams(searchParams);

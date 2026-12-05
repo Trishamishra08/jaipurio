@@ -13,6 +13,8 @@ const { isIndexableRequest } = require('../utils/siteHost');
 const redirects = require('../services/redirects');
 const indexNow = require('../services/indexNow');
 const contentEvents = require('../services/contentEvents');
+// unitPriceFromProduct(p) without a size = effectivePrice(p): the price checkout charges.
+const { unitPriceFromProduct: effectivePrice } = require('../utils/pricing');
 
 const router = express.Router();
 
@@ -37,8 +39,10 @@ async function getShell(fetchImpl = fetch) {
   return html;
 }
 
-// Contact details exactly as components/user/ContactPage.jsx shows them (from the old jaipurio.in contact page).
-const CONTACT = { phone: '+91 9929949258', email: 'info@jaipurio.com', address: '133-134, Jandu 4 Apartment, Jaipur, Rajasthan 302012' };
+// Contact details exactly as components/user/ContactPage.jsx shows them. The address is the
+// footer's (frontend/src/data/footerDefaults.js), also on the privacy policy and the Google Business Profile.
+const STREET_ADDRESS = '133-134, Flat No. F1, Jandu 4 Apartment, Ashok Nagar, Niwaru Road';
+const CONTACT = { phone: '+91 9929949258', email: 'info@jaipurio.com', address: `${STREET_ADDRESS}, Jaipur, Rajasthan 302012` };
 // Who runs the site: only the details the contact page already prints.
 const ORGANIZATION = {
   '@context': 'https://schema.org',
@@ -48,7 +52,7 @@ const ORGANIZATION = {
   logo: `${SITE_URL}/jaipurio_logo.png`,
   email: CONTACT.email,
   telephone: CONTACT.phone,
-  address: { '@type': 'PostalAddress', streetAddress: '133-134, Jandu 4 Apartment', addressLocality: 'Jaipur', addressRegion: 'Rajasthan', postalCode: '302012', addressCountry: 'IN' },
+  address: { '@type': 'PostalAddress', streetAddress: STREET_ADDRESS, addressLocality: 'Jaipur', addressRegion: 'Rajasthan', postalCode: '302012', addressCountry: 'IN' },
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: CONTACT.phone, email: CONTACT.email },
 };
 
@@ -94,8 +98,22 @@ const SHOP_INTRO = 'Browse the full Jaipurio catalogue: marble idols, terracotta
 
 const abs = (u) => (/^https?:/i.test(u) ? u : `${SITE_URL}${String(u).startsWith('/') ? '' : '/'}${u}`);
 
-/** Product JSON-LD from the product record, same fields as ProductDetail.jsx. null when the record has no price. */
-function productSchema(p, name, path, description, rating = null) {
+// From the published returns page and the "14-Day Returns" the storefront shows (#231).
+const RETURN_DAYS = 14;
+
+/** Same rule as productController isProductAvailable: out when marked so, or tracked stock is 0 with no variant stock. */
+const productInStock = (p) => {
+  if (String(p.stockStatus || '').toLowerCase().includes('out')) return false;
+  if (p.trackQuantity !== true) return true;
+  if (Number(p.stock) > 0) return true;
+  return (p.variants || []).some((v) => v && v.status !== 'Draft' && Number(v.stock) > 0);
+};
+
+/**
+ * Product JSON-LD from the product record, same fields as ProductDetail.jsx. null when the record has no price.
+ * `offer`: { sellerName, shipping: { deliveryCharge, freeDeliveryThreshold } | null } from the database.
+ */
+function productSchema(p, name, path, description, offer = {}, rating = null) {
   const custom = p.seo?.advanced?.schemaMarkup;
   if (typeof custom === 'string' && custom.trim()) {
     try { return JSON.parse(custom); } catch { return null; }
@@ -114,16 +132,72 @@ function productSchema(p, name, path, description, rating = null) {
       '@type': 'Offer',
       url: `${SITE_URL}${path}`,
       priceCurrency: 'INR',
-      price: String(p.price),
-      availability: String(p.stockStatus || '').toLowerCase().includes('out') ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      // What checkout charges (sale price when below the list price).
+      price: String(effectivePrice(p)),
+      availability: productInStock(p) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
-      seller: { '@type': 'Organization', name: 'Jaipurio' },
+      seller: { '@type': 'Organization', name: offer.sellerName || 'Jaipurio' },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: RETURN_DAYS,
+      },
+      ...(offer.shipping
+        ? {
+            shippingDetails: {
+              '@type': 'OfferShippingDetails',
+              shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+              shippingRate: {
+                '@type': 'MonetaryAmount',
+                currency: 'INR',
+                value: String(
+                  offer.shipping.freeDeliveryThreshold > 0 && effectivePrice(p) >= offer.shipping.freeDeliveryThreshold
+                    ? 0
+                    : offer.shipping.deliveryCharge
+                ),
+              },
+            },
+          }
+        : {}),
     },
     // Only from approved reviews (utils/ratings.js); left out when nobody has reviewed yet.
     ...(rating && rating.reviews > 0 && rating.rating > 0
       ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: String(rating.rating), reviewCount: String(rating.reviews) } }
       : {}),
   };
+}
+
+/**
+ * Stock count (Inventory), seller store name (Vendor) and delivery charges (Settings) for the
+ * product schema. Each is read only when that model is there; missing data is left out.
+ */
+async function offerFacts(p, m) {
+  const out = { sellerName: p.storeName || '', shipping: null };
+  try {
+    if (m.Inventory) {
+      const inv = await m.Inventory.findOne({ product: p._id }).select('stock trackQuantity').lean();
+      if (inv) {
+        p.stock = Number(inv.stock) || 0;
+        if (typeof inv.trackQuantity === 'boolean') p.trackQuantity = inv.trackQuantity;
+      } else if (p.trackQuantity === true && p.stock == null) {
+        p.stock = 0;
+      }
+    }
+    if (!out.sellerName && p.vendor && m.Vendor && mongoose.Types.ObjectId.isValid(String(p.vendor))) {
+      const v = await m.Vendor.findById(p.vendor).select('storeName').lean();
+      out.sellerName = (v && v.storeName) || '';
+    }
+    if (m.Settings) {
+      const st = await m.Settings.findOne({}).select('deliveryCharge freeDeliveryThreshold').lean();
+      if (st && st.deliveryCharge != null) {
+        out.shipping = { deliveryCharge: Number(st.deliveryCharge) || 0, freeDeliveryThreshold: Number(st.freeDeliveryThreshold) || 0 };
+      }
+    }
+  } catch {
+    // schema without these extras is better than no page
+  }
+  return out;
 }
 
 /** Page values for a storefront path, from the database. null = leave the shell as it is. */
@@ -222,9 +296,10 @@ async function pageFor(path, m, query = '') {
     const or = [{ slug: key }];
     if (mongoose.Types.ObjectId.isValid(key)) or.push({ _id: key });
     const p = await m.Product.findOne({ $and: [LIVE_PRODUCT, { $or: or }] })
-      .select('name title slug description image images category categoryRef seo price sku brand stockStatus')
+      .select('name title slug description image images category categoryRef seo price salePrice sku brand stockStatus trackQuantity variants.stock variants.status vendor storeName')
       .lean();
     if (!p) return null;
+    const offer = await offerFacts(p, m);
     // Same links a visitor sees: breadcrumb (Home / Shop / category) and the
     // related row, here the other live products in the same category.
     const cat = p.categoryRef && mongoose.Types.ObjectId.isValid(String(p.categoryRef))
@@ -265,13 +340,14 @@ async function pageFor(path, m, query = '') {
       h1: name,
       text: paragraphs(stripClaimsHtml(p.description), 4000),
       jsonLd: [
-        productSchema(p, name, path, desc, rating),
+        productSchema(p, name, path, desc, offer, rating),
         {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
             { name: 'Home', path: '/' },
             { name: 'Shop', path: '/shop' },
+            ...(cat && usable(cat.slug) ? [{ name: cat.title, path: `/product-categories/${cat.slug}` }] : []),
             { name, path },
           ].map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${SITE_URL}${it.path}` })),
         },
@@ -371,7 +447,9 @@ async function pageFor(path, m, query = '') {
       // Same values as components/user/CmsPage.jsx
       title: pg.seoTitle || pg.name,
       description: pg.seoDescription || pg.description || pg.content,
-      path: clean,
+      // /about and /return-policy show the about-us / refund-policy pages: canonical on that
+      // page's own URL (the one in the sitemap), so the pair is not two competing pages.
+      path: FIXED_CMS[clean] ? `/${cmsSlug}` : clean,
       noindex: seoNoindex(pg),
       h1: pg.name,
       text: paragraphs(pg.content, 12000),
@@ -407,6 +485,9 @@ const MODELS = () =>
     Page: require('../models/pageModel'),
     Review: require('../models/reviewModel'),
     CityPage: require('../models/cityPageModel'),
+    Inventory: require('../models/inventoryModel'),
+    Vendor: require('../models/vendorModel'),
+    Settings: require('../models/settingsModel'),
   });
 
 /** City pages (/shop/<slug>) are drawn by the app; the shell only adds noindex when the page is not indexable. */

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronDown, Mail, Phone } from 'lucide-react';
-import { usePageSeo } from '../../utils/seo';
+import { usePageSeo, recordRobots } from '../../utils/seo';
 import NotFound from './NotFound';
 import api from '../../utils/api';
 
@@ -101,7 +101,10 @@ const CmsPage = ({ slug: fixedSlug, fallbacks = [], defaultPage = null }) => {
     ready: state === 'ready' && !!page,
     title: page?.seoTitle || page?.name,
     description: page?.seoDescription || page?.description || page?.content,
-    path: fixedSlug ? undefined : `/${slug}`,
+    // A fixed route that shows another page's record (/about -> about-us, /return-policy ->
+    // refund-policy) points its canonical at that page's own URL, the one in the sitemap.
+    path: `/${slug}`,
+    robots: recordRobots(page?.seo),
   });
 
   // Links inside the page content stay in the app instead of reloading it.

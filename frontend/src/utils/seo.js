@@ -100,6 +100,7 @@ const applySeo = ({ title, description, canonical, image, type, robots, jsonLd }
  * @param {string} [opts.image]
  * @param {string} [opts.type]         og:type, default "website"
  * @param {boolean} [opts.noindex]     private/utility pages
+ * @param {string}  [opts.robots]      robots value saved on the record (see recordRobots)
  * @param {object|object[]|string} [opts.jsonLd]
  * @param {boolean} [opts.ready=true]  false while data is loading (keeps defaults)
  */
@@ -124,6 +125,7 @@ export const usePageSeo = (opts = {}) => {
     image,
     type = 'website',
     noindex = false,
+    robots: recordRobotsValue = '',
     jsonLd,
     ready = true,
   } = opts;
@@ -147,7 +149,7 @@ export const usePageSeo = (opts = {}) => {
       canonical: canonicalUrl,
       image: absoluteUrl(image || DEFAULT_IMAGE),
       type,
-      robots: noindex ? 'noindex, follow' : '',
+      robots: noindex ? 'noindex, follow' : recordRobotsValue,
       jsonLd: noindex ? null : jsonLd,
     });
     return () => {
@@ -162,7 +164,21 @@ export const usePageSeo = (opts = {}) => {
       });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, title, description, path, canonical, image, type, noindex, jsonKey]);
+  }, [ready, title, description, path, canonical, image, type, noindex, recordRobotsValue, jsonKey]);
+};
+
+/**
+ * Robots value saved on a record (product, blog post, page): seo.advanced.noIndex / noFollow
+ * or seo.general.robots ("noindex,follow"). '' when the record is indexable with default rules.
+ */
+export const recordRobots = (seo) => {
+  if (!seo) return '';
+  const adv = seo.advanced || {};
+  const saved = String(seo.general?.robots || seo.robots || '').toLowerCase();
+  const noIndex = Boolean(adv.noIndex) || /noindex/.test(saved);
+  const noFollow = Boolean(adv.noFollow) || /nofollow/.test(saved);
+  if (!noIndex && !noFollow) return '';
+  return `${noIndex ? 'noindex' : 'index'}, ${noFollow ? 'nofollow' : 'follow'}`;
 };
 
 /** BreadcrumbList JSON-LD from [{ name, path }] items. */
