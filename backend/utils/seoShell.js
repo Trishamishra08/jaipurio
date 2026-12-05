@@ -9,6 +9,8 @@
 //
 // Only data from the database is used. Nothing here invents copy.
 
+const { smartTitle, cleanDescription, hasMarkupJunk } = require('./seoTitle');
+
 const SITE_NAME = 'Jaipurio';
 const DEFAULT_IMAGE = '/jaipurio_banner.png';
 
@@ -62,6 +64,8 @@ const paragraphs = (html = '', maxChars = 6000) => {
 
 /** Same rule as frontend utils/seo.js toMetaDescription. */
 const toMetaDescription = (text = '', max = 160) => {
+  // Stored text with leaked markup/class junk (e.g. `&amp;]:mt-2 list-disc ...`) is cleaned first.
+  if (hasMarkupJunk(plainText(text)) || hasMarkupJunk(text)) return cleanDescription(text, max);
   const plain = plainText(text);
   if (plain.length <= max) return plain;
   const cut = plain.slice(0, max - 1);
@@ -69,10 +73,30 @@ const toMetaDescription = (text = '', max = 160) => {
 };
 
 /** Same rule as frontend usePageSeo: "| Jaipurio" is added when the title lacks the brand. */
+const shortTitle = (t, max = 60) => {
+  if (t.length <= max) return t;
+  const parts = t.split(/(\s+[|\u2013-]\s+|:\s+)/);
+  let out = parts[0];
+  for (let i = 1; i + 1 < parts.length && (out + parts[i] + parts[i + 1]).trimEnd().length <= max; i += 2) out += parts[i] + parts[i + 1];
+  // A first segment that is very short ("Jaipurio") says too little: cut the whole title at a word.
+  if (out.length > max || out.length < 40) out = t.slice(0, max + 1).replace(/\s+\S*$/, '').slice(0, max);
+  return out.replace(/[\s|:,&\u2013-]+$/, '');
+};
+// end shortTitle
+// Older name used by some callers and tests: same rule.
+const fitTitle = (t, max = 60) => shortTitle(t, max);
 const fullTitle = (title) => {
-  const t = plainText(title);
+  let t = plainText(title);
   if (!t) return '';
-  return /jaipurio/i.test(t) ? t : `${t} | ${SITE_NAME}`;
+  if (hasMarkupJunk(t)) t = cleanDescription(t, 200);
+  if (!t) return '';
+  // Brand-first titles ("Jaipurio | ...") keep the shared shortTitle rule.
+  if (/^jaipurio\b/i.test(t)) return shortTitle(t);
+  // Over 60 (including a name hard-cut at 70): rebuilt from the name's own segments, never mid-word.
+  if (t.length > 60) return smartTitle(t, { max: 60, brand: SITE_NAME });
+  if (/jaipurio/i.test(t)) return t;
+  const withBrand = `${t} | ${SITE_NAME}`;
+  return withBrand.length <= 60 ? withBrand : t;
 };
 
 const absoluteUrl = (origin, pathOrUrl) => {
@@ -136,4 +160,14 @@ function renderShell(shell, page, origin) {
   return html;
 }
 
-module.exports = { renderShell, plainText, paragraphs, toMetaDescription, fullTitle, escapeHtml, SITE_NAME };
+const GA_HOSTS = new Set(['jaipurio.in', 'www.jaipurio.in']);
+/** Same rules as frontend utils/ga4.js: real G- ID, live host only. The app then reuses this script. */
+function withGaTag(html, rawId, host) {
+  const id = String(rawId || '').trim().toUpperCase();
+  if (!/^G-[A-Z0-9]{6,12}$/.test(id) || /^G-X+$/.test(id)) return html;
+  if (!GA_HOSTS.has(String(host || '').toLowerCase().split(':')[0])) return html;
+  if (html.includes('googletagmanager.com/gtag/js')) return html;
+  return html.replace('</head>', `  <script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>\n  </head>`);
+}
+
+module.exports = { renderShell, withGaTag, plainText, paragraphs, toMetaDescription, fullTitle, fitTitle, escapeHtml, SITE_NAME };

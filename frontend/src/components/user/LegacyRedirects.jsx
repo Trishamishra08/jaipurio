@@ -54,5 +54,5 @@ export const CartRedirect = () => {
   useEffect(() => {
     setIsCartDrawerOpen(true);
   }, [setIsCartDrawerOpen]);
-  return <Navigate to="/home" replace />;
+  return <Navigate to="/" replace />;
 };

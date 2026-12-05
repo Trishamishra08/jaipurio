@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useShop } from '../context/ShopContext';
 
 const shouldLoadCatalog = (pathname) =>
-  pathname === '/home'
+  pathname === '/'
   || pathname === '/shop'
   || pathname.startsWith('/product/')
   || pathname.startsWith('/store/')

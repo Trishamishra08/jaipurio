@@ -29,6 +29,9 @@ const OUT = path.resolve(opt('out', path.join(__dirname, '..', '..', 'frontend',
 // Categories too broad to be a good home for a specific tag.
 const TOO_BROAD = new Set(['men', 'women', 'kids', 'all', 'sale', 'new', 'offers', 'gifts', 'gift', 'accessories', 'clothing']);
 const SAFE = /^[a-z0-9][a-z0-9-]*$/;
+// Checked by hand: old tags that still get Google clicks but miss the word rule only by
+// spelling (ganesh vs ganesha). Used only if that category is live in the sitemap.
+const MANUAL = { 'resting-ganesh': 'ganesha' };
 
 const stem = (w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 const words = (s) =>
@@ -88,6 +91,7 @@ function matchCategory(tagSlug, cats) {
   if (!cats.length) throw new Error(`No categories read from ${CATEGORIES_URL}`);
 
   const tags = readOldTags(path.join(OLD_DIR, 'legacy-export.json'));
+  Object.keys(MANUAL).forEach((t) => tags.add(t));
   // Tags seen in Search Console's 404 report that may not be in the export.
   const extra = opt('extra', '');
   if (extra) fs.readFileSync(extra, 'utf8').split(/\r?\n/).filter(Boolean).forEach((t) => tags.add(t));
@@ -97,6 +101,10 @@ function matchCategory(tagSlug, cats) {
   for (const t of [...tags].sort()) {
     if (!SAFE.test(t)) {
       unsafe += 1;
+      continue;
+    }
+    if (MANUAL[t] && cats.some((x) => x.slug === MANUAL[t])) {
+      map.set(t, MANUAL[t]);
       continue;
     }
     const c = matchCategory(t, cats);

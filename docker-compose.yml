@@ -74,6 +74,10 @@ services:
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-}
       WITHDRAWAL_FEE_RATE: ${WITHDRAWAL_FEE_RATE:-}
 
+      # SEO Intel CRM copy of customer queries (empty = off)
+      CRM_URL: ${CRM_URL:-}
+      CRM_TOKEN: ${CRM_TOKEN:-}
+
       # Rate limits (empty = code defaults in backend/middlewares/rateLimiter.js)
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-}
@@ -203,6 +207,8 @@ services:
       IMGPROXY_MAX_SRC_FILE_SIZE: "26214400"
       # Object keys can be overwritten, so don't cache their old pixels for a year.
       IMGPROXY_TTL: "3600"
+      # Send WebP to browsers that accept it (Vary: Accept), the original otherwise (#474).
+      IMGPROXY_AUTO_WEBP: "true"
     expose:
       - "8080"
 

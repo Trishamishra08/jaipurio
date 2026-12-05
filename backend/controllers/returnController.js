@@ -5,6 +5,7 @@ const { RETURN_STATUS } = require('../constants/flow');
 const { nextRmaNumber, serializeReturn } = require('../utils/marketplace');
 const { canAccessOrder } = require('./orderFlowController');
 const { notify, orderRef } = require('../services/notify');
+const { sendToCrm } = require('../services/crm');
 
 const listReturns = async (req, res) => {
   try {
@@ -49,6 +50,19 @@ const createReturn = async (req, res) => {
       notify({ event: 'vendor.return_requested', to: { vendorId }, data: returnData, relatedId: item._id, relatedModel: 'ReturnRequest' });
     }
     notify({ event: 'admin.return_requested', to: { admins: true }, data: returnData, relatedId: item._id, relatedModel: 'ReturnRequest' });
+
+    sendToCrm({
+      kind: 'complaint',
+      name: order.customerName || req.user.name,
+      phone: order.customerPhone,
+      email: order.customerEmail,
+      subject: `Return request ${item.rmaNumber}`,
+      message: req.body.reason,
+      ref: orderRef(order),
+      source: 'return-request',
+      forwarded: 'seller and admin notification, admin return list',
+      data: { rma: item.rmaNumber, kind: 'Refund' },
+    }, req);
 
     res.status(201).json({ success: true, data: serializeReturn(item) });
   } catch (error) {

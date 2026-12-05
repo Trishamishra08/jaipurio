@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 import { isInApp } from '../../utils/appContext';
 
@@ -18,8 +17,8 @@ const isSignedIn = () => {
   }
 };
 
-/** Signed in → home. The app sends a signed-out visitor to login; the website goes to home. */
-const nextPath = () => (isSignedIn() || !isInApp() ? '/home' : '/login');
+/** The app sends a signed-out visitor to login after the splash; the website stays on the home page. */
+export const needsLogin = () => isInApp() && !isSignedIn();
 
 const seenThisVisit = () => {
   try {
@@ -34,7 +33,6 @@ const seenThisVisit = () => {
  * Plays once per visit; tap anywhere or "Skip" to continue straight away.
  */
 const SplashVideo = ({ onDone }) => {
-  const navigate = useNavigate();
   const videoRef = useRef(null);
   const timersRef = useRef([]);
   const startedRef = useRef(false);
@@ -52,9 +50,8 @@ const SplashVideo = ({ onDone }) => {
     leftRef.current = true;
     clearTimers();
     document.body.style.overflow = '';
-    // Opened on a page other than "/": just uncover that page. At "/": go home/login.
-    if (onDone) onDone();
-    else navigate(nextPath(), { replace: true });
+    // Uncover the page underneath (the home page, or whatever page was opened).
+    onDone();
   };
 
   const skip = () => {
@@ -139,7 +136,7 @@ const SplashVideo = ({ onDone }) => {
       document.body.style.overflow = '';
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
+  }, []);
 
   return (
     <div
@@ -175,7 +172,7 @@ const SplashVideo = ({ onDone }) => {
           muted
           playsInline
           autoPlay
-          preload="auto"
+          preload="metadata"
           loop={false}
           controls={false}
           disablePictureInPicture
@@ -210,10 +207,16 @@ const SplashVideo = ({ onDone }) => {
 
 const BOT_UA = /(googlebot|bingbot|applebot|duckduckbot|yandexbot|baiduspider|slurp|lighthouse|pagespeed|headlesschrome|facebookexternalhit|whatsapp|twitterbot|linkedinbot|ahrefs|semrush)/i;
 
+/** A slow or data-saving connection skips the 2.4 MB video: the page itself matters more. */
+const slowConnection = () => {
+  const c = typeof navigator !== 'undefined' ? navigator.connection : null;
+  return Boolean(c && (c.saveData || /(^|-)2g$|3g/.test(c.effectiveType || '')));
+};
+
 /**
- * Plays the splash over the FIRST page of a visit, wherever the visitor lands:
- * the app on any page, the website on its home page. Not for admin/seller
- * pages, search-engine bots, or product/category links opened from Google.
+ * Plays the splash over the FIRST page of a visit: the website on its home page ("/"),
+ * the app on any page. Not for admin/seller pages, search-engine bots, slow connections,
+ * or product/category links opened from Google.
  */
 export const SplashGate = () => {
   const [done, setDone] = useState(false);
@@ -221,19 +224,11 @@ export const SplashGate = () => {
     if (typeof window === 'undefined') return false;
     if (seenThisVisit()) return false;
     if (BOT_UA.test(navigator.userAgent || '')) return false;
+    if (slowConnection()) return false;
     const p = window.location.pathname;
-    if (p === '/' || /^\/(admin|vendor)(\/|$)/.test(p)) return false; // "/" has its own splash route
-    return isInApp() || p === '/home';
+    if (/^\/(admin|vendor)(\/|$)/.test(p)) return false;
+    return isInApp() || p === '/';
   });
   if (!show || done) return null;
   return <SplashVideo onDone={() => setDone(true)} />;
 };
-
-/** "/" entry: the splash once per visit; after that straight on. */
-const SplashPage = () => {
-  const [alreadySeen] = useState(seenThisVisit);
-  if (alreadySeen) return <Navigate to={nextPath()} replace />;
-  return <SplashVideo />;
-};
-
-export default SplashPage;

@@ -34,6 +34,8 @@ export const loadGa4 = (rawId) => {
   });
   window.gtag('js', new Date());
   window.gtag('config', id, { send_page_view: false });
+  // The server HTML already carries the gtag.js script on jaipurio.in (backend withGaTag).
+  if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return true;
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;

@@ -1,6 +1,7 @@
 const Contact = require('../models/contactModel');
 const { notify } = require('../services/notify');
 const { sendMail } = require('../utils/mailer');
+const { sendToCrm } = require('../services/crm');
 
 // @desc    Public contact form submission
 // @route   POST /api/contacts
@@ -29,6 +30,18 @@ const submitContact = async (req, res) => {
       relatedId: doc._id,
       relatedModel: 'Contact',
     });
+    sendToCrm({
+      kind: 'enquiry',
+      name: doc.name,
+      phone: doc.phone,
+      email: doc.email,
+      subject: doc.subject,
+      message: doc.message,
+      ref: String(doc._id),
+      source: 'contact-form',
+      forwarded: 'admin notification, admin contact list',
+      data: { formType: doc.formType, fields: doc.fields },
+    }, req);
     res.status(201).json({ success: true, data: { id: String(doc._id) } });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });

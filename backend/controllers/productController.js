@@ -7,6 +7,7 @@ const mongoose = require('mongoose');
 const { invalidateCatalog } = require('../utils/cache');
 const { optimizeMediaUrls } = require('../utils/imageOptimize');
 const { lifecycleToLegacyStatus, stockStatusFromQty } = require('../constants/flow');
+const { LIVE_PRODUCT, isTestProduct } = require('../utils/liveProduct');
 const { serializeProduct } = require('../utils/marketplace');
 const { normalizeSeo, slugify } = require('../utils/seoFields');
 const { ensureRichCopy } = require('../utils/productCopy');
@@ -202,7 +203,7 @@ const getTopRatedProducts = async (req, res) => {
     ]);
     if (!rows.length) return res.status(200).json({ success: true, data: { products: [], ratedCount: 0 } });
 
-    const live = { $or: [{ lifecycle: 'Published' }, { status: 'approved' }] };
+    const live = LIVE_PRODUCT;
     const filter = { _id: { $in: rows.map((r) => r._id) }, $and: [live] };
     if (req.query.category) filter.$and.push(await buildCategoryClause(req.query.category));
     const products = await Product.find(filter)
@@ -326,7 +327,7 @@ const findByDiscount = async (filter, skip, limit, expr = DISCOUNT_EXPR, dir = -
   return rows.map((r) => byId.get(String(r._id))).filter(Boolean);
 };
 
-const PUBLISHED = { $or: [{ lifecycle: 'Published' }, { status: 'approved' }] };
+const PUBLISHED = LIVE_PRODUCT;
 const ON_SALE = { $expr: { $gt: [DISCOUNT_EXPR, 0.005] } };
 
 // @desc    "Today's Offers" cards: per category, its biggest real discount and its top discounted products
@@ -384,9 +385,7 @@ const getOfferTiles = async (req, res) => {
 
 const getProducts = async (req, res) => {
   try {
-    const filter = {
-      $or: [{ lifecycle: 'Published' }, { status: 'approved' }]
-    };
+    const filter = { ...LIVE_PRODUCT };
 
     const ids = String(req.query.ids || '')
       .split(',')
@@ -482,7 +481,7 @@ const resolveCategorySlug = async (req, res) => {
     const slug = String(req.params.id || '').trim().toLowerCase(); // :id so the response cache keys on it
     let cat = await Category.findOne({ slug, isActive: { $ne: false } }).sort({ legacyId: -1 }).select('_id title parent').lean();
     for (let hops = 0; cat && hops < 8; hops += 1) {
-      const live = await Product.exists({ categoryIds: cat._id, $or: [{ lifecycle: 'Published' }, { status: 'approved' }] });
+      const live = await Product.exists({ categoryIds: cat._id, ...LIVE_PRODUCT });
       if (live) return res.status(200).json({ success: true, data: { name: cat.title } });
       cat = cat.parent ? await Category.findById(cat.parent).select('_id title parent').lean() : null;
     }
@@ -494,7 +493,7 @@ const resolveCategorySlug = async (req, res) => {
 
 const getProductCategories = async (req, res) => {
   try {
-    const live = { $or: [{ lifecycle: 'Published' }, { status: 'approved' }] };
+    const live = LIVE_PRODUCT;
     const [cats, byRef, byName] = await Promise.all([
       Category.find({ isActive: { $ne: false } }).lean(),
       Product.aggregate([
@@ -553,6 +552,8 @@ const getProductCategories = async (req, res) => {
               count: st.count,
               isFeatured: !!c.isFeatured,
               image: resolveImageUrl(c.image || st.image || '') || null,
+              // Category text from admin, shown under the products (same text the server HTML has).
+              ...(c.description ? { description: String(c.description) } : {}),
             });
           }
           walk(String(c._id), level + 1);
@@ -606,7 +607,7 @@ const getProductById = async (req, res) => {
       (req.user.role === 'admin' ||
         (req.user.role === 'vendor' &&
           product.vendor?.toString() === req.user._id.toString()));
-    if (product.lifecycle !== 'Published' && product.status !== 'approved' && !canSeeHidden) {
+    if ((isTestProduct(product) || (product.lifecycle !== 'Published' && product.status !== 'approved')) && !canSeeHidden) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
@@ -640,7 +641,7 @@ const getRelatedProducts = async (req, res) => {
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 8, 1), 20);
     const baseFilter = {
       _id: { $ne: source._id },
-      $or: [{ lifecycle: 'Published' }, { status: 'approved' }],
+      ...LIVE_PRODUCT,
     };
 
     // Same most-specific category first; categoryIds also pulls in products

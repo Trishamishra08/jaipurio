@@ -21,7 +21,7 @@ import { useUnreadCount } from '../../utils/useUnreadCount';
 import { CATEGORIES_TOKEN, isExternalUrl, resolveMenuUrl } from '../../utils/menuUrl';
 
 const DESKTOP_NAV = [
-  { to: '/home', label: 'Home' },
+  { to: '/', label: 'Home' },
   { to: '/shop', label: 'Shop' },
   { to: '/blog', label: 'Journal' },
   { to: '/orders', label: 'Orders' },
@@ -166,7 +166,7 @@ const Navbar = () => {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.key]);
-  const isHome = pathname === '/home';
+  const isHome = pathname === '/';
   const locationLabel = deliveryLocation?.label || 'Jaipur, Rajasthan';
 
   useEffect(() => {
@@ -207,7 +207,7 @@ const Navbar = () => {
   const homeOverlay = isHome && !scrolled;
 
   const isActive = (to) =>
-    pathname === to || (to !== '/home' && pathname.startsWith(to));
+    pathname === to || (to !== '/' && pathname.startsWith(to));
 
   const IconActions = ({ className = '' }) => (
     <div className={`flex items-center gap-1 sm:gap-1.5 text-[#2B1E1A] ${className}`}>
@@ -301,7 +301,7 @@ const Navbar = () => {
                   <Menu size={22} strokeWidth={2.2} />
                 </button>
 
-                <Link to="/home" className="flex items-center justify-center px-2 flex-1 min-w-0" aria-label="Jaipurio home">
+                <Link to="/" className="flex items-center justify-center px-2 flex-1 min-w-0" aria-label="Jaipurio home">
                   <img
                     src={mediaUrl('/jaipurio_logo_trim.png')}
                     alt="Jaipurio"
@@ -400,7 +400,7 @@ const Navbar = () => {
                     type="button"
                     onClick={() => {
                       logout();
-                      navigate('/home');
+                      navigate('/');
                     }}
                     className="hover:text-[#6F241D] transition-colors"
                   >
@@ -426,7 +426,7 @@ const Navbar = () => {
         <div className="site-container py-2">
           <div className="flex items-center gap-3 xl:gap-4">
             <Link
-              to="/home"
+              to="/"
               className="header-logo-wrap header-logo-animated shrink-0"
               aria-label="jaipurio home"
             >
@@ -505,7 +505,7 @@ const Navbar = () => {
 
           <div className="relative w-[82%] max-w-xs bg-white h-full shadow-2xl flex flex-col z-10">
             <div className="px-4 py-2 bg-white border-b-2 border-[#C45C6A] flex items-center justify-between">
-              <Link to="/home" onClick={() => setMobileMenuOpen(false)} aria-label="Jaipurio home">
+              <Link to="/" onClick={() => setMobileMenuOpen(false)} aria-label="Jaipurio home">
                 <img src={mediaUrl('/jaipurio_logo_trim.png')} alt="Jaipurio" className="h-12 w-auto object-contain my-1.5" />
               </Link>
               <button type="button" onClick={() => setMobileMenuOpen(false)} className="p-1 text-[#6F241D]">

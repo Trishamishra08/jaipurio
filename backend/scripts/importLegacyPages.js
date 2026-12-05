@@ -12,6 +12,7 @@
  *   node scripts/importLegacyPages.js <html-folder> --apply    write to MongoDB
  */
 const fs = require('fs');
+const { smartTitle, cleanDescription } = require('../utils/seoTitle');
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const connectDB = require('../config/db');
@@ -99,7 +100,7 @@ async function main() {
         status: 'Published',
         seoTitle: decode(title || name).trim(),
         seoDescription: description,
-        seo: { general: { slug, metaTitle: decode(title || name).trim().slice(0, 70), metaDescription: description.slice(0, 320) } },
+        seo: { general: { slug, metaTitle: smartTitle(decode(title || name).trim()), metaDescription: cleanDescription(description, 320) } },
       });
     }
   }
