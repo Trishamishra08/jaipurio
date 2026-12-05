@@ -277,6 +277,10 @@ async function pageFor(path, m, query = '') {
       h1: `${c.title} Collection`,
       text: paragraphs(c.description, 2000),
       links: products.filter((p) => usable(p.slug)).map(productLink),
+      // Row 913 (5 Dec 2026): a category with no live product (e.g. /product-categories/home-decor)
+      // is an empty page: noindex. It is already out of the sitemap (sitemapCategories) and the
+      // menus (getProductCategories lists only categories with products). No redirect.
+      ...(products.length ? {} : { noindex: true }),
     };
   }
 
