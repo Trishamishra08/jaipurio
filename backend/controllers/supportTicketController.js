@@ -38,7 +38,7 @@ const createTicket = async (req, res, next) => {
       source: 'support-ticket',
       forwarded: 'admin notification, admin ticket list',
       data: { priority: ticket.priority, orderId: ticket.orderId ? String(ticket.orderId) : '' },
-    });
+    }, req);
 
     notify({
       event: 'admin.ticket_new',

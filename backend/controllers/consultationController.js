@@ -41,7 +41,7 @@ const createConsultation = async (req, res, next) => {
       source: 'consultation-form',
       forwarded: 'admin notification, admin consultation list',
       data: { date: consultation.date, time: consultation.time },
-    });
+    }, req);
     res.status(201).json({
       success: true,
       data: consultation
