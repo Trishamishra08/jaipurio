@@ -24,12 +24,17 @@ const allowedOrigins = () => {
   return new Set(list);
 };
 
+const APP_WEBVIEW_ORIGINS = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost', 'ionic://localhost']);
+
 const isLocalhost = (origin) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 
 const isAllowedOrigin = (origin) => {
   if (!origin) return true;
   const o = String(origin).toLowerCase();
   if (allowedOrigins().has(o)) return true;
+  // Hybrid Android apps (Capacitor/Ionic WebView) send these fixed origins; login is a
+  // Bearer token, not a cookie, so allowing them exposes nothing.
+  if (APP_WEBVIEW_ORIGINS.has(o)) return true;
   if (process.env.NODE_ENV !== 'production' && isLocalhost(o)) return true;
   return false;
 };

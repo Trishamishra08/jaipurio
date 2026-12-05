@@ -4,9 +4,13 @@ const shiprocketService = require('../services/shiprocket.service');
 const crypto = require('crypto');
 
 // Shiprocket sends the token set in its webhook panel in the x-api-key header.
-// Without SHIPROCKET_WEBHOOK_TOKEN, production refuses every call; dev accepts.
-const webhookTokenOk = (req) => {
-  const expected = process.env.SHIPROCKET_WEBHOOK_TOKEN || '';
+// Token: env SHIPROCKET_WEBHOOK_TOKEN, else the admin/connector credential "shiprocket_webhook_token".
+// Without either, production refuses every call; dev accepts.
+const webhookTokenOk = async (req) => {
+  let expected = process.env.SHIPROCKET_WEBHOOK_TOKEN || '';
+  if (!expected) {
+    try { expected = (await require('../mcp/store').credentialGet('shiprocket_webhook_token')) || ''; } catch { expected = ''; }
+  }
   if (!expected) return process.env.NODE_ENV !== 'production';
   const got = String(req.headers['x-api-key'] || req.headers['x-webhook-token'] || '');
   const a = Buffer.from(got);
@@ -297,7 +301,7 @@ const cancelShipping = async (req, res, next) => {
  */
 const shiprocketWebhook = async (req, res, next) => {
   try {
-    if (!webhookTokenOk(req)) {
+    if (!(await webhookTokenOk(req))) {
       return res.status(401).json({ success: false, message: 'Invalid webhook token' });
     }
     const { awb, current_status, current_status_id, order_id } = req.body || {};

@@ -16,6 +16,7 @@ const CREDENTIAL_NAMES = [
   'cloudflare_account_id',
   'cloudflare_api_token',
   'pollinations_api_key',
+  'shiprocket_webhook_token',
 ];
 
 const S = (props, required = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
