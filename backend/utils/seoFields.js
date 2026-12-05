@@ -1,3 +1,5 @@
+const { smartTitle, cleanDescription, hasMarkupJunk } = require('./seoTitle');
+
 /**
  * Shared SEO subdocument used by products and ecommerce catalog entities.
  * Mirrors Botble-style General / Social / Advanced tabs.
@@ -94,8 +96,16 @@ const normalizeSeo = (body = {}, fallbackTitle = '', fallbackDescription = '') =
     general.robots = parts.join(',');
   }
 
-  general.metaTitle = String(general.metaTitle || '').slice(0, 70);
-  general.metaDescription = String(general.metaDescription || '').slice(0, 320);
+  // Titles over 60 characters (typically the product name used as the fallback) are rebuilt
+  // from the name's own segments and never cut mid-word. Descriptions lose leaked markup.
+  let title = String(general.metaTitle || '');
+  if (title.length > 60 || hasMarkupJunk(title)) title = smartTitle(title);
+  let desc = String(general.metaDescription || '');
+  if (hasMarkupJunk(desc)) desc = cleanDescription(desc, 320);
+  if (desc.length > 320) desc = cleanDescription(desc, 320);
+  // Schema maxlength stays as the last guard; the helpers above already fit inside it.
+  general.metaTitle = title.slice(0, 70);
+  general.metaDescription = desc.slice(0, 320);
 
   return { general, social, advanced };
 };
