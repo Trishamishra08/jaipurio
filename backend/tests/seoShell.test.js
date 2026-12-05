@@ -115,7 +115,7 @@ test('empty category (row 913, /product-categories/home-decor) is noindex; a cat
   assert.ok(!(await pageFor('/product-categories/terracotta-planters', full)).noindex);
 });
 
-test('CMS page: /about reads the about-us page, canonical is the address asked for', async () => {
+test('CMS page: /about reads the about-us page, canonical is the sitemap address /about-us', async () => {
   let asked = null;
   const m = fakeModels();
   m.Page.findOne = (q) => {
@@ -124,7 +124,7 @@ test('CMS page: /about reads the about-us page, canonical is the address asked f
   };
   const html = renderShell(SHELL, await pageFor('/about', m), 'https://jaipurio.in');
   assert.equal(asked, 'about-us');
-  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/about" \/>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/about-us" \/>/);
   assert.match(html, /<h1>About Jaipurio<\/h1><p>We work with potters in Jaipur\.<\/p>/);
 });
 
@@ -143,10 +143,10 @@ test('paragraphs keep block breaks and stop at the size limit', () => {
 
 test('missing records are real 404s; app screens and fixed pages are not', () => {
   const { isRecordPath } = require('../routes/seoShellRoutes');
-  for (const p of ['/products/not-a-product', '/product/abc', '/product-categories/old-cat', '/cate-365-375', '/some-old-page/']) {
+  for (const p of ['/products/not-a-product', '/product/abc', '/product-categories/old-cat', '/cate-365-375', '/some-old-page/', '/blog/x', '/blog/draft-post']) {
     assert.equal(isRecordPath(p), true, p);
   }
-  for (const p of ['/', '/home', '/shop', '/cart', '/checkout', '/profile', '/about', '/privacy-policy', '/return-policy', '/blog/x', '/shop/dubai', '/vendor/dashboard', '/product-categories']) {
+  for (const p of ['/', '/home', '/shop', '/cart', '/checkout', '/profile', '/about', '/privacy-policy', '/return-policy', '/blog', '/shop/dubai', '/vendor/dashboard', '/product-categories']) {
     assert.equal(isRecordPath(p), false, p);
   }
 });
@@ -177,7 +177,8 @@ test('contact page: own title, one H1, address, phone and email in the server HT
   assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/contact" \/>/);
   assert.equal((html.match(/<h1>/g) || []).length, 1);
   assert.match(html, /<h1>Contact Us<\/h1>/);
-  assert.match(html, /133-134, Jandu 4 Apartment, Jaipur, Rajasthan 302012/);
+  // Same Niwaru Road address as the footer (frontend/src/data/footerDefaults.js)
+  assert.match(html, /133-134, Flat No\. F1, Jandu 4 Apartment, Ashok Nagar, Niwaru Road, Jaipur, Rajasthan 302012/);
   assert.match(html, /href="tel:\+919929949258"/);
   assert.match(html, /href="mailto:info@jaipurio\.com"/);
 });
@@ -235,4 +236,38 @@ test('blog post opened by its id gets the slug as canonical', async () => {
   const m = fakeModels({ blog: { title: 'Care for marble', slug: 'care-for-marble', content: '<p>Wipe softly.</p>' } });
   const html = renderShell(SHELL, await pageFor('/blog/6aba542dac63cf455f4a2e89', m), 'https://jaipurio.in');
   assert.match(html, /rel="canonical" href="https:\/\/jaipurio\.in\/blog\/care-for-marble"/);
+});
+
+test('/return-policy (refund-policy page) has its canonical on /refund-policy', async () => {
+  const m = fakeModels({ page: { name: 'Refund Policy', slug: 'refund-policy', content: '<p>14 days.</p>' } });
+  const html = renderShell(SHELL, await pageFor('/return-policy', m), 'https://jaipurio.in');
+  assert.match(html, /<link rel="canonical" href="https:\/\/jaipurio\.in\/refund-policy" \/>/);
+});
+
+test('product schema: price is what checkout charges, real stock, seller store name, returns, shipping, category crumb', async () => {
+  const product = {
+    _id: 'p1', name: 'Blue Pottery Vase', slug: 'blue-vase', description: 'x', price: 1200, salePrice: 900, oldPrice: 1500,
+    trackQuantity: true, stockStatus: 'In Stock', vendor: '64b000000000000000000001', categoryRef: 'c1', category: 'Pottery', reviews: 0, seo: {},
+  };
+  const m = fakeModels({ product, category: { _id: 'c1', title: 'Pottery', slug: 'pottery' } });
+  m.Inventory = { findOne: () => query({ stock: 0, trackQuantity: true }) };
+  m.Vendor = { findById: () => query({ storeName: 'Kripal Kumbh' }) };
+  m.Settings = { findOne: () => query({ deliveryCharge: 50, freeDeliveryThreshold: 1000 }) };
+  const page = await pageFor('/products/blue-vase', m);
+  const ld = page.jsonLd[0];
+  assert.equal(ld.offers.price, '900');
+  assert.equal(ld.offers.availability, 'https://schema.org/OutOfStock');
+  assert.equal(ld.offers.seller.name, 'Kripal Kumbh');
+  assert.equal(ld.offers.hasMerchantReturnPolicy.merchantReturnDays, 14);
+  assert.equal(ld.offers.shippingDetails.shippingRate.value, '50');
+  const crumbs = page.jsonLd[1].itemListElement.map((i) => i.name);
+  assert.deepEqual(crumbs, ['Home', 'Shop', 'Pottery', 'Blue Pottery Vase']);
+
+  // A sale price at or above the list price is not charged; stock on a variant keeps it in stock.
+  const m2 = fakeModels({ product: { ...product, salePrice: 1300, variants: [{ stock: 3, status: 'Published' }] } });
+  m2.Inventory = { findOne: () => query({ stock: 0, trackQuantity: true }) };
+  const ld2 = (await pageFor('/products/blue-vase', m2)).jsonLd[0];
+  assert.equal(ld2.offers.price, '1200');
+  assert.equal(ld2.offers.availability, 'https://schema.org/InStock');
+  assert.equal(ld2.offers.shippingDetails, undefined, 'no settings, no shipping details');
 });

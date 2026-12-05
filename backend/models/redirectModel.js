@@ -12,4 +12,6 @@ const redirectSchema = new mongoose.Schema(
 
 redirectSchema.index({ from: 1 }, { unique: true });
 
+require('../services/contentEvents').watch(redirectSchema, 'redirect');
+
 module.exports = mongoose.model('Redirect', redirectSchema);

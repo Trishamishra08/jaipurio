@@ -56,4 +56,6 @@ vendorSchema.pre('validate', function syncPlan() {
   if (this.commissionRate == null) this.commissionRate = current.commissionRate;
 });
 
+require('../services/contentEvents').watch(vendorSchema, 'vendor');
+
 module.exports = mongoose.model('Vendor', vendorSchema);

@@ -50,6 +50,7 @@ export async function getOrCreateConversation(conversationId, metadata) {
 // Send a message to a conversation
 // ──────────────────────────────────────────────
 export async function sendMessage(conversationId, { senderId, senderRole, senderName, text, imageUrl }) {
+  if (!db) throw new Error('Chat is not available right now.');
   const messagesRef = ref(db, `chats/${conversationId}/messages`);
   const metaRef = ref(db, `chats/${conversationId}/metadata`);
 
@@ -115,6 +116,10 @@ export async function sendMessage(conversationId, { senderId, senderRole, sender
 // Returns the unsubscribe function
 // ──────────────────────────────────────────────
 export function subscribeToMessages(conversationId, callback) {
+  if (!db) {
+    callback([]);
+    return () => {};
+  }
   const messagesRef = ref(db, `chats/${conversationId}/messages`);
 
   onValue(messagesRef, (snapshot) => {
@@ -141,6 +146,10 @@ export function subscribeToMessages(conversationId, callback) {
 // Returns the unsubscribe function
 // ──────────────────────────────────────────────
 export function subscribeToConversation(conversationId, callback) {
+  if (!db) {
+    callback(null);
+    return () => {};
+  }
   const metaRef = ref(db, `chats/${conversationId}/metadata`);
   onValue(metaRef, (snapshot) => {
     callback(snapshot.val());
@@ -154,6 +163,10 @@ export function subscribeToConversation(conversationId, callback) {
 // Returns the unsubscribe function
 // ──────────────────────────────────────────────
 export function subscribeToInbox(filterPrefix, callback) {
+  if (!db) {
+    callback([]);
+    return () => {};
+  }
   const chatsRef = ref(db, 'chats');
 
   onValue(chatsRef, (snapshot) => {
@@ -182,6 +195,7 @@ export function subscribeToInbox(filterPrefix, callback) {
 // Mark messages as read for a given reader role
 // ──────────────────────────────────────────────
 export async function markAsRead(conversationId, readerRole) {
+  if (!db) return;
   const metaRef = ref(db, `chats/${conversationId}/metadata`);
   await update(metaRef, {
     [`unread_${readerRole}`]: false,
@@ -192,6 +206,7 @@ export async function markAsRead(conversationId, readerRole) {
 // Mark a conversation as resolved
 // ──────────────────────────────────────────────
 export async function resolveConversation(conversationId) {
+  if (!db) return;
   const metaRef = ref(db, `chats/${conversationId}/metadata`);
   await update(metaRef, { status: 'resolved' });
 }

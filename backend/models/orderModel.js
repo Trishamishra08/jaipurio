@@ -153,6 +153,8 @@ const orderSchema = new mongoose.Schema({
     ifscCode: String
   },
   shiprocketOrderId: { type: String },
+  // Optional Idempotency-Key from the app on POST /api/orders (COD double tap).
+  idempotencyKey: { type: String },
   dtdcReferenceNumber: { type: String },
   shipmentId: { type: String },
   awbCode: { type: String },

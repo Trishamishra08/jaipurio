@@ -4,9 +4,11 @@ const axios = require('axios');
 // Never the default: staging reads the live database, so a fixed OTP for every number
 // would let anyone sign in to any real account (22 Nov 2026).
 const STATIC_OTP = '989898';
+// Never in production (5 Dec 2026): a known number + known OTP is a login for anyone.
+const TEST_MOBILE = '9999988888';
 const isStaticOtpMode = (mobile) =>
-  process.env.USE_DEFAULT_OTP === 'true' ||
-  String(mobile) === '9999988888';
+  process.env.NODE_ENV !== 'production' &&
+  (process.env.USE_DEFAULT_OTP === 'true' || String(mobile) === TEST_MOBILE);
 
 /**
  * Build DLT-approved OTP message.
@@ -32,7 +34,7 @@ const sendSmsOtp = async (mobile, otp) => {
   // Mock only when explicitly enabled or for the test number. Checked before the
   // credentials so test mode works on a server without an SMS account.
   if (isStaticOtpMode(mobile)) {
-    console.log(`[MOCK SMS] To: ${mobile} | OTP: ${otp} | Msg: ${buildOtpMessage(otp)}`);
+    console.log(`[MOCK SMS] To: ${mobile} (OTP not logged)`);
     return { success: true, message: 'OTP sent (Mock)' };
   }
 
@@ -105,5 +107,6 @@ module.exports = {
   sendSmsOtp,
   buildOtpMessage,
   STATIC_OTP,
+  TEST_MOBILE,
   isStaticOtpMode,
 };

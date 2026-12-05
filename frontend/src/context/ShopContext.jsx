@@ -64,6 +64,8 @@ export const useShop = () => {
 export const ShopProvider = ({ children, loadCatalog = true }) => {
   const [products, setProducts] = useState(initialProducts);
   const [productsLoading, setProductsLoading] = useState(true);
+  // Total live products behind the bootstrap sample (null until the API answered).
+  const [catalogTotal, setCatalogTotal] = useState(null);
 
   // One-time, app-wide: pick up ?ref=<code> on any page load (not just the
   // homepage — a shared product link can carry it too) and store it for the
@@ -79,10 +81,13 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
       // full catalog (thousands of products after the data migration) is no
       // longer fetched in one shot; Shop.jsx paginates the real browse/search
       // directly against the backend instead of reading from this array.
-      const res = await api.get('/products', { params: { limit: 100, sort: 'popular' } });
+      // view=card: card fields only (the full records were 1.7 MB for 100 products).
+      // Shop.jsx page 1 reads from this same answer instead of asking again.
+      const res = await api.get('/products', { params: { limit: 100, sort: 'popular', view: 'card' } });
       const list = res.data?.data?.products;
       if (Array.isArray(list) && list.length > 0) {
         setProducts(list.map(mapApiProductToStorefront).filter(Boolean));
+        setCatalogTotal(Number(res.data?.data?.total) || list.length);
       }
     } catch {
       /* keep demo catalog if API unavailable */
@@ -314,6 +319,7 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
     <ShopContext.Provider
       value={{
         products,
+        catalogTotal,
         categories,
         offers,
         vendors,

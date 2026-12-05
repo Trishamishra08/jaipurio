@@ -34,5 +34,7 @@ const menuSchema = new mongoose.Schema(
 
 menuSchema.statics.LOCATIONS = MENU_LOCATIONS;
 
+require('../services/contentEvents').watch(menuSchema, 'menu');
+
 module.exports = mongoose.model('Menu', menuSchema);
 module.exports.MENU_LOCATIONS = MENU_LOCATIONS;

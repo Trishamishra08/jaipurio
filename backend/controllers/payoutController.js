@@ -20,6 +20,42 @@ const notifyPayoutStatus = (payout, previousStatus) => {
   });
 };
 
+const isAdmin = (user) => user?.role === 'admin';
+const sameId = (a, b) => a != null && b != null && String(a._id || a) === String(b._id || b);
+const canSeePayout = (user, payout) => isAdmin(user) || (user?.role === 'vendor' && sameId(payout?.vendor, user._id));
+
+// Bank account details go only to the admin who pays them out.
+const payoutView = (payout, user) => {
+  const data = serializePayout(payout);
+  if (!isAdmin(user)) delete data.bankSnapshot;
+  return data;
+};
+
+/**
+ * Pick and lock Available earnings for a payout. Each earning is claimed with a
+ * filter on its current status, so two requests racing for the same rupees can
+ * never both get it. Only whole earnings are taken, oldest first, up to `amount`
+ * (or all when no amount is given). Returns the locked rows.
+ */
+const lockEarnings = async (EarningModel, vendorId, amount) => {
+  const candidates = await EarningModel.find({ vendor: vendorId, status: 'Available' }).sort('createdAt');
+  const locked = [];
+  let total = 0;
+  for (const row of candidates) {
+    const net = Number(row.netEarning || 0);
+    if (amount != null && total + net > amount + 0.001) continue;
+    const claimed = await EarningModel.findOneAndUpdate(
+      { _id: row._id, vendor: vendorId, status: 'Available' },
+      { $set: { status: 'Locked' } },
+      { new: true }
+    );
+    if (!claimed) continue; // taken by another request meanwhile
+    locked.push(claimed);
+    total += Number(claimed.netEarning || 0);
+  }
+  return { locked, total: Math.round(total * 100) / 100 };
+};
+
 const WITHDRAWAL_FEE_RATE = Number(process.env.WITHDRAWAL_FEE_RATE || 0);
 
 const availableBalance = async (vendorId) => {
@@ -69,6 +105,9 @@ const findPayout = async (key) => {
 
 const listPayouts = async (req, res) => {
   try {
+    if (!isAdmin(req.user) && req.user?.role !== 'vendor') {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     const filter = req.user.role === 'vendor' ? { vendor: req.user._id } : {};
     if (req.query.status) {
       const s = toDbStatus(req.query.status);
@@ -83,7 +122,7 @@ const listPayouts = async (req, res) => {
       .populate('vendor', 'storeName fullName businessName email')
       .sort('-createdAt');
 
-    let data = items.map(serializePayout);
+    let data = items.map((item) => payoutView(item, req.user));
     if (q) {
       const needle = q.toLowerCase();
       data = data.filter(
@@ -107,7 +146,8 @@ const getPayoutById = async (req, res) => {
   try {
     const payout = await findPayout(req.params.id);
     if (!payout) return res.status(404).json({ success: false, message: 'Withdrawal not found' });
-    res.status(200).json({ success: true, data: serializePayout(payout) });
+    if (!canSeePayout(req.user, payout)) return res.status(403).json({ success: false, message: 'Not authorized' });
+    res.status(200).json({ success: true, data: payoutView(payout, req.user) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -121,37 +161,49 @@ const requestPayout = async (req, res) => {
       return res.status(400).json({ success: false, message: 'KYC must be verified before payout' });
     }
 
-    const earnings = await Earning.find({ vendor: vendor._id, status: 'Available' });
-    const balance = earnings.reduce((sum, row) => sum + Number(row.netEarning || 0), 0);
-    const amount = Number(req.body.amount) || balance;
-    if (amount <= 0) {
-      return res.status(400).json({ success: false, message: 'No available balance to request' });
+    const requested = req.body.amount != null && req.body.amount !== '' ? Number(req.body.amount) : null;
+    if (requested != null && !(requested > 0)) {
+      return res.status(400).json({ success: false, message: 'Amount must be more than zero' });
     }
-    if (amount > balance) {
+    const balance = await availableBalance(vendor._id);
+    if (requested != null && requested > balance + 0.001) {
       return res.status(400).json({ success: false, message: 'Amount exceeds available balance' });
     }
+    // Lock first, then create the payout from exactly what was locked.
+    const { locked, total } = await lockEarnings(Earning, vendor._id, requested);
+    if (!locked.length || total <= 0) {
+      return res.status(400).json({ success: false, message: requested != null ? 'No available earnings fit this amount. Try the full balance or a larger amount.' : 'No available balance to request' });
+    }
+    const amount = total;
 
     const fee = Math.round(amount * WITHDRAWAL_FEE_RATE * 100) / 100;
-    const legacyId = await nextLegacyId();
-    const payout = await Payout.create({
-      payoutNumber: await nextPayoutNumber(Payout),
-      legacyId,
-      vendor: vendor._id,
-      amount,
-      fee,
-      balanceAtRequest: balance,
-      paymentMethod: req.body.paymentMethod || 'Bank transfer',
-      status: 'Pending',
-      description: req.body.description || '',
-      bankSnapshot: {
-        accountHolderName: vendor.accountHolderName,
-        bankName: vendor.bankName,
-        accountNumber: vendor.accountNumber,
-        ifscCode: vendor.ifscCode,
-        upiId: vendor.upiId,
-      },
-      earningIds: earnings.map((e) => e._id),
-    });
+    let payout;
+    try {
+      const legacyId = await nextLegacyId();
+      payout = await Payout.create({
+        payoutNumber: await nextPayoutNumber(Payout),
+        legacyId,
+        vendor: vendor._id,
+        amount,
+        fee,
+        balanceAtRequest: balance,
+        paymentMethod: req.body.paymentMethod || 'Bank transfer',
+        status: 'Pending',
+        description: req.body.description || '',
+        bankSnapshot: {
+          accountHolderName: vendor.accountHolderName,
+          bankName: vendor.bankName,
+          accountNumber: vendor.accountNumber,
+          ifscCode: vendor.ifscCode,
+          upiId: vendor.upiId,
+        },
+        earningIds: locked.map((e) => e._id),
+      });
+    } catch (err) {
+      // Give the rupees back if the payout could not be saved.
+      await Earning.updateMany({ _id: { $in: locked.map((e) => e._id) }, status: 'Locked' }, { $set: { status: 'Available' } });
+      throw err;
+    }
 
     notify({
       event: 'admin.payout_requested',
@@ -160,7 +212,7 @@ const requestPayout = async (req, res) => {
       relatedId: payout._id,
       relatedModel: 'Payout',
     });
-    res.status(201).json({ success: true, data: serializePayout(await payout.populate('vendor', 'storeName fullName businessName')) });
+    res.status(201).json({ success: true, data: payoutView(await payout.populate('vendor', 'storeName fullName businessName'), req.user) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -203,7 +255,7 @@ const updatePayout = async (req, res) => {
     await payout.save();
     notifyPayoutStatus(payout, previousStatus);
     const refreshed = await findPayout(payout._id);
-    res.status(200).json({ success: true, data: serializePayout(refreshed) });
+    res.status(200).json({ success: true, data: payoutView(refreshed, req.user) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -241,7 +293,7 @@ const advancePayout = async (req, res) => {
     await payout.save();
     notifyPayoutStatus(payout, previousStatus);
     const refreshed = await findPayout(payout._id);
-    res.status(200).json({ success: true, data: serializePayout(refreshed) });
+    res.status(200).json({ success: true, data: payoutView(refreshed, req.user) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -269,10 +321,13 @@ const deletePayout = async (req, res) => {
 
 const earningsSummary = async (req, res) => {
   try {
+    if (!isAdmin(req.user) && req.user?.role !== 'vendor') {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     const vendorId = req.user.role === 'vendor' ? req.user._id : req.query.vendorId;
     if (!vendorId) return res.status(400).json({ success: false, message: 'Vendor required' });
     const earnings = await Earning.find({ vendor: vendorId }).populate('order', 'orderNumber orderStatus totalPrice');
-    const buckets = { Pending: 0, Available: 0, Cleared: 0, Refunded: 0, Reversed: 0 };
+    const buckets = { Pending: 0, Available: 0, Locked: 0, Cleared: 0, Refunded: 0, Reversed: 0 };
     let commission = 0;
     let cost = 0;
     earnings.forEach((e) => {
@@ -286,6 +341,7 @@ const earningsSummary = async (req, res) => {
         pending: buckets.Pending,
         available: buckets.Available,
         cleared: buckets.Cleared,
+        locked: buckets.Locked,
         commission,
         cost,
         availableNow: await availableBalance(vendorId),
@@ -312,4 +368,7 @@ module.exports = {
   advancePayout,
   deletePayout,
   earningsSummary,
+  lockEarnings,
+  canSeePayout,
+  payoutView,
 };

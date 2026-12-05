@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 const Vendor = require('../models/vendorModel');
+const { jwtSecret } = require('../utils/jwtSecret');
 
 const protect = async (req, res, next) => {
   let token;
@@ -14,7 +15,7 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
 
       // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET || 'secret123');
+      const decoded = jwt.verify(token, jwtSecret());
 
       // Get user from the token based on role
       if (decoded.role === 'vendor') {
@@ -24,8 +25,11 @@ const protect = async (req, res, next) => {
       }
 
       if (!req.user) {
-        res.status(401);
-        throw new Error('Not authorized, user not found');
+        return res.status(401).json({ success: false, message: 'Not authorized, user not found' });
+      }
+      // A blocked customer or vendor loses access at once, not when the token expires.
+      if (req.user.isBlocked) {
+        return res.status(403).json({ success: false, message: 'Your account has been blocked by the admin.' });
       }
       // Which kind of session this is (used e.g. to file push devices per role).
       req.authRole = decoded.role === 'vendor' ? 'vendor' : req.user.role === 'admin' ? 'admin' : 'user';
@@ -46,12 +50,13 @@ const optionalProtect = async (req, res, next) => {
   }
   try {
     const token = req.headers.authorization.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET || 'secret123');
+    const decoded = jwt.verify(token, jwtSecret());
     if (decoded.role === 'vendor') {
       req.user = await Vendor.findById(decoded.id).select('-password');
     } else {
       req.user = await User.findById(decoded.id).select('-password');
     }
+    if (req.user?.isBlocked) req.user = null;
   } catch {
     req.user = null;
   }

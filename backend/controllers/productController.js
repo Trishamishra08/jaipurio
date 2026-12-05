@@ -13,6 +13,12 @@ const { normalizeSeo, slugify } = require('../utils/seoFields');
 const { ensureRichCopy } = require('../utils/productCopy');
 const { resolveProductImages, resolveImageUrl } = require('../utils/minioStorage');
 
+// Who may change a product: an admin, or the vendor who owns it. Customers never.
+const isOwnerVendor = (user, product) =>
+  user?.role === 'vendor' && product?.vendor != null && String(product.vendor._id || product.vendor) === String(user._id);
+const canManageProduct = (user, product) => user?.role === 'admin' || isOwnerVendor(user, product);
+const canCreateProduct = (user) => user?.role === 'admin' || user?.role === 'vendor';
+
 const isUsableImageUrl = (url) =>
   typeof url === 'string' && url.trim() !== '' && !url.startsWith('blob:');
 
@@ -116,6 +122,44 @@ const syncInventory = async (product, stock, extra = {}) => {
   product.stockStatus = payload.stockStatus;
   await product.save();
   return inventory;
+};
+
+// ── Public product output (storefront + apps) ────────────────────────────────
+// Internal fields never go to a shopper: cost price, rejection notes, warehouse,
+// the admin who listed it and the low-stock flag. Admins and the owning vendor
+// still get the full record from GET /api/products/:id.
+const PUBLIC_HIDDEN = ['costPerItem', 'rejectReason', 'warehouse', 'admin', 'lowStock'];
+// `view=card` (shop grid): only what a product card shows.
+const CARD_FIELDS = [
+  '_id', 'id', 'name', 'title', 'slug', 'image', 'iconImage', 'price', 'salePrice', 'oldPrice',
+  'rating', 'reviews', 'category', 'stockStatus', 'available', 'vendor', 'store', 'storeName',
+  'labels', 'hasVariants', 'isFeatured', 'bestseller', 'legacyBrand', 'minQty', 'maxQty',
+];
+const CARD_SELECT = 'name title slug image images iconImage price salePrice oldPrice category vendor storeName stockStatus trackQuantity stock hasVariants variants.stock variants.status labels isFeatured bestseller legacyBrand minQty maxQty lifecycle status published';
+
+/** Out of stock when marked so, or when stock is tracked, the count is 0 and no variant has stock. */
+const isProductAvailable = (p) => {
+  if (String(p.stockStatus || '').toLowerCase().includes('out')) return false;
+  if (p.trackQuantity === false) return true;
+  if (Number(p.stock) > 0) return true;
+  return (p.variants || []).some((v) => v && v.status !== 'Draft' && Number(v.stock) > 0);
+};
+
+const toPublicProduct = (p, { card = false } = {}) => {
+  if (!p) return p;
+  const available = isProductAvailable(p);
+  const out = { ...p, available, stockStatus: available ? 'In Stock' : 'Out of Stock' };
+  PUBLIC_HIDDEN.forEach((k) => delete out[k]);
+  if (out.vendor && typeof out.vendor === 'object') {
+    out.vendor = { _id: out.vendor._id, storeName: out.vendor.storeName || '' };
+  }
+  if (!card) return out;
+  const slim = {};
+  CARD_FIELDS.forEach((k) => {
+    if (out[k] !== undefined) slim[k] = out[k];
+  });
+  slim.images = Array.isArray(out.images) && out.images.length ? [out.images[0]] : [];
+  return slim;
 };
 
 // Every sort ends with `_id` as a tiebreaker — `reviews`/`rating`/`price` are
@@ -254,7 +298,7 @@ const getTopRatedProducts = async (req, res) => {
     });
 
     res.set('Cache-Control', 'public, max-age=60');
-    res.status(200).json({ success: true, data: { products: out, ratedCount: ranked.length } });
+    res.status(200).json({ success: true, data: { products: out.map((p) => toPublicProduct(p)), ratedCount: ranked.length } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -311,7 +355,7 @@ const castForAggregate = (filter) => {
 };
 
 /** A page of products matching the filter, ordered by a computed value (biggest discount first by default). */
-const findByDiscount = async (filter, skip, limit, expr = DISCOUNT_EXPR, dir = -1) => {
+const findByDiscount = async (filter, skip, limit, expr = DISCOUNT_EXPR, dir = -1, select = null) => {
   const rows = await Product.aggregate([
     { $match: castForAggregate(filter) },
     { $project: { _d: expr } },
@@ -320,6 +364,7 @@ const findByDiscount = async (filter, skip, limit, expr = DISCOUNT_EXPR, dir = -
     { $limit: limit },
   ]).allowDiskUse(true);
   const docs = await Product.find({ _id: { $in: rows.map((r) => r._id) } })
+    .select(select || undefined)
     .populate('vendor', 'storeName fullName')
     .populate('admin', 'name')
     .lean();
@@ -371,7 +416,7 @@ const getOfferTiles = async (req, res) => {
     const withProducts = tiles.filter((t) => t.products.length);
     const ready = await resolveProductImages(await injectStock(withProducts.flatMap((t) => t.products)));
     await attachRatings(ready);
-    const byId = new Map(ready.map((p) => [String(p._id), p]));
+    const byId = new Map(ready.map((p) => [String(p._id), toPublicProduct(p)]));
     res.status(200).json({
       success: true,
       data: {
@@ -441,10 +486,13 @@ const getProducts = async (req, res) => {
       : Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 100);
     const skip = ids.length ? 0 : (page - 1) * limit;
 
+    // view=card: the shop grid reads only card fields (was the whole record, 1.7 MB per 100).
+    const card = req.query.view === 'card';
+    const select = card ? CARD_SELECT : '-costPerItem -rejectReason';
     const [products, total] = await Promise.all([
-      computedSort ? findByDiscount(filter, skip, limit, ...computedSort) : Product.find(filter)
+      computedSort ? findByDiscount(filter, skip, limit, ...computedSort, select) : Product.find(filter)
+        .select(select)
         .populate('vendor', 'storeName fullName')
-        .populate('admin', 'name')
         .sort(sort)
         .skip(skip)
         .limit(limit)
@@ -456,7 +504,7 @@ const getProducts = async (req, res) => {
     res.status(200).json({
       success: true,
       data: {
-        products: productsWithStock,
+        products: productsWithStock.map((p) => toPublicProduct(p, { card })),
         total,
         page,
         totalPages: Math.max(1, Math.ceil(total / limit)),
@@ -611,9 +659,13 @@ const getProductById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    const data = await resolveProductImages(await injectStock(product));
-    data.categoryTrail = await buildCategoryTrail(product);
-    await attachRatings(data);
+    const full = await resolveProductImages(await injectStock(product));
+    full.categoryTrail = await buildCategoryTrail(product);
+    await attachRatings(full);
+    // Admin and the owning vendor (editor screens) get the full record; shoppers the public one.
+    const ownerOrAdmin = req.user && (req.user.role === 'admin' ||
+      (req.user.role === 'vendor' && String(product.vendor?._id || product.vendor) === String(req.user._id)));
+    const data = ownerOrAdmin ? full : toPublicProduct(full);
     res.status(200).json({ success: true, data });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -693,6 +745,9 @@ const getRelatedProducts = async (req, res) => {
 
 const createProduct = async (req, res) => {
   try {
+    if (!canCreateProduct(req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     const productData = applyFlowFields(req.body, req.user.role);
 
     if (req.user.role === 'admin') {
@@ -703,6 +758,7 @@ const createProduct = async (req, res) => {
         productData.published = true;
       }
     } else {
+      delete productData.admin;
       productData.vendor = req.user._id;
       productData.storeName = productData.storeName || req.user.storeName;
       if (productData.lifecycle === 'Published') {
@@ -830,7 +886,7 @@ const submitProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
-    if (req.user.role === 'vendor' && product.vendor?.toString() !== req.user._id.toString()) {
+    if (!canManageProduct(req.user, product)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
     if (!product.title && !product.name || !product.sku || !product.category || product.price == null) {
@@ -862,11 +918,16 @@ const updateProduct = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    if (req.user.role === 'vendor' && product.vendor?.toString() !== req.user._id.toString()) {
+    if (!canManageProduct(req.user, product)) {
       return res.status(403).json({ success: false, message: 'Not authorized to update this product' });
     }
 
     const flow = applyFlowFields({ ...product.toObject(), ...req.body }, req.user.role);
+    if (req.user.role === 'vendor') {
+      // A vendor cannot hand the product to another seller or to the admin catalogue.
+      flow.vendor = product.vendor;
+      flow.admin = product.admin;
+    }
     if (req.user.role === 'vendor' && flow.lifecycle === 'Published' && product.lifecycle !== 'Published') {
       flow.lifecycle = 'Pending Approval';
       flow.published = false;
@@ -897,7 +958,7 @@ const deleteProduct = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    if (req.user.role === 'vendor' && product.vendor?.toString() !== req.user._id.toString()) {
+    if (!canManageProduct(req.user, product)) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this product' });
     }
 
@@ -917,10 +978,7 @@ const duplicateProduct = async (req, res) => {
     if (!source) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
-    if (req.user.role === 'vendor' && source.vendor?.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ success: false, message: 'Not authorized' });
-    }
-    if (req.user.role !== 'admin' && req.user.role !== 'vendor') {
+    if (!canManageProduct(req.user, source)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
 
@@ -978,4 +1036,7 @@ module.exports = {
   updateProduct,
   deleteProduct,
   duplicateProduct,
+  canManageProduct,
+  canCreateProduct,
+  toPublicProduct,
 };

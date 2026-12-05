@@ -29,15 +29,25 @@ let db = null;
 if (isFirebaseConfigured) {
   try {
     app = initializeApp(firebaseConfig);
-    db = getDatabase(app);
-    // Messaging needs service workers + Push API; it throws on unsupported browsers (e.g. iOS Safari outside a Home Screen app).
+  } catch (err) {
+    console.warn('Firebase init skipped:', err.message);
+  }
+  // Realtime Database (chat) only when its URL is set: getDatabase() without one throws
+  // "FIREBASE FATAL ERROR" and used to stop messaging from starting on every page.
+  if (app && firebaseConfig.databaseURL) {
+    try {
+      db = getDatabase(app);
+    } catch (err) {
+      console.info('Chat database unavailable:', err.message);
+    }
+  }
+  // Messaging needs service workers + Push API; it throws on unsupported browsers (e.g. iOS Safari outside a Home Screen app).
+  if (app) {
     try {
       messaging = getMessaging(app);
     } catch (err) {
       console.info('Push messaging unavailable in this browser:', err.message);
     }
-  } catch (err) {
-    console.warn('Firebase init skipped:', err.message);
   }
 } else {
   console.info('Firebase disabled — add Jaipurio VITE_FIREBASE_* env vars when ready.');

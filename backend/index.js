@@ -29,6 +29,8 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { ipRateLimiter } = require('./middlewares/rateLimiter');
 const { connectRedis, getRedisStatus } = require('./config/redis');
+// Fails fast in production when JWT_ACCESS_SECRET is missing (no known fallback secret).
+require('./utils/jwtSecret').jwtSecret();
 const connectDB = require('./config/db');
 const { freePort } = require('./scripts/free-port');
 const ensureDemoAdmin = require('./scripts/ensureDemoAdmin');
@@ -54,25 +56,11 @@ if (process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1') {
 // Connect to Database and cache (server starts after DB connects)
 connectRedis().catch(() => {});
 
-// Middlewares — allow Vercel + local frontends
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  'https://jaipurio-one.vercel.app',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:5176',
-].filter(Boolean);
-
+// CORS: only our own site (prod, www, staging, localhost in dev). No-Origin requests
+// (Android apps) pass. See utils/corsOrigins.js.
 app.use(
   cors({
-    origin(origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin) || /\.vercel\.app$/i.test(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, true);
-    },
+    origin: require('./utils/corsOrigins').corsOrigin,
     credentials: true,
   })
 );
@@ -243,8 +231,23 @@ app.get('/robots.txt', async (req, res) => {
 });
 
 // llms.txt — a short plain-text guide to the site for AI assistants/search.
-app.get('/llms.txt', (req, res) => {
+app.get('/llms.txt', async (req, res) => {
   if (!isIndexableRequest(req)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  try {
+    // Built from live categories, pages and posts (utils/llmsTxt.js), cached 10 minutes.
+    const text = await require('./utils/llmsTxt').llmsTxt(
+      {
+        Category: require('./models/categoryModel'),
+        Product: require('./models/productModel'),
+        Page: require('./models/pageModel'),
+        Blog: require('./models/blogModel'),
+      },
+      SITE_URL
+    );
+    return res.type('text/plain').send(text);
+  } catch {
+    // Database trouble: the fixed guide below.
+  }
   res.type('text/plain').send(
     [
       '# Jaipurio',
@@ -289,6 +292,11 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     cache: getRedisStatus()
   });
+});
+
+// Unknown /api/* routes: JSON 404 (was Express's HTML "Cannot GET"). Last route, before errors.
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, message: 'Not found' });
 });
 
 // Error Handling Middleware

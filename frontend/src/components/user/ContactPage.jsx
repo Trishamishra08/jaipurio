@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, MapPin, Phone, Send } from 'lucide-react';
 import api from '../../utils/api';
 import { useFooterSettings } from '../../utils/useFooterSettings';
+import { FOOTER_DEFAULTS } from '../../data/footerDefaults';
 import { usePageSeo } from '../../utils/seo';
 
 const PHONE = '+91 9929949258';
@@ -56,7 +57,8 @@ const ContactPage = () => {
             <MapPin size={18} className="text-[#A94E2C] shrink-0 mt-0.5" />
             <div className="text-[13px] text-[#5B4638]">
               <p className="font-semibold text-[#3F261B]">Store</p>
-              <p>{office?.address || '133-134, Jandu 4 Apartment, Jaipur, Rajasthan 302012'}</p>
+              {/* Same address as the footer, privacy policy and Google Business Profile (Niwaru Road). */}
+              <p>{office?.address || FOOTER_DEFAULTS.offices.items[0].address}</p>
             </div>
           </div>
           <a href={`tel:${PHONE.replace(/\s/g, '')}`} className="flex gap-3 p-4 rounded-2xl bg-[#FCF8F2] border border-[#EFE3CF] text-[13px] text-[#3F261B] font-semibold">

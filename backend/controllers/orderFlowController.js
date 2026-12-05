@@ -22,6 +22,17 @@ const canAccessOrder = (req, order) => {
   return order.user && order.user.toString() === req.user._id.toString();
 };
 
+const ownsItem = (req, item) => Boolean(item?.vendor) && String(item.vendor._id || item.vendor) === String(req.user?._id);
+
+// Seller-side actions (accept, order status, shipment, complete, delivered):
+// admin, or a vendor with at least one item in the order. Never the customer.
+const canManageOrder = (req, order) => {
+  if (!order || !req.user) return false;
+  if (req.user.role === 'admin') return true;
+  if (req.user.role === 'vendor') return (order.orderItems || []).some((item) => ownsItem(req, item));
+  return false;
+};
+
 const ensureEarnings = async (order) => {
   if (!order) return [];
 
@@ -93,7 +104,7 @@ const acceptOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (!canAccessOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
+    if (!canManageOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
     if (order.orderStatus !== 'Payment Confirmed' && order.orderStatus !== 'Order Placed') {
       return res.status(400).json({ success: false, message: `Cannot accept from ${order.orderStatus}` });
     }
@@ -131,7 +142,7 @@ const updateOrderTrack = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (!canAccessOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
+    if (!canManageOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
 
     const { orderStatus, note } = req.body;
     const wasStatus = order.orderStatus;
@@ -180,7 +191,7 @@ const updateShipmentTrack = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (!canAccessOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
+    if (!canManageOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
     if (order.orderStatus === 'Order Placed' || order.orderStatus === 'Payment Confirmed') {
       return res.status(400).json({ success: false, message: 'Shipment is created only after vendor accepts' });
     }
@@ -203,9 +214,10 @@ const updateShipmentTrack = async (req, res) => {
     if (order.shipment.status === 'Delivered') {
       order.isDelivered = true;
       order.deliveredAt = new Date();
-      order.orderItems.forEach((item) => { item.status = 'Delivered'; });
+      // A vendor moves only its own items; the admin moves all.
+      order.orderItems.forEach((item) => { if (req.user.role === 'admin' || ownsItem(req, item)) item.status = 'Delivered'; });
     } else if (order.shipment.status === 'Dispatched') {
-      order.orderItems.forEach((item) => { item.status = 'Dispatched'; });
+      order.orderItems.forEach((item) => { if (req.user.role === 'admin' || ownsItem(req, item)) item.status = 'Dispatched'; });
     }
     await order.save();
     if (order.shipment.status !== wasShipment && ['Dispatched', 'Delivered'].includes(order.shipment.status)) {
@@ -227,7 +239,7 @@ const completeOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (!canAccessOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
+    if (!canManageOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
     order.orderStatus = 'Completed';
     order.completedAt = new Date();
     order.returnWindowClosesAt = returnWindowDate();
@@ -242,7 +254,12 @@ const completeOrder = async (req, res) => {
 
 const releaseEarnings = async (req, res) => {
   try {
-    const filter = req.user.role === 'vendor' ? { vendor: req.user._id, status: 'Pending' } : { status: 'Pending' };
+    // Admin only (also guarded in the route). Only the admin may force a release
+    // before the return window closes.
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+    const filter = { status: 'Pending' };
     const earnings = await Earning.find(filter).populate('order');
     let moved = 0;
     const released = new Map(); // vendorId → ₹ released now
@@ -250,7 +267,7 @@ const releaseEarnings = async (req, res) => {
       const order = earning.order;
       if (!order || order.orderStatus !== 'Completed') continue;
       const closeAt = order.returnWindowClosesAt || returnWindowDate(order.completedAt || order.updatedAt);
-      if (req.body?.force || closeAt <= new Date()) {
+      if ((req.body?.force === true && req.user.role === 'admin') || closeAt <= new Date()) {
         earning.status = 'Available';
         earning.availableAt = new Date();
         await earning.save();
@@ -270,6 +287,9 @@ const releaseEarnings = async (req, res) => {
 
 const listShipments = async (req, res) => {
   try {
+    if (req.user?.role !== 'admin' && req.user?.role !== 'vendor') {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     const filter = req.user.role === 'vendor'
       ? { 'orderItems.vendor': req.user._id }
       : {};
@@ -291,6 +311,8 @@ module.exports = {
   releaseEarnings,
   listShipments,
   canAccessOrder,
+  canManageOrder,
+  ownsItem,
   ensureEarnings,
   releaseAvailableIfReady,
   serializeOrder,

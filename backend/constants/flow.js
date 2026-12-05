@@ -37,7 +37,8 @@ const PAYOUT_STATUS = [
   'Canceled',
 ];
 
-const EARNING_STATUS = ['Pending', 'Available', 'Cleared', 'Refunded', 'Reversed'];
+// Locked: held by a payout request that is not paid or refused yet (cannot be requested twice).
+const EARNING_STATUS = ['Pending', 'Available', 'Locked', 'Cleared', 'Refunded', 'Reversed'];
 
 const VENDOR_PLANS = {
   Starter: { commissionRate: 15, listingLimit: 50 },

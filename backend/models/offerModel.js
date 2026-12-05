@@ -26,4 +26,6 @@ const offerSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+require('../services/contentEvents').watch(offerSchema, 'offer');
+
 module.exports = mongoose.model('Offer', offerSchema);

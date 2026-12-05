@@ -29,3 +29,6 @@ temp_interactive_push.bat
 # 600 MB legacy MySQL export — too big for GitHub, keep local only
 old db/legacy-export.json
 config.bat
+
+# node_modules symlinks (worktrees)
+node_modules
