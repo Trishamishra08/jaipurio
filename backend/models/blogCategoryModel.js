@@ -32,4 +32,6 @@ blogCategorySchema.index({ name: 1 }, { unique: true });
 blogCategorySchema.index({ slug: 1 }, { unique: true, sparse: true });
 blogCategorySchema.index({ parent: 1, sortOrder: 1 });
 
+require('../services/contentEvents').watch(blogCategorySchema, 'blogCategory');
+
 module.exports = mongoose.model('BlogCategory', blogCategorySchema);

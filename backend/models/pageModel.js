@@ -35,4 +35,6 @@ const pageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+require('../services/contentEvents').watch(pageSchema, 'page');
+
 module.exports = mongoose.model('Page', pageSchema);

@@ -92,6 +92,8 @@ const productSchema = new mongoose.Schema({
   recommended: { type: Boolean, default: false },
   isFeatured: { type: Boolean, default: false },
   vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
+  // Copy of Vendor.isBlocked, kept by services/contentEvents.js: a blocked seller's products leave the shop.
+  vendorBlocked: { type: Boolean, default: false },
   admin: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   storeName: { type: String },
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
@@ -150,5 +152,7 @@ productSchema.index({ lifecycle: 1, createdAt: -1 });
 productSchema.index({ category: 1, createdAt: -1 });
 productSchema.index({ isFeatured: 1, createdAt: -1 });
 productSchema.index({ vendor: 1, createdAt: -1 });
+
+require('../services/contentEvents').watch(productSchema, 'product');
 
 module.exports = mongoose.model('Product', productSchema);

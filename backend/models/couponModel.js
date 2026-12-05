@@ -36,5 +36,7 @@ const couponSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+require('../services/contentEvents').watch(couponSchema, 'coupon');
+
 const Coupon = mongoose.model('Coupon', couponSchema);
 module.exports = Coupon;

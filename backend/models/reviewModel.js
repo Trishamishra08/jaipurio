@@ -62,4 +62,6 @@ reviewSchema.index(
 // Ratings are computed per product / seller from approved reviews.
 reviewSchema.index({ product: 1, isApproved: 1 });
 
+require('../services/contentEvents').watch(reviewSchema, 'review');
+
 module.exports = mongoose.model('Review', reviewSchema);

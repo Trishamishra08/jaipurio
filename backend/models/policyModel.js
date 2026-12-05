@@ -15,4 +15,6 @@ const policySchema = new mongoose.Schema({
   timestamps: true
 });
 
+require('../services/contentEvents').watch(policySchema, 'policy');
+
 module.exports = mongoose.model('Policy', policySchema);

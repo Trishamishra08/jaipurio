@@ -243,8 +243,23 @@ app.get('/robots.txt', async (req, res) => {
 });
 
 // llms.txt — a short plain-text guide to the site for AI assistants/search.
-app.get('/llms.txt', (req, res) => {
+app.get('/llms.txt', async (req, res) => {
   if (!isIndexableRequest(req)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  try {
+    // Built from live categories, pages and posts (utils/llmsTxt.js), cached 10 minutes.
+    const text = await require('./utils/llmsTxt').llmsTxt(
+      {
+        Category: require('./models/categoryModel'),
+        Product: require('./models/productModel'),
+        Page: require('./models/pageModel'),
+        Blog: require('./models/blogModel'),
+      },
+      SITE_URL
+    );
+    return res.type('text/plain').send(text);
+  } catch {
+    // Database trouble: the fixed guide below.
+  }
   res.type('text/plain').send(
     [
       '# Jaipurio',
