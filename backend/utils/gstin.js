@@ -28,16 +28,25 @@ const checkChar = (first14) => {
 
 const norm = (s) => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z]/g, '');
 
+// Other common spellings of a state name, so "Orissa" or "New Delhi" matches its GST state.
+const STATE_ALIASES = {
+  orissa: 'odisha', pondicherry: 'puducherry', newdelhi: 'delhi', nctofdelhi: 'delhi', delhincr: 'delhi',
+  jandk: 'jammuandkashmir', jammukashmir: 'jammuandkashmir', uttaranchal: 'uttarakhand',
+  andamannicobar: 'andamanandnicobarislands', andamanandnicobar: 'andamanandnicobarislands',
+  dadraandnagarhaveli: 'dadraandnagarhavelianddamananddiu', damananddiu: 'dadraandnagarhavelianddamananddiu',
+};
+const stateKey = (s) => { const k = norm(s); return STATE_ALIASES[k] || k; };
+
 /** Returns '' when valid, otherwise a customer-friendly error message. */
 function validateGstin(gstin, stateName = '') {
   const g = String(gstin || '').trim().toUpperCase();
   if (g.length !== 15) return 'GST number must be exactly 15 characters.';
-  if (!GSTIN_RE.test(g)) return 'GST number format is invalid (e.g. 08ABCDE1234F1Z5).';
+  if (!GSTIN_RE.test(g)) return 'GST number format is invalid. It has 15 characters: state code (2 digits), PAN (10), entity number, Z and a check character, e.g. 27AAPFU0939F1ZV.';
   const code = g.slice(0, 2);
   const codeState = GST_STATE_CODES[code];
   if (!codeState) return `GST number starts with an unknown state code (${code}).`;
-  if (checkChar(g.slice(0, 14)) !== g[14]) return 'GST number is not valid (check digit does not match). Please re-check it.';
-  if (stateName && norm(stateName) && norm(codeState) !== norm(stateName)) {
+  if (checkChar(g.slice(0, 14)) !== g[14]) return 'This is not a real GST number: its last character does not match the rest. Copy it exactly from your GST certificate (sample numbers like 22AAAAA0000A1Z5 are not accepted).';
+  if (stateName && norm(stateName) && stateKey(codeState) !== stateKey(stateName)) {
     return `This GST number is registered in ${codeState} (code ${code}), but the business state is "${stateName}". They must match.`;
   }
   return '';

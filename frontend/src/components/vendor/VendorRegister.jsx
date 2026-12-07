@@ -400,9 +400,10 @@ const VendorRegister = () => {
         </div>
 
         {/* RIGHT PANEL (Signup Steps Form) */}
-        <div className="flex-1 flex flex-col justify-center items-center px-4 py-4 md:py-6 md:px-12 relative z-20 bg-[#F4F1E1] overflow-hidden" data-lenis-prevent="true">
+        {/* Scrolls on its own: the page is a fixed full-screen layer, so a clipped panel could not be scrolled. */}
+        <div className="flex-1 min-h-0 flex flex-col items-center px-4 py-4 md:py-6 md:px-12 relative z-20 bg-[#F4F1E1] overflow-y-auto overscroll-contain" data-lenis-prevent="true">
           
-          <div className="w-full max-w-md md:-translate-x-8 lg:-translate-x-16 relative z-10 pt-2 md:pt-4 flex flex-col h-full max-h-[620px] justify-between">
+          <div className="w-full max-w-md md:-translate-x-8 lg:-translate-x-16 relative z-10 my-auto pt-2 md:pt-4 pb-6 flex flex-col">
             <div className="text-center mb-4">
               <img
                 src={mediaUrl('/jaipurio_logo_bg.png')}
@@ -566,7 +567,7 @@ const VendorRegister = () => {
                             <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">GST Number *</label>
                             <input 
                               type="text" 
-                              placeholder="22AAAAA0000A1Z5" 
+                              placeholder="15-character GSTIN" 
                               required 
                               value={formData.gstNumber}
                               onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15) })}
