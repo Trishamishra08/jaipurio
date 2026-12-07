@@ -140,12 +140,12 @@ const Register = () => {
   };
 
   const inputClass =
-    'w-full bg-white border border-[#E8C9C4] rounded-xl pl-11 pr-4 py-2.5 text-sm font-body text-[#2B1E1A] placeholder:text-[#B8A39A] outline-none focus:border-[#C45C6A] focus:ring-1 focus:ring-[#C45C6A]/25 transition-all';
+    'w-full bg-white border border-[#E8C9C4] rounded-xl pl-11 pr-4 py-2 md:py-2.5 text-sm font-body text-[#2B1E1A] placeholder:text-[#B8A39A] outline-none focus:border-[#C45C6A] focus:ring-1 focus:ring-[#C45C6A]/25 transition-all';
 
   return (
     <>
-      <AuthFrame>
-              <div className="text-center mb-4 md:mb-6 md:text-left">
+      <AuthFrame compact>
+              <div className="text-center mb-3 md:mb-6 md:text-left">
                 <h1 className="font-playfair text-[22px] sm:text-2xl md:text-4xl font-semibold text-[#6F241D]">
                   Create Account
                 </h1>
@@ -154,7 +154,7 @@ const Register = () => {
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-2.5">
+              <form onSubmit={handleSubmit} className="space-y-2 md:space-y-2.5">
                 {/* Name */}
                 <div className="relative">
                   <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C45C6A] text-lg" />
@@ -323,20 +323,20 @@ const Register = () => {
                 <button
                   type="submit"
                   disabled={!isFormComplete || loading}
-                  className="w-full mt-1 bg-[#6F241D] hover:bg-[#8B2E3A] text-white py-3 rounded-xl text-sm font-semibold tracking-wide shadow-[0_6px_16px_rgba(111,36,29,0.28)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all font-body"
+                  className="w-full mt-1 bg-[#6F241D] hover:bg-[#8B2E3A] text-white py-2.5 md:py-3 rounded-xl text-sm font-semibold tracking-wide shadow-[0_6px_16px_rgba(111,36,29,0.28)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all font-body"
                 >
                   {loading ? 'Creating account…' : 'Sign Up'}
                 </button>
               </form>
 
-              <p className="mt-5 text-center font-body text-sm text-[#6B5348]">
+              <p className="mt-3 md:mt-5 text-center font-body text-sm text-[#6B5348]">
                 Already have an account?{' '}
                 <Link to="/login" className="font-bold text-[#6F241D] hover:underline">
                   Sign In
                 </Link>
               </p>
 
-              <p className="mt-2.5 text-center">
+              <p className="mt-1.5 md:mt-2.5 text-center">
                 <Link
                   to="/"
                   className="font-body text-xs font-semibold text-[#C45C6A] hover:underline"

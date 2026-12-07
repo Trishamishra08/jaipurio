@@ -7,7 +7,8 @@ const HEROES = ['/login_hero_1.webp', '/login_hero_2.webp'];
 /**
  * Shared Pink-City shell for login + signup.
  */
-const AuthFrame = ({ children }) => {
+/** `compact` (sign-up): shorter photo and logo so the longer form fits a phone screen without scrolling. */
+const AuthFrame = ({ children, compact = false }) => {
   const [slide, setSlide] = useState(0);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ const AuthFrame = ({ children }) => {
   return (
     <div className="fixed inset-0 z-[999] w-full h-[100dvh] bg-[#F8E6E4] font-body overflow-hidden">
       <div className="flex flex-col h-full w-full max-w-lg mx-auto md:max-w-none md:flex-row relative">
-        <div className="relative w-full md:w-[48%] lg:w-[52%] h-[32vh] sm:h-[34vh] md:h-full shrink-0 overflow-hidden bg-[#E8B8B0]">
+        <div className={`relative w-full md:w-[48%] lg:w-[52%] ${compact ? 'h-[24vh] sm:h-[28vh]' : 'h-[32vh] sm:h-[34vh]'} md:h-full shrink-0 overflow-hidden bg-[#E8B8B0]`}>
           <AnimatePresence mode="wait">
             <motion.img
               key={HEROES[slide]}
@@ -50,13 +51,13 @@ const AuthFrame = ({ children }) => {
 
         <div className="flex-1 relative z-20 -mt-6 md:mt-0 min-h-0">
           <div className="h-full rounded-t-[32px] md:rounded-none bg-[#FFF8F5] shadow-[0_-10px_28px_rgba(196,92,106,0.12)] md:shadow-none overflow-y-auto">
-            <div className="px-5 pt-6 pb-8 sm:px-8 md:px-10 md:pt-12 lg:pt-16 max-w-md mx-auto w-full">
+            <div className={`px-5 ${compact ? 'pt-4 pb-4' : 'pt-6 pb-8'} sm:px-8 md:px-10 md:pt-12 lg:pt-16 max-w-md mx-auto w-full`}>
               {/* Logo on its own (transparent PNG, no box) with clear space above the heading. */}
-              <div className="flex justify-center md:justify-start mb-5 md:mb-6">
+              <div className={`flex justify-center md:justify-start ${compact ? 'mb-3' : 'mb-5'} md:mb-6`}>
                 <img
                   src={mediaUrl('/jaipurio_logo_trim.png')}
                   alt="Jaipurio"
-                  className="h-16 md:h-[72px] w-auto object-contain select-none"
+                  className={`${compact ? 'h-12' : 'h-16'} md:h-[72px] w-auto object-contain select-none`}
                   draggable={false}
                 />
               </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 import { isInApp } from '../../utils/appContext';
+import { isLegalPath } from '../../utils/legalPages';
 
 const VIDEO_SRC = mediaUrl('/splash.mp4');
 const LOGO_SRC = mediaUrl('/jaipurio_logo_bg.png');
@@ -227,6 +228,7 @@ export const SplashGate = () => {
     if (slowConnection()) return false;
     const p = window.location.pathname;
     if (/^\/(admin|vendor)(\/|$)/.test(p)) return false;
+    if (isLegalPath(p)) return false; // Terms/Privacy opened from sign-up: straight to the text
     return isInApp() || p === '/';
   });
   if (!show || done) return null;

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShopProvider } from './context/ShopContext';
 import AdsenseInjector from './components/shared/AdsenseInjector';
 import Ga4Tracker from './components/tracking/Ga4Tracker';
@@ -7,6 +7,8 @@ import MetaPixelTracker from './components/tracking/MetaPixelTracker';
 import CookieConsent from './components/tracking/CookieConsent';
 
 import { SplashGate, needsLogin } from './components/shared/SplashPage';
+import { isLegalPath } from './utils/legalPages';
+import { ArrowLeft } from 'lucide-react';
 import Navbar from './components/user/Navbar';
 // The "Get the Jaipurio app" popup (NewsletterPopup) is switched off: Play Store review
 // rejected it as an interstitial covering the site, including the Privacy Policy.
@@ -141,19 +143,38 @@ const ReferralTracker = () => {
 /** "/" is the home page. The app sends a signed-out visitor to login first. */
 const RootRoute = () => (needsLogin() ? <Navigate to="/login" replace /> : <Home />);
 
+/** Slim top bar for Terms/Privacy: back (or home when opened in a new window) and the logo. */
+const LegalTopBar = () => {
+  const navigate = useNavigate();
+  const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
+  return (
+    <div className="sticky top-0 z-50 bg-white border-b border-[#E8E2D9]">
+      <div className="site-container flex items-center gap-3 py-2.5">
+        <button type="button" onClick={goBack} className="p-1 -ml-1 text-[#6F241D]" aria-label="Back">
+          <ArrowLeft size={20} />
+        </button>
+        <Link to="/" aria-label="Jaipurio home">
+          <img src="/jaipurio_logo_trim.png" alt="Jaipurio" className="h-8 w-auto object-contain" />
+        </Link>
+      </div>
+    </div>
+  );
+};
+
 const PublicLayout = () => {
   const { pathname } = useLocation();
   const showFooter = pathname === '/';
+  const legal = isLegalPath(pathname);
 
   return (
     <div className="flex flex-col min-h-screen font-body bg-white">
-      <Navbar />
+      {legal ? <LegalTopBar /> : <Navbar />}
       <CartDrawer />
       <main className="flex-1">
         <Outlet />
       </main>
       {showFooter && <Footer />}
-      <BottomNavigation />
+      {!legal && <BottomNavigation />}
     </div>
   );
 };
