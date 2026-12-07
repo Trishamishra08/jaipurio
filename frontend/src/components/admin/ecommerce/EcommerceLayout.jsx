@@ -124,11 +124,20 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
     const onUserUpdated = () => setAdminUserState(getAdminUser() || { name: 'Admin', email: '' });
     window.addEventListener('jaipurio:admin-user-updated', onUserUpdated);
     window.addEventListener('jaipurio:admin-badges-refresh', loadBadges);
+    window.addEventListener('focus', loadBadges);
+    const interval = setInterval(loadBadges, 30000);
     return () => {
+      clearInterval(interval);
       window.removeEventListener('jaipurio:admin-user-updated', onUserUpdated);
       window.removeEventListener('jaipurio:admin-badges-refresh', loadBadges);
+      window.removeEventListener('focus', loadBadges);
     };
   }, []);
+
+  useEffect(() => {
+    loadBadges();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   useEffect(() => {
     const onClickOutside = (e) => {
@@ -302,9 +311,9 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
             title="Pending orders"
           >
             <FiShoppingCart size={15} />
-            {pendingCounts.pendingActions > 0 && (
+            {pendingCounts.pendingOrders > 0 && (
               <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-[9px] font-bold text-white w-4 h-4 rounded-full flex items-center justify-center">
-                {pendingCounts.pendingActions}
+                {pendingCounts.pendingOrders}
               </span>
             )}
           </button>
@@ -356,11 +365,14 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
               const Icon = item.icon;
               const active = isNavItemActive(item, location.pathname);
               const expanded = Boolean(openMenus[item.id]);
+              // A group's badge is the sum of its own items' badges (same as AdminLayout), so the
+              // number on "Ecommerce" always matches what is listed under it.
+              const childKeys = (item.children || []).map((c) => c.badgeKey).filter(Boolean);
               const badge =
-                item.badgeKey === 'pendingActions'
-                  ? (pendingCounts.pendingActions || null)
-                  : item.badgeKey === 'contacts'
-                    ? (unreadContacts || null)
+                item.badgeKey === 'contacts'
+                  ? (unreadContacts || null)
+                  : childKeys.length
+                    ? (childKeys.reduce((sum, key) => sum + (Number(pendingCounts[key]) || 0), 0) || null)
                     : null;
 
               if (!item.children) {
@@ -412,10 +424,7 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
                     <div className="mt-1 pl-2 space-y-0.5 border-l border-slate-700/60 ml-4 py-1">
                       {item.children.map((child) => {
                         const childActive = isChildNavActive(child.path, location.pathname);
-                        const childCount =
-                          child.badgeKey === 'pendingOrders'
-                            ? (pendingCounts.pendingOrders || null)
-                            : null;
+                        const childCount = child.badgeKey ? (Number(pendingCounts[child.badgeKey]) || null) : null;
                         return (
                           <Link
                             key={child.path}
