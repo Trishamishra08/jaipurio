@@ -10,6 +10,7 @@ import { SplashGate, needsLogin } from './components/shared/SplashPage';
 import { isLegalPath } from './utils/legalPages';
 import { ArrowLeft } from 'lucide-react';
 import Navbar from './components/user/Navbar';
+import ScrollToTop from './components/user/ScrollToTop';
 // The "Get the Jaipurio app" popup (NewsletterPopup) is switched off: Play Store review
 // rejected it as an interstitial covering the site, including the Privacy Policy.
 import Home from './components/user/Home';
@@ -192,6 +193,7 @@ function App() {
     <ShopProvider>
       <AdsenseInjector />
       <Router>
+        <ScrollToTop />
         <Ga4Tracker />
         <MetaPixelTracker />
         <CookieConsent />
