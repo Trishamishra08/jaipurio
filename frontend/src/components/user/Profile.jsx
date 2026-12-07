@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   User,
@@ -14,6 +14,7 @@ import {
 import { useShop } from '../../context/ShopContext';
 import { disablePush } from '../../services/pushNotificationService';
 import PushPermissionPrompt from '../shared/PushPermissionPrompt';
+import ConfirmLogoutDialog from '../shared/ConfirmLogoutDialog';
 import { usePageSeo } from '../../utils/seo';
 import api from '../../utils/api';
 
@@ -37,6 +38,7 @@ const Profile = () => {
   usePageSeo({ title: 'My Profile', noindex: true });
   const { user, orders, wishlist, setUser, setIsAuthenticated, isAuthenticated } = useShop();
   const navigate = useNavigate();
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // The details saved at login can be incomplete or out of date (for example,
   // an email changed by the admin), so load the account from the server.
@@ -202,13 +204,22 @@ const Profile = () => {
 
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => setConfirmLogout(true)}
           className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-[#E8E2D9] font-dm text-[12px] font-semibold text-[#8B2E1E] hover:bg-[#FDF6F4] transition-colors"
         >
           <LogOut size={14} />
           Log out
         </button>
       </div>
+
+      <ConfirmLogoutDialog
+        open={confirmLogout}
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={() => {
+          setConfirmLogout(false);
+          handleLogout();
+        }}
+      />
     </div>
   );
 };

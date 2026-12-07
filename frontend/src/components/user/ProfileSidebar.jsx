@@ -7,12 +7,14 @@ import {
 } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from '../shared/ChatWindow';
+import ConfirmLogoutDialog from '../shared/ConfirmLogoutDialog';
 import { getConversationId } from '../../services/chatService';
 
 const ProfileSidebar = ({ activeTab = 'profile' }) => {
   const { user, logout } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
+  const [confirmLogout, setConfirmLogout] = React.useState(false);
   const [isSupportChatOpen, setIsSupportChatOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -96,8 +98,8 @@ const ProfileSidebar = ({ activeTab = 'profile' }) => {
               <FiMessageSquare className="w-4 h-4" />
               Contact Support
             </button>
-            <button 
-              onClick={handleLogout}
+            <button
+              onClick={() => setConfirmLogout(true)}
               className="w-full flex items-center gap-4 px-4 py-2.5 rounded-lg text-[13px] font-bold text-red-500 hover:bg-red-50 transition-colors"
             >
               <FiLogOut className="w-4 h-4" />
@@ -141,6 +143,15 @@ const ProfileSidebar = ({ activeTab = 'profile' }) => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmLogoutDialog
+        open={confirmLogout}
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={() => {
+          setConfirmLogout(false);
+          handleLogout();
+        }}
+      />
     </div>
   );
 };
