@@ -405,7 +405,8 @@ const verifyOtp = async (req, res, next) => {
 // @access  Private/Admin
 const getUsers = async (req, res, next) => {
   try {
-    const users = await User.find({ role: 'user', isBlocked: { $ne: true } }).select('-password').lean();
+    // Pending sign-ups ("New Customer": OTP asked, form not finished) are not customers yet.
+    const users = await User.find({ role: 'user', isBlocked: { $ne: true }, name: { $ne: 'New Customer' } }).select('-password').lean();
     res.status(200).json({ success: true, data: users });
   } catch (error) {
     next(error);

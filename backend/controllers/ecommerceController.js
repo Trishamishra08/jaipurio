@@ -54,7 +54,7 @@ const getReports = async (req, res) => {
         { $group: { _id: null, total: { $sum: '$totalPrice' }, count: { $sum: 1 } } },
       ]),
       Product.countDocuments(),
-      User.countDocuments({ role: { $in: ['user', 'customer'] } }),
+      User.countDocuments({ role: { $in: ['user', 'customer'] }, name: { $ne: 'New Customer' } }),
       IncompleteOrder.countDocuments().catch(() => 0),
       ReturnRequest.countDocuments().catch(() => 0),
       Review.countDocuments().catch(() => 0),
@@ -177,7 +177,8 @@ const getReports = async (req, res) => {
 const listCustomers = async (req, res) => {
   try {
     const q = String(req.query.q || '').trim();
-    const filter = { role: { $in: ['user', 'customer'] } };
+    // "New Customer" is a pending sign-up (OTP asked, form not finished): not a customer yet.
+    const filter = { role: { $in: ['user', 'customer'] }, name: { $ne: 'New Customer' } };
     if (q) {
       filter.$or = [
         { name: { $regex: q, $options: 'i' } },
