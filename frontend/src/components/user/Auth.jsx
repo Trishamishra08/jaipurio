@@ -10,14 +10,15 @@ import AuthFrame from './AuthFrame';
 import { usePageSeo } from '../../utils/seo';
 
 
+// After signing in, go back to a page the customer was in the middle of (checkout,
+// orders, affiliate...). Login, splash and the profile page itself lead home: the
+// profile sends signed-out visitors (and anyone who just logged out) to login, and
+// landing on it right after signing in felt like the wrong first page.
+const HOME_AFTER_LOGIN = ['/', '/login', '/splash', '/profile', '/register'];
+
 const resolveRedirect = (from, fallback = '/') => {
-  if (!from) return fallback;
-  if (typeof from === 'string') {
-    if (from === '/' || from === '/login' || from === '/splash') return fallback;
-    return from;
-  }
-  const path = from.pathname || fallback;
-  if (path === '/' || path === '/login') return fallback;
+  const path = typeof from === 'string' ? from : from?.pathname;
+  if (!path || HOME_AFTER_LOGIN.includes(path)) return fallback;
   return path;
 };
 

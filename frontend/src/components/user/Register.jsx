@@ -130,7 +130,8 @@ const Register = () => {
         showNotification('Account created successfully! Welcome to jaipurio.', 'success');
         const from = location.state?.from;
         const back = typeof from === 'string' ? from : from?.pathname;
-        setTimeout(() => navigate(back && back !== '/login' ? back : '/'), 1200);
+        // Same rule as login: home first, unless they were in the middle of something (e.g. checkout).
+        setTimeout(() => navigate(back && !['/login', '/profile', '/register'].includes(back) ? back : '/'), 1200);
       }
     } catch (error) {
       showNotification(error.response?.data?.message || 'Registration failed', 'error');
