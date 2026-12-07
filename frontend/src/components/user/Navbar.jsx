@@ -9,7 +9,6 @@ import {
   X,
   ChevronRight,
   ChevronDown,
-  MapPin,
   User,
   Heart,
 } from 'lucide-react';
@@ -147,7 +146,7 @@ const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [desktopSearch, setDesktopSearch] = useState('');
   const [scrolled, setScrolled] = useState(false);
-  const { cartCount, wishlistCount, setIsCartDrawerOpen, deliveryLocation, isAuthenticated, logout } = useShop();
+  const { cartCount, wishlistCount, setIsCartDrawerOpen, isAuthenticated, logout } = useShop();
   const [unreadNotifications] = useUnreadCount('user', { enabled: Boolean(isAuthenticated) });
   const bellBadge = unreadNotifications > 0 && (
     <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C45C6A] text-white text-[9px] font-extrabold flex items-center justify-center border border-white">
@@ -167,7 +166,6 @@ const Navbar = () => {
     setMobileMenuOpen(false);
   }, [location.key]);
   const isHome = pathname === '/';
-  const locationLabel = deliveryLocation?.label || 'Jaipur, Rajasthan';
 
   useEffect(() => {
     if (!isHome) {
@@ -200,10 +198,8 @@ const Navbar = () => {
     }
   };
 
-  const openLocationPage = () => navigate('/location');
-
   // On the home page (until you scroll) the phone header's menu/logo/icon row
-  // sits on top of the hero banner; the delivery-location strip stays solid.
+  // sits on top of the hero banner.
   const homeOverlay = isHome && !scrolled;
 
   const isActive = (to) =>
@@ -263,26 +259,6 @@ const Navbar = () => {
         className={`lg:hidden ${homeOverlay ? 'bg-transparent' : 'bg-white'} ${scrolled ? 'shadow-sm' : ''}`}
       >
         <div className={`relative ${homeOverlay ? '' : 'border-b border-[#E8E2D9]'}`}>
-          <div className="w-full border-b border-[#E8E2D9]/80 bg-white">
-            <div className="site-container">
-              <button
-                type="button"
-                onClick={openLocationPage}
-                className="flex items-center gap-1.5 py-1 text-left w-full hover:opacity-80 transition-opacity"
-                aria-label="Change delivery location"
-              >
-                <MapPin size={14} className="text-[#A94E2C] shrink-0" strokeWidth={2.4} />
-                <div className="min-w-0 flex items-center gap-1">
-                  <span className="text-[10px] text-[#806653] font-dm shrink-0">Deliver to</span>
-                  <span className="text-[11px] sm:text-xs font-semibold text-[#3F261B] truncate font-dm">
-                    {locationLabel}
-                  </span>
-                  <ChevronDown size={13} className="text-[#6F241D] shrink-0" />
-                </div>
-              </button>
-            </div>
-          </div>
-
           <div
             className={
               homeOverlay
@@ -378,16 +354,7 @@ const Navbar = () => {
         {/* Utility strip */}
         <div className="bg-[#FCF8F2] border-b border-[#E8E2D9]/80">
           <div className="site-container flex items-center justify-between py-0.5 text-[10px] xl:text-[11px] font-dm text-[#806653]">
-            <button
-              type="button"
-              onClick={openLocationPage}
-              className="flex items-center gap-1 hover:text-[#6F241D] transition-colors"
-            >
-              <MapPin size={12} className="text-[#A94E2C] shrink-0" strokeWidth={2.4} />
-              <span>Deliver to</span>
-              <span className="font-semibold text-[#3F261B]">{locationLabel}</span>
-              <ChevronDown size={12} className="text-[#6F241D]" />
-            </button>
+            <span />
             <div className="flex items-center gap-3 xl:gap-4">
               <span className="hidden xl:inline text-[#9A8B7A]">100% Handmade · Pan India Delivery</span>
               {isAuthenticated ? (
@@ -512,22 +479,6 @@ const Navbar = () => {
                 <X size={20} />
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                openLocationPage();
-              }}
-              className="mx-3 mt-3 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-[#E8E2D9] text-left shadow-sm"
-            >
-              <MapPin size={16} className="text-[#A94E2C] shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="font-dm text-[9px] text-[#806653]">Deliver to</p>
-                <p className="font-dm text-xs font-semibold text-[#3F261B] truncate">{locationLabel}</p>
-              </div>
-              <ChevronDown size={14} className="text-[#6F241D] shrink-0" />
-            </button>
 
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5 font-dm">
               <DrawerMenu

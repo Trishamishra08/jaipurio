@@ -21,7 +21,6 @@ import Wishlist from './components/user/Wishlist';
 import Affiliate from './components/user/Affiliate';
 import MyReviews from './components/user/MyReviews';
 import Profile from './components/user/Profile';
-import LocationPage from './components/user/LocationPage';
 import CartDrawer from './components/user/CartDrawer';
 import Footer from './components/user/Footer';
 import BottomNavigation from './components/user/BottomNavigation';
@@ -133,17 +132,16 @@ const RootRoute = () => (needsLogin() ? <Navigate to="/login" replace /> : <Home
 const PublicLayout = () => {
   const { pathname } = useLocation();
   const showFooter = pathname === '/';
-  const isLocationPage = pathname === '/location';
 
   return (
     <div className="flex flex-col min-h-screen font-body bg-white">
-      {!isLocationPage && <Navbar />}
+      <Navbar />
       <CartDrawer />
       <main className="flex-1">
         <Outlet />
       </main>
       {showFooter && <Footer />}
-      {!isLocationPage && <BottomNavigation />}
+      <BottomNavigation />
     </div>
   );
 };
@@ -205,7 +203,7 @@ function App() {
             <Route path="/affiliate" element={<Affiliate />} />
             <Route path="/reviews" element={<MyReviews />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/location" element={<LocationPage />} />
+            <Route path="/location" element={<Navigate to="/" replace />} />
             {/* Content pages (Admin → Pages) and the old jaipurio.in URLs, kept working */}
             <Route path="/about" element={<CmsPage slug="about-us" />} />
             <Route path="/contact" element={<ContactPage />} />
