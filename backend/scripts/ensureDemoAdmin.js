@@ -4,7 +4,7 @@ const User = require('../models/userModel');
 const DEMO_ADMIN = {
   name: 'Admin Final',
   email: 'admin@gmail.com',
-  password: 'admin',
+  password: 'admin12345',
   role: 'admin',
 };
 
@@ -28,7 +28,7 @@ async function ensureDemoAdmin() {
       password: hashed,
       role: DEMO_ADMIN.role,
     });
-    console.log('Demo admin ready: admin@gmail.com / admin');
+    console.log('Demo admin ready: admin@gmail.com / admin12345');
     return;
   }
 
