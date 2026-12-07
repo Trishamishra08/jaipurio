@@ -140,7 +140,12 @@ const AdminLayout = () => {
             const Icon = item.icon;
             const active = isNavItemActive(item, location.pathname);
             const expanded = Boolean(openMenus[item.id]);
-            const badge = item.badgeKey ? badges[item.badgeKey] : null;
+            // A group's badge is the sum of its own items' badges, so the number on
+            // the closed menu always matches what you see when you open it.
+            const childKeys = (item.children || []).map((c) => c.badgeKey).filter(Boolean);
+            const badge = childKeys.length
+              ? childKeys.reduce((sum, key) => sum + (Number(badges[key]) || 0), 0)
+              : (item.badgeKey ? badges[item.badgeKey] : null);
             const showBadge = Number(badge) > 0;
 
             if (!item.children) {
