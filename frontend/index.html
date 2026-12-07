@@ -33,6 +33,8 @@
     <style>
       /* App start screen: in the Jaipurio app the page shows the cream logo screen from the first
          paint until React has drawn the first page, instead of a blank white (or black) screen. */
+      /* App: pages pan and scroll but never pinch- or double-tap-zoom. */
+      .jp-app, .jp-app body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       #boot-splash { display: none; }
       .jp-app #boot-splash {
         display: flex; position: fixed; inset: 0; z-index: 2147483647; background: #FFF8EE;
@@ -60,7 +62,14 @@
             if (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/i.test(ua)) inApp = true;
             if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) inApp = true;
           }
-          if (inApp) document.documentElement.classList.add('jp-app');
+          if (inApp) {
+            document.documentElement.classList.add('jp-app');
+            try { sessionStorage.setItem('jp_in_app', '1'); } catch (e) {}
+            // No pinch or double-tap zoom in the app, from the very first paint
+            // (src/utils/appContext.js lockAppZoom adds the iOS gesture guard later).
+            var vp = document.querySelector('meta[name="viewport"]');
+            if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+          }
         } catch (e) {}
       })();
     </script>
