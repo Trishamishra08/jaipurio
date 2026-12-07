@@ -86,18 +86,7 @@ const VendorLogin = () => {
           </div>
 
           <div className="absolute inset-0 p-4 pt-[max(1rem,env(safe-area-inset-top))] md:p-12 flex flex-col z-30 text-white">
-            <div className="flex items-center gap-3 md:gap-4">
-              <img
-                src={mediaUrl('/jaipurio_logo_bg.png')}
-                alt="jaipurio"
-                className="h-14 sm:h-16 md:h-20 w-auto object-contain rounded-xl bg-[#FFF8EE] px-2 py-1 shadow-md shrink-0"
-              />
-              <div className="flex flex-col">
-                <p className="text-[10px] md:text-xs font-medium tracking-widest text-white/90 uppercase">
-                  Artisan Seller
-                </p>
-              </div>
-            </div>
+            {/* Logo and "Artisan Seller" sit above the form: on the photo they covered its printed headline. */}
 
             <div className="hidden md:block md:mt-28">
               <h2 className="text-2xl md:text-4xl font-playfair font-semibold text-white mb-2">
@@ -116,9 +105,10 @@ const VendorLogin = () => {
               <img
                 src={mediaUrl('/jaipurio_logo_bg.png')}
                 alt="jaipurio"
-                className="hidden md:block h-16 md:h-20 w-auto mx-auto object-contain mb-3"
+                className="h-14 md:h-20 w-auto mx-auto object-contain mb-1 md:mb-2 mt-2 md:mt-0"
                 draggable={false}
               />
+              <p className="text-[10px] md:text-xs font-semibold tracking-widest uppercase text-[#A94E2C] mb-1 md:mb-2">Artisan Seller</p>
               <h2 className="text-2xl md:text-4xl font-playfair font-semibold text-[#6F241D]">Sign In</h2>
             </div>
 

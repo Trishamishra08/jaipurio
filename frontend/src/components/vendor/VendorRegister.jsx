@@ -381,16 +381,7 @@ const VendorRegister = () => {
 
           {/* Logo & Welcome Text */}
           <div className="absolute inset-0 p-4 pt-4 md:p-12 flex flex-col z-30 text-white">
-            <div className="flex items-center gap-3 md:gap-4">
-              <img
-                src={mediaUrl('/jaipurio_logo_bg.png')}
-                alt="jaipurio"
-                className="h-12 md:h-16 w-auto object-contain rounded-xl bg-[#FFF8EE] px-2 py-1 shadow-md shrink-0"
-              />
-              <div className="flex flex-col">
-                <p className="text-[10px] md:text-xs font-semibold tracking-widest text-white/90 mt-1">ARTISAN SELLER</p>
-              </div>
-            </div>
+            {/* Logo and "Artisan Seller" are above the form, not over the photo's printed headline. */}
 
             <div className="mt-4 md:mt-32">
               <h2 className="text-2xl md:text-5xl font-serif font-bold text-white mb-2 md:mb-4">Join Our Seller Community!</h2>
@@ -408,9 +399,10 @@ const VendorRegister = () => {
               <img
                 src={mediaUrl('/jaipurio_logo_bg.png')}
                 alt="jaipurio"
-                className="h-16 md:h-20 w-auto mx-auto object-contain mb-3"
+                className="h-16 md:h-20 w-auto mx-auto object-contain mb-1"
                 draggable={false}
               />
+              <p className="text-[10px] md:text-xs font-semibold tracking-widest uppercase text-[#A94E2C] mb-2">Artisan Seller</p>
               <h2 className="text-3xl md:text-4xl font-serif font-bold text-[#6F241D]">Sign Up</h2>
               <div className="flex items-center justify-center gap-3 mt-3">
                 <div className="w-16 h-[1.5px] bg-gradient-to-l from-[#CFA767] to-transparent"></div>
