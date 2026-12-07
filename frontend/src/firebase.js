@@ -32,9 +32,10 @@ if (isFirebaseConfigured) {
   } catch (err) {
     console.warn('Firebase init skipped:', err.message);
   }
-  // Realtime Database (chat) only when its URL is set: getDatabase() without one throws
-  // "FIREBASE FATAL ERROR" and used to stop messaging from starting on every page.
-  if (app && firebaseConfig.databaseURL) {
+  // Realtime Database (chat) only when a real database URL is set: getDatabase() with a
+  // missing or malformed one throws "FIREBASE FATAL ERROR: Cannot parse Firebase url"
+  // and used to stop messaging from starting on every page.
+  if (app && /^https:\/\/[^/]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(firebaseConfig.databaseURL)) {
     try {
       db = getDatabase(app);
     } catch (err) {

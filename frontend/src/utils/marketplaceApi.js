@@ -46,7 +46,8 @@ export const fetchProductById = async (id) => {
 };
 
 export const fetchAdminProducts = async () => {
-  const res = await api.get('/products/admin');
+  // The full catalogue (1,500+ products) can take longer than the default 30 s.
+  const res = await api.get('/products/admin', { timeout: 120000 });
   return normalizeProductList(unwrap(res));
 };
 

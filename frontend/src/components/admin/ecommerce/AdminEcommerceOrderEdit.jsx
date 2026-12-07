@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import EcommerceLayout from './EcommerceLayout';
+import { refreshAdminBadges } from '../../../utils/adminAuth';
 import {
   FiCheck,
   FiTruck,
@@ -78,6 +79,7 @@ export const AdminEcommerceOrderEdit = () => {
     try {
       await fn();
       await load();
+      refreshAdminBadges(); // sidebar and header counts update straight away
     } catch (err) {
       setSaveError(err.parsedMessage || err.message || 'Action failed.');
     } finally {
