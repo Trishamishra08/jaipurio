@@ -32,7 +32,17 @@ export const AdminEcommerceCustomers = () => {
 
   const columns = useMemo(
     () => [
-      { header: 'ID', accessor: 'id', width: '60px' },
+      {
+        header: 'ID',
+        accessor: 'id',
+        width: '60px',
+        // Short ID like order numbers elsewhere in admin (last 6, capitals); full ID on hover.
+        cell: (row) => (
+          <span className="font-mono text-[12px] text-slate-600 whitespace-nowrap" title={String(row.id || '')}>
+            #{String(row.id || '').slice(-6).toUpperCase()}
+          </span>
+        ),
+      },
       {
         header: 'Avatar',
         accessor: 'avatar',
