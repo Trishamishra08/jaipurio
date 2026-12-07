@@ -265,17 +265,23 @@ const getCustomer = async (req, res) => {
 
 const createCustomer = async (req, res) => {
   try {
-    const { name, email, mobile, password, status } = req.body;
+    // Customers sign in with a mobile OTP, so a customer has no password and needs a mobile number.
+    const { name, email, status } = req.body;
+    const mobile = String(req.body.mobile || '').replace(/\D/g, '').slice(-10);
     if (!email || !name) {
       return res.status(400).json({ success: false, message: 'Name and email are required' });
     }
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid 10-digit mobile number: customers sign in with an OTP sent to it.' });
+    }
     const exists = await User.findOne({ email });
     if (exists) return res.status(400).json({ success: false, message: 'Email already registered' });
+    const mobileTaken = await User.findOne({ mobile });
+    if (mobileTaken) return res.status(400).json({ success: false, message: 'Mobile number already registered' });
     const user = await User.create({
       name,
       email,
-      mobile: mobile || '',
-      password: password || 'ChangeMe123!',
+      mobile,
       role: 'user',
       status: status || 'active',
     });

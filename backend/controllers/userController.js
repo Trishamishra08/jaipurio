@@ -121,6 +121,14 @@ const login = async (req, res, next) => {
       throw new Error('Invalid email or password');
     }
 
+    // Customers sign in with a mobile OTP only. Accounts made in Admin → Customers used to
+    // get one shared default password, so a customer password must never open a session here.
+    if (!['admin', 'vendor'].includes(user.role)) {
+      logLoginAttempt(req, emailNorm, user, 'Blocked', 'Customer account: OTP login only');
+      res.status(401);
+      throw new Error('Invalid email or password');
+    }
+
     if (user.isBlocked) {
       logLoginAttempt(req, emailNorm, user, 'Blocked', 'Account blocked');
       res.status(403);

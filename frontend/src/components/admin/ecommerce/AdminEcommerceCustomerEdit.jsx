@@ -52,8 +52,6 @@ export const AdminEcommerceCustomerEdit = () => {
   const [isBlocked, setIsBlocked] = useState(false);
   const [privateNotes, setPrivateNotes] = useState('');
   const [avatar, setAvatar] = useState('');
-  const [password, setPassword] = useState('');
-  const [changePassword, setChangePassword] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -116,9 +114,6 @@ export const AdminEcommerceCustomerEdit = () => {
         privateNotes,
         profile: avatar,
       };
-      if (isCreate || changePassword) {
-        if (password) payload.password = password;
-      }
       const saved = await saveEcommerceCustomer(payload);
       setSavedToast(true);
       window.setTimeout(() => setSavedToast(false), 1800);
@@ -201,12 +196,17 @@ export const AdminEcommerceCustomerEdit = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Mobile number <span className="text-red-500">*</span>
+                  <span className="font-normal text-slate-500"> (the customer signs in with an OTP sent here)</span>
+                </label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Phone"
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile number"
                   className="w-full border border-slate-300 rounded-md py-2 px-3 text-xs text-slate-800 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
               </div>
@@ -221,41 +221,6 @@ export const AdminEcommerceCustomerEdit = () => {
                 />
               </div>
 
-              {isCreate ? (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Leave blank to auto-generate"
-                    className="w-full border border-slate-300 rounded-md py-2 px-3 text-xs text-slate-800 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
-              ) : (
-                <>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={changePassword}
-                      onChange={(e) => setChangePassword(e.target.checked)}
-                      className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                    />
-                    <span>Change password?</span>
-                  </label>
-                  {changePassword && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">New password</label>
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full border border-slate-300 rounded-md py-2 px-3 text-xs text-slate-800 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                  )}
-                </>
-              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">Private notes</label>

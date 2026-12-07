@@ -112,7 +112,14 @@ test('2FA on: 5 wrong codes lock the account, even a correct code is refused', a
 });
 
 test('2FA does not affect non-admin roles', async () => {
-  current = await makeAdmin({ role: 'user' });
+  current = await makeAdmin({ role: 'vendor' });
   const { res } = await call({ email: 'admin@jaipurio.in', password: 'correct-horse' });
   assert.equal(res.code, 200);
+});
+
+test('a customer account cannot sign in with email and password (OTP only)', async () => {
+  current = await makeAdmin({ role: 'user', twoFactorEnabled: false });
+  const { res, err } = await call({ email: 'admin@jaipurio.in', password: 'correct-horse' });
+  assert.equal(res.code, 401);
+  assert.match(String(err?.message), /Invalid email or password/);
 });
