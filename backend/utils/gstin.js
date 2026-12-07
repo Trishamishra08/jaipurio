@@ -1,4 +1,4 @@
-// GSTIN validation (same rules as frontend/src/utils/gstin.js): format, check digit and state code.
+// GSTIN validation (same rules as frontend/src/utils/gstin.js): format and state code (check digit not enforced).
 // Format: 2-digit state code + 10-char PAN + entity no. + 'Z' + check character.
 
 const GST_STATE_CODES = {
@@ -16,7 +16,8 @@ const GST_STATE_CODES = {
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-/** Official GSTIN check character (mod-36 weighted sum over the first 14 chars). */
+/** Official GSTIN check character (mod-36 weighted sum over the first 14 chars). Not enforced at sign-up. */
+// eslint-disable-next-line no-unused-vars
 const checkChar = (first14) => {
   let sum = 0;
   for (let i = 0; i < 14; i += 1) {
@@ -45,7 +46,8 @@ function validateGstin(gstin, stateName = '') {
   const code = g.slice(0, 2);
   const codeState = GST_STATE_CODES[code];
   if (!codeState) return `GST number starts with an unknown state code (${code}).`;
-  if (checkChar(g.slice(0, 14)) !== g[14]) return 'This is not a real GST number: its last character does not match the rest. Copy it exactly from your GST certificate (sample numbers like 22AAAAA0000A1Z5 are not accepted).';
+  // The check-digit test is off (owner's call, 2026-12-07): format and state code are enough here;
+  // the admin verifies the GST number when approving the seller.
   if (stateName && norm(stateName) && stateKey(codeState) !== stateKey(stateName)) {
     return `This GST number is registered in ${codeState} (code ${code}), but the business state is "${stateName}". They must match.`;
   }
