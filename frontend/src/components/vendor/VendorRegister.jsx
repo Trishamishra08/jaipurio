@@ -15,41 +15,96 @@ const steps = [
   { id: 5, title: 'Documents' },
 ];
 
+const emptyForm = {
+  fullName: '',
+  email: '',
+  mobile: '',
+  password: '',
+  confirmPassword: '',
+  businessName: '',
+  gstNumber: '',
+  businessType: '',
+  businessAddress: '',
+  city: '',
+  state: '',
+  accountHolderName: '',
+  bankName: '',
+  accountNumber: '',
+  ifscCode: '',
+  upiId: '',
+  storeName: '',
+  storeDescription: '',
+  categories: [],
+  termsAccepted: false,
+  policiesAccepted: false,
+};
+
+// Unfinished sign-up is kept on this device so a seller who leaves can carry on later.
+// Secrets (password, bank account number) and uploaded files are never stored.
+const DRAFT_KEY = 'jp_vendor_signup_draft';
+const DRAFT_DAYS = 30;
+const DRAFT_SKIP = ['password', 'confirmPassword', 'accountNumber'];
+
+const readDraft = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!d || !d.form || Date.now() - (d.savedAt || 0) > DRAFT_DAYS * 864e5) return null;
+    return d;
+  } catch {
+    return null;
+  }
+};
+
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* storage blocked */
+  }
+};
+
 const VendorRegister = () => {
   usePageSeo({
     title: 'Sell on Jaipurio | Register as an Artisan or Seller',
     description: 'Register as a Jaipurio seller and reach customers across India. List handcrafted products, get orders and receive payouts directly.',
     path: '/vendor/register',
   });
+  const [draft] = useState(readDraft);
+  const [draftRestored, setDraftRestored] = useState(Boolean(draft));
+  // A restored draft opens at step 1: the password (step 1) is never saved, so the seller
+  // re-enters it and taps Continue through the already-filled steps.
   const [currentStep, setCurrentStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [direction, setDirection] = useState(1); // 1 for next, -1 for prev
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    mobile: '',
-    password: '',
-    confirmPassword: '',
-    businessName: '',
-    gstNumber: '',
-    businessType: '',
-    businessAddress: '',
-    city: '',
-    state: '',
-    accountHolderName: '',
-    bankName: '',
-    accountNumber: '',
-    ifscCode: '',
-    upiId: '',
-    storeName: '',
-    storeDescription: '',
-    categories: [],
-    termsAccepted: false,
-    policiesAccepted: false,
-  });
+  const [formData, setFormData] = useState(() => ({
+    ...emptyForm,
+    ...(draft?.form || {}),
+  }));
+
+  // Save the draft as the seller types (and which step they reached).
+  useEffect(() => {
+    if (submitted) return;
+    const form = { ...formData };
+    DRAFT_SKIP.forEach((k) => delete form[k]);
+    const hasSomething = Object.values(form).some((v) => (Array.isArray(v) ? v.length : Boolean(v)));
+    try {
+      if (hasSomething) localStorage.setItem(DRAFT_KEY, JSON.stringify({ form, savedAt: Date.now() }));
+    } catch {
+      /* storage full or blocked: the form still works, just without a draft */
+    }
+  }, [formData, submitted]);
+
+  const startOver = () => {
+    clearDraft();
+    setFormData(emptyForm);
+    setSelectedFiles([]);
+    setCurrentStep(1);
+    setDraftRestored(false);
+    setError('');
+  };
 
   const [error, setError] = useState('');
   const [availableCategories, setAvailableCategories] = useState([]);
@@ -246,6 +301,7 @@ const VendorRegister = () => {
 
         const res = await api.post('/vendors/register', vendorData);
         if (res.data.success) {
+          clearDraft();
           setSubmitted(true);
         }
       } catch (err) {
@@ -450,6 +506,18 @@ const VendorRegister = () => {
                 Step {currentStep} of 5: {steps[currentStep - 1].title}
               </span>
             </div>
+
+            {draftRestored && (
+              <div className="mb-3 p-2 bg-amber-50 text-amber-800 rounded-xl text-[10px] sm:text-[11px] font-semibold border border-amber-100 flex items-start justify-between gap-2 shrink-0">
+                <span>
+                  We filled in the details you saved last time. Please enter your password, bank account number
+                  and documents again (they are not stored on this device).
+                </span>
+                <button type="button" onClick={startOver} className="shrink-0 underline text-[#6F241D]">
+                  Start over
+                </button>
+              </div>
+            )}
 
             {error && (
               <div className="mb-3 p-2 bg-red-50 text-red-600 rounded-xl text-[10px] sm:text-[11px] font-semibold border border-red-100 flex items-center gap-2 shrink-0">
