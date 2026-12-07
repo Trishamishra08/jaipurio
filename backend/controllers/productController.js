@@ -65,24 +65,37 @@ const applyFlowFields = (body = {}, role) => {
   };
 };
 
-const injectStock = async (products) => {
+// list: true is for admin lists, which load without `content`. They skip the
+// placeholder-copy generation (it would rebuild ~1.9 MB of HTML for 1,500+
+// products that the list never shows) and do not return `content` at all.
+const injectStock = async (products, { list = false } = {}) => {
   const isArray = Array.isArray(products);
   const prodArray = isArray ? products : [products];
   if (prodArray.length === 0) return isArray ? [] : null;
 
   const productIds = prodArray.map(p => p._id);
-  const inventories = await Inventory.find({ product: { $in: productIds } });
+  const inventories = await Inventory.find({ product: { $in: productIds } }).lean();
+  // One lookup per product instead of scanning every inventory row each time.
+  const invByProduct = new Map();
+  for (const i of inventories) {
+    const key = i.product ? i.product.toString() : '';
+    if (key && !invByProduct.has(key)) invByProduct.set(key, i);
+  }
 
   const mapped = prodArray.map(p => {
-    const inv = inventories.find(i => i.product.toString() === p._id.toString());
+    const inv = invByProduct.get(p._id.toString());
     const serialized = serializeProduct(p, inv);
-    const copy = ensureRichCopy(
-      serialized.title || serialized.name,
-      serialized.description,
-      serialized.content
-    );
-    serialized.description = copy.description;
-    serialized.content = copy.content;
+    if (list) {
+      delete serialized.content;
+    } else {
+      const copy = ensureRichCopy(
+        serialized.title || serialized.name,
+        serialized.description,
+        serialized.content
+      );
+      serialized.description = copy.description;
+      serialized.content = copy.content;
+    }
     if (serialized.vendor && typeof serialized.vendor === 'object') {
       serialized.vendor = {
         ...serialized.vendor,
@@ -757,7 +770,7 @@ const getAdminProducts = async (req, res) => {
       .populate('admin', 'name')
       .sort({ createdAt: -1 })
       .lean();
-    const productsWithStock = await resolveProductImages(await injectStock(products));
+    const productsWithStock = await resolveProductImages(await injectStock(products, { list: true }));
     const LOW_STOCK_ALERT = 8;
     const summary = productsWithStock.reduce((acc, product) => {
       const stock = Number(product.stock) || 0;

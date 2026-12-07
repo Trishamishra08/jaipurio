@@ -29,7 +29,16 @@ let db = null;
 if (isFirebaseConfigured) {
   try {
     app = initializeApp(firebaseConfig);
-    db = getDatabase(app);
+    // Realtime Database (chat) only when a real database URL is set. Without one,
+    // getDatabase throws "FIREBASE FATAL ERROR: Cannot parse Firebase url" and
+    // the throw used to skip push-messaging setup below as well.
+    if (/^https:\/\/[^/]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(firebaseConfig.databaseURL)) {
+      try {
+        db = getDatabase(app);
+      } catch (err) {
+        console.info('Firebase chat database unavailable:', err.message);
+      }
+    }
     // Messaging needs service workers + Push API; it throws on unsupported browsers (e.g. iOS Safari outside a Home Screen app).
     try {
       messaging = getMessaging(app);
