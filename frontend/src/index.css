@@ -214,8 +214,9 @@ html {
   to { opacity: 0; }
 }
 
+/* No fade-in: fading in from transparent flashed the page underneath before the splash. */
 .splash-screen {
-  animation: splash-fade-in 0.35s ease-out both;
+  animation: none;
 }
 
 .splash-screen.is-exiting {

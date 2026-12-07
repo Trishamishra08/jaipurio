@@ -140,7 +140,7 @@ const SplashVideo = ({ onDone }) => {
 
   return (
     <div
-      className={`splash-screen fixed inset-0 z-[9999] flex items-center justify-center bg-black ${
+      className={`splash-screen fixed inset-0 z-[9999] flex items-center justify-center bg-[#FFF8EE] ${
         exiting ? 'is-exiting' : ''
       }`}
       role="dialog"
@@ -148,7 +148,7 @@ const SplashVideo = ({ onDone }) => {
       aria-busy={!exiting}
       onClick={skip}
     >
-      <div className="relative w-full h-full max-w-md mx-auto sm:max-w-lg overflow-hidden bg-black">
+      <div className="relative w-full h-full max-w-md mx-auto sm:max-w-lg overflow-hidden bg-[#FFF8EE]">
         {!ready && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 bg-[#FFF8EE]">
             <img

@@ -117,6 +117,18 @@ import PushToast from './components/shared/PushToast';
 import NotFound from './components/user/NotFound';
 import { useAffiliateSettings } from './utils/useAffiliateSettings';
 
+/**
+ * Takes away the app start screen (#boot-splash in index.html). It sits inside the
+ * Suspense boundary, so its effect runs only once the first page, including a lazily
+ * loaded seller/admin screen, is really on screen: no blank screen in between.
+ */
+const BootScreenDone = () => {
+  React.useEffect(() => {
+    document.getElementById('boot-splash')?.remove();
+  }, []);
+  return null;
+};
+
 const ReferralTracker = () => {
   const location = useLocation();
   const { paramName } = useAffiliateSettings(); // referral link parameter chosen in the admin
@@ -360,6 +372,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        <BootScreenDone />
         </Suspense>
       </Router>
     </ShopProvider>

@@ -30,12 +30,54 @@
         }
       })();
     </script>
+    <style>
+      /* App start screen: in the Jaipurio app the page shows the cream logo screen from the first
+         paint until React has drawn the first page, instead of a blank white (or black) screen. */
+      #boot-splash { display: none; }
+      .jp-app #boot-splash {
+        display: flex; position: fixed; inset: 0; z-index: 2147483647; background: #FFF8EE;
+        flex-direction: column; align-items: center; justify-content: center; padding: 0 24px;
+      }
+      #boot-splash img { width: 78%; max-width: 320px; height: auto; object-fit: contain; }
+      #boot-splash p {
+        margin: 20px 0 0; font: italic 14px 'Cormorant Garamond', Georgia, serif;
+        color: rgba(111, 36, 29, 0.8); text-align: center;
+      }
+    </style>
+    <script>
+      // Same check as isInApp() in src/utils/appContext.js (it cannot be imported here).
+      (function () {
+        try {
+          var inApp = false;
+          var q = new URLSearchParams(location.search);
+          var v = q.get('source') || q.get('app');
+          if (v === 'app' || v === '1') inApp = true;
+          try { if (sessionStorage.getItem('jp_in_app')) inApp = true; } catch (e) {}
+          var ua = navigator.userAgent || '';
+          if (/JaipurioApp/i.test(ua)) inApp = true;
+          else if (!/FBAN|FBAV|Instagram|Line\/|Twitter|Snapchat|LinkedInApp/i.test(ua)) {
+            if (/; wv\)/.test(ua)) inApp = true;
+            if (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/i.test(ua)) inApp = true;
+            if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) inApp = true;
+          }
+          if (inApp) document.documentElement.classList.add('jp-app');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Inter:wght@400;500;600;700&family=Mulish:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Inter:wght@400;500;600;700&family=Mulish:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
   </head>
   <body class="bg-white text-[#4A3A2F] antialiased selection:bg-[#A94E2C]/20 selection:text-[#6F241D]" style="font-family: Poppins, system-ui, sans-serif;">
+    <div id="boot-splash" aria-hidden="true">
+      <img src="/jaipurio_logo_bg.png" alt="" />
+      <p>Mitti ki khushboo, Rajasthan ki pehchaan</p>
+    </div>
+    <script>
+      // Never leave the start screen up if the app code fails to load.
+      setTimeout(function () { var b = document.getElementById('boot-splash'); if (b) b.remove(); }, 15000);
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
