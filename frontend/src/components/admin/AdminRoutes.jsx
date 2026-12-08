@@ -96,6 +96,8 @@ const AdminRoutes = () => (
       <Route path="vendors/pending" element={<AdminVendors />} />
       <Route path="vendors/blocked" element={<AdminVendors />} />
       <Route path="marketplace/unverified-vendors" element={<AdminVendors />} />
+      <Route path="marketplace/active-vendors" element={<AdminVendors />} />
+      <Route path="marketplace/blocked-vendors" element={<AdminVendors />} />
       <Route path="marketplaces/reports" element={<Navigate to="/admin/marketplaces/reports" replace />} />
       <Route path="marketplaces/stores" element={<Navigate to="/admin/marketplaces/stores" replace />} />
       <Route path="payouts" element={<Navigate to="/admin/marketplaces/withdrawals" replace />} />

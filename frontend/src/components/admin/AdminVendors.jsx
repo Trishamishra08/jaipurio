@@ -1,58 +1,66 @@
 import React, { useState, useEffect } from 'react';
 import { FiUsers, FiCheckCircle, FiXCircle, FiEye, FiShoppingBag, FiStar, FiRefreshCw, FiShieldOff } from 'react-icons/fi';
-import { useLocation } from 'react-router-dom';
-import { useShop } from '../../context/ShopContext';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { refreshAdminBadges } from '../../utils/adminAuth';
 
 import api from '../../utils/api';
 
+// One page, three lists: which one is decided by the address the menu opened.
+const ACTIVE_PATH = '/admin/marketplace/active-vendors';
+const TAB_TEXT = {
+    pending: {
+        title: 'Unverified Vendors',
+        subtitle: 'Seller sign-ups waiting for your approval. Approve to make the seller active, or reject.',
+        empty: 'No sign-ups are waiting for approval.',
+    },
+    approved: {
+        title: 'Active Vendors',
+        subtitle: 'Approved sellers who can sign in, list products and receive orders.',
+        empty: 'No active vendors yet. Approved sellers appear here.',
+    },
+    blocked: {
+        title: 'Blocked Vendors',
+        subtitle: 'Rejected or blocked sellers. They cannot sign in until unblocked.',
+        empty: 'No blocked vendors.',
+    },
+};
+
+const tabFromPath = (pathname) => {
+    if (pathname.includes('/pending') || pathname.includes('unverified-vendors')) return 'pending';
+    if (pathname.includes('/blocked') || pathname.includes('blocked-vendors')) return 'blocked';
+    return 'approved';
+};
+
 const AdminVendors = () => {
     const location = useLocation();
-    const { vendors: shopVendors } = useShop();
+    const navigate = useNavigate();
     const [vendors, setVendors] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [selectedVendor, setSelectedVendor] = useState(null); // For details modal
 
-    const currentTab = location.pathname.includes('/pending') 
-        ? 'pending' 
-        : location.pathname.includes('/blocked') 
-            ? 'blocked' 
-            : 'approved';
+    const currentTab = tabFromPath(location.pathname);
+    const text = TAB_TEXT[currentTab];
 
     const fetchVendors = async () => {
+        const endpoint = { pending: '/vendors/pending', approved: '/vendors/approved', blocked: '/vendors/blocked' }[currentTab];
+        setLoading(true);
+        setLoadError('');
         try {
-            setLoading(true);
-            let endpoint = '/vendors/approved';
-            if (currentTab === 'pending') endpoint = '/vendors/pending';
-            if (currentTab === 'blocked') endpoint = '/vendors/blocked';
-            
             const res = await api.get(endpoint);
-            if (res.data.data?.length) {
-                setVendors(res.data.data);
-                return;
-            }
+            setVendors(Array.isArray(res.data?.data) ? res.data.data : []);
         } catch (err) {
-            console.error('Failed to fetch vendors', err);
+            // Real data only: on an error show the error, never sample vendors.
+            setVendors([]);
+            setLoadError(err.response?.data?.message || 'Could not load vendors. Please reload.');
         } finally {
             setLoading(false);
         }
-        if (currentTab === 'approved') {
-            setVendors((shopVendors || []).map((vendor) => ({
-                ...vendor,
-                fullName: vendor.name,
-                storeName: vendor.name,
-                email: `${(vendor.name || 'store').toLowerCase().replace(/\s+/g, '.')}@jaipurio.com`,
-                createdAt: '2025-05-06',
-                productsCount: vendor.totalProducts || 0,
-                status: 'approved',
-            })));
-        } else {
-            setVendors([]);
-        }
-        setLoading(false);
     };
 
     useEffect(() => {
         fetchVendors();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentTab]);
 
     const handleStatusChange = async (vendorId, action) => {
@@ -64,12 +72,18 @@ const AdminVendors = () => {
             } else if (action === 'unblock') {
                 await api.put(`/vendors/${vendorId}/unblock`);
             }
-            
-            // Remove the vendor from the current view after status change
-            setVendors(prev => prev.filter(v => v._id !== vendorId));
+
             setSelectedVendor(null);
+            refreshAdminBadges(); // the "Unverified vendors" count updates straight away
+            if (action === 'approved') {
+                // An approved seller is now active: show them in the Active vendors list.
+                navigate(ACTIVE_PATH, { state: { justApproved: vendorId } });
+                return;
+            }
+            // Otherwise the vendor leaves the current list.
+            setVendors(prev => prev.filter(v => v._id !== vendorId));
         } catch (err) {
-            alert(`Failed to ${action} vendor`);
+            alert(err.response?.data?.message || `Failed to ${action === 'approved' ? 'approve' : action} vendor`);
         }
     };
 
@@ -78,10 +92,10 @@ const AdminVendors = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-['Cormorant',_serif] font-bold text-admin-dark leading-none mb-2">
-                        {currentTab === 'pending' ? 'New Joining Requests' : currentTab === 'blocked' ? 'Blocked Vendors' : 'Existing Vendors'}
+                        {text.title}
                     </h1>
                     <p className="text-gray-500 text-[13px] font-poppins">
-                        Manage seller accounts, verify credentials, and oversee store performance.
+                        {text.subtitle}
                     </p>
                 </div>
                 <div className="flex gap-3">
@@ -108,9 +122,9 @@ const AdminVendors = () => {
             ) : vendors.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center shadow-sm">
                     <FiUsers className="mx-auto text-gray-200 mb-4" size={48} />
-                    <h3 className="text-xl font-['Cormorant',_serif] font-bold text-admin-dark mb-2">No Active Vendors</h3>
+                    <h3 className="text-xl font-['Cormorant',_serif] font-bold text-admin-dark mb-2">{loadError ? 'Could not load vendors' : text.title}</h3>
                     <p className="text-sm text-gray-500 max-w-md mx-auto">
-                        Currently, there are no third-party sellers registered on the platform.
+                        {loadError || text.empty}
                     </p>
                 </div>
             ) : (
@@ -129,7 +143,7 @@ const AdminVendors = () => {
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {vendors.map(vendor => (
-                                    <tr key={vendor._id} className="hover:bg-gray-50/50 transition-colors">
+                                    <tr key={vendor._id} className={`transition-colors ${location.state?.justApproved === vendor._id ? 'bg-green-50/70' : 'hover:bg-gray-50/50'}`}>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-admin-dark text-white flex flex-col items-center justify-center font-['Cormorant',_serif] font-bold text-lg leading-none">
@@ -163,7 +177,7 @@ const AdminVendors = () => {
                                                 vendor.isBlocked ? 'bg-red-50 text-red-600' :
                                                 vendor.isApproved ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'
                                             }`}>
-                                                {vendor.isBlocked ? 'Blocked' : vendor.isApproved ? 'Approved' : 'Pending'}
+                                                {vendor.isBlocked ? 'Blocked' : vendor.isApproved ? 'Active' : 'Pending approval'}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-center">
@@ -222,7 +236,7 @@ const AdminVendors = () => {
                                     <span className={`mt-2 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest ${
                                         selectedVendor.isApproved ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'
                                     }`}>
-                                        {selectedVendor.isApproved ? 'Approved' : 'Pending'}
+                                        {selectedVendor.isBlocked ? 'Blocked' : selectedVendor.isApproved ? 'Active' : 'Pending approval'}
                                     </span>
                                 </div>
                             </div>
