@@ -7,6 +7,8 @@ import api from '../../utils/api';
 import { usePageSeo } from '../../utils/seo';
 import { validateGstin, stateFromGstin, GST_STATE_CODES } from '../../utils/gstin';
 import LegalPageModal from '../shared/LegalPageModal';
+import { enablePendingVendorPush, isPushSupported } from '../../services/pushNotificationService';
+import { isNativeApp } from '../../utils/appContext';
 
 // States for the Business state dropdown (same list as the GST state codes).
 const STATE_OPTIONS = [...new Set(Object.values(GST_STATE_CODES))].sort((a, b) => a.localeCompare(b));
@@ -79,6 +81,9 @@ const VendorRegister = () => {
   // re-enters it and taps Continue through the already-filled steps.
   const [currentStep, setCurrentStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
+  // Push-only token from registration: registers this device so the approval arrives as a notification.
+  const [pushToken, setPushToken] = useState('');
+  const [pushState, setPushState] = useState({ status: 'idle', message: '' }); // idle | working | on | off
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [direction, setDirection] = useState(1); // 1 for next, -1 for prev
   const navigate = useNavigate();
@@ -198,6 +203,20 @@ const VendorRegister = () => {
       if (intervalId) clearInterval(intervalId);
     };
   }, [submitted, formData.email, formData.password, navigate]);
+
+  const turnOnPush = async () => {
+    if (!pushToken) return;
+    setPushState({ status: 'working', message: '' });
+    const r = await enablePendingVendorPush(pushToken);
+    setPushState(r.ok ? { status: 'on', message: '' } : { status: 'off', message: r.message || '' });
+  };
+
+  useEffect(() => {
+    if (!submitted || !pushToken) return;
+    const allowed = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    if (isNativeApp() || (isPushSupported() && allowed)) turnOnPush();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitted, pushToken]);
 
   const nextStep = () => {
     if (currentStep < steps.length) {
@@ -352,6 +371,7 @@ const VendorRegister = () => {
         const res = await api.post('/vendors/register', vendorData);
         if (res.data.success) {
           clearDraft();
+          setPushToken(res.data?.data?.pushToken || '');
           setSubmitted(true);
         }
       } catch (err) {
@@ -412,8 +432,31 @@ const VendorRegister = () => {
           </div>
           
           <p className="text-xs sm:text-sm text-gray-500 mb-6 leading-relaxed font-semibold">
-            Your application is under review. Verification may take <strong className="text-gray-900 font-bold">24-48 Hours</strong>. You will receive an email once approved.
+            Your application is under review. Verification may take <strong className="text-gray-900 font-bold">24-48 Hours</strong>. We will send you a notification as soon as it is approved.
           </p>
+
+          {pushToken && (isNativeApp() || isPushSupported()) && (
+            <div className="mb-6 rounded-xl border border-gray-200 bg-white p-3 text-left">
+              {pushState.status === 'on' ? (
+                <p className="text-xs font-semibold text-emerald-700">Notifications are on. You will be notified on this device when you are approved.</p>
+              ) : (
+                <>
+                  <p className="text-xs font-semibold text-gray-700 mb-2">Get a notification on this device when your account is approved.</p>
+                  <button
+                    type="button"
+                    onClick={turnOnPush}
+                    disabled={pushState.status === 'working'}
+                    className="w-full rounded-lg border border-[#6F241D] py-2 text-xs font-bold text-[#6F241D] hover:bg-[#6F241D]/5 disabled:opacity-60"
+                  >
+                    {pushState.status === 'working' ? 'Turning on…' : 'Notify me when approved'}
+                  </button>
+                  {pushState.status === 'off' && pushState.message && (
+                    <p className="mt-2 text-[11px] text-red-600">{pushState.message}</p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           
           <button onClick={() => navigate('/')} className="w-full bg-[#6F241D] hover:bg-[#4E271D] text-white text-xs font-bold py-3.5 rounded-xl transition-colors shadow-sm active:scale-95">
             Back to Home

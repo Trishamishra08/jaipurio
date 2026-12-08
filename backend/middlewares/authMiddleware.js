@@ -63,6 +63,45 @@ const optionalProtect = async (req, res, next) => {
   next();
 };
 
+/*
+ * Push-only token for a seller waiting for approval.
+ *
+ * A new seller cannot sign in until an admin approves them, so no device of theirs is
+ * registered for push and the "approved" notification could not reach them. Registration
+ * returns this token; it does exactly one thing: register the device for push
+ * (POST /api/notifications/devices and its legacy aliases, through protectDevice).
+ *
+ * It is NOT a login. Its role 'vendor-push' is unknown to protect()/optionalProtect(),
+ * which look such ids up as Users, find none and refuse. It stops working once the
+ * seller is approved or blocked (they then sign in normally), and after 14 days.
+ */
+const PENDING_VENDOR_PUSH_ROLE = 'vendor-push';
+const signPendingVendorPushToken = (vendorId) =>
+  jwt.sign({ id: String(vendorId), role: PENDING_VENDOR_PUSH_ROLE }, jwtSecret(), { expiresIn: '14d' });
+
+/** protect() for the device-registration routes, which also accept the pending push token. */
+const protectDevice = async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  if (header.startsWith('Bearer')) {
+    let decoded = null;
+    try {
+      decoded = jwt.verify(header.split(' ')[1], jwtSecret());
+    } catch {
+      decoded = null; // protect() below answers with the usual 401
+    }
+    if (decoded?.role === PENDING_VENDOR_PUSH_ROLE) {
+      const vendor = await Vendor.findById(decoded.id).select('-password');
+      if (!vendor || vendor.isBlocked || vendor.isApproved) {
+        return res.status(401).json({ success: false, message: 'Please sign in to turn on notifications.' });
+      }
+      req.user = vendor;
+      req.authRole = 'vendor';
+      return next();
+    }
+  }
+  return protect(req, res, next);
+};
+
 const authorize = (...roles) => {
   return (req, res, next) => {
     if (!roles.includes(req.user.role)) {
@@ -103,4 +142,4 @@ const requirePermission = (key) => {
   };
 };
 
-module.exports = { protect, authorize, optionalProtect, requirePermission };
+module.exports = { protect, protectDevice, signPendingVendorPushToken, PENDING_VENDOR_PUSH_ROLE, authorize, optionalProtect, requirePermission };

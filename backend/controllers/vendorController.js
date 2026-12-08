@@ -2,6 +2,7 @@ const Vendor = require('../models/vendorModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { notify } = require('../services/notify');
+const { signPendingVendorPushToken } = require('../middlewares/authMiddleware');
 const { sendToCrm } = require('../services/crm');
 
 const { jwtSecret } = require('../utils/jwtSecret');
@@ -111,7 +112,10 @@ const registerVendor = async (req, res, next) => {
       }, req);
       res.status(201).json({
         success: true,
-        message: 'Registration successful! Your application is pending admin approval.'
+        message: 'Registration successful! Your application is pending admin approval.',
+        // Lets this device register for push now, so the approval reaches it as a notification.
+        // Not a login: see signPendingVendorPushToken in middlewares/authMiddleware.js.
+        data: { pushToken: signPendingVendorPushToken(vendorReq._id) },
       });
     } else {
       res.status(400);
@@ -238,6 +242,8 @@ const approveVendor = async (req, res, next) => {
     vendor.commissionRate = (VENDOR_PLANS[vendor.plan] || VENDOR_PLANS.Starter).commissionRate;
     await vendor.save();
 
+    // In-app inbox + Firebase push to the seller's devices (including the device they
+    // registered on the sign-up screen with the pending push token).
     notify({ event: 'vendor.approved', to: { vendorId: vendor._id }, relatedId: vendor._id, relatedModel: 'Vendor' });
 
     res.status(200).json({

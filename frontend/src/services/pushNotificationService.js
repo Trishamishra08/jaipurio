@@ -126,6 +126,50 @@ export async function enablePush(role) {
 }
 
 /**
+ * Seller who just signed up (not approved yet, so not signed in): register this device
+ * with the push-only token from /vendors/register, so the "approved" notification reaches
+ * it. In the native app the app registers its own FCM token with this token; in a browser
+ * this asks permission, so call it from a click unless permission is already granted.
+ * Resolves to { ok, state, message }.
+ */
+export async function enablePendingVendorPush(pushToken) {
+  if (!pushToken) return { ok: false, state: 'unsupported', message: 'Notifications are not available right now.' };
+  if (isNativeApp()) {
+    try {
+      const bridge = window.JaipurioApp;
+      if (!bridge?.registerPush) return { ok: false, state: 'unsupported', message: 'Please update the app to get notifications.' };
+      bridge.registerPush(pushToken, 'vendor');
+      return { ok: true, state: 'in-app' };
+    } catch {
+      return { ok: false, state: 'unsupported', message: 'Could not turn on notifications in the app.' };
+    }
+  }
+  if (!isPushSupported()) {
+    return { ok: false, state: 'unsupported', message: 'This browser cannot show notifications.' };
+  }
+  try {
+    if (Notification.permission === 'default') {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') return { ok: false, state: 'default', message: 'Notifications were not allowed.' };
+    }
+    if (Notification.permission !== 'granted') {
+      return { ok: false, state: 'denied', message: 'Notifications are blocked. Allow them in your browser settings.' };
+    }
+    const token = await fetchToken();
+    if (!token) return { ok: false, state: 'ready', message: 'Could not get a notification token.' };
+    await api.post(
+      '/notifications/devices',
+      { token, platform: 'web', app: 'web' },
+      { headers: { Authorization: `Bearer ${pushToken}` } }
+    );
+    return { ok: true, state: 'enabled' };
+  } catch (error) {
+    console.error('Push: could not register the pending seller device:', error);
+    return { ok: false, state: getPushState('vendor'), message: 'Could not turn on notifications. Please try again.' };
+  }
+}
+
+/**
  * Silent refresh for a signed-in role: only when permission was already granted and
  * the role previously opted in (or was never asked but granted). Tokens rotate, so
  * this keeps the backend's copy fresh. Never shows a permission prompt.

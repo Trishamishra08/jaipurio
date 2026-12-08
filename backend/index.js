@@ -93,7 +93,7 @@ app.use('/api/testimonials', testimonialRoutes);
 const notificationRoutes = require('./routes/notificationRoutes');
 app.use('/api/notifications', notificationRoutes);
 // Alias used by the mobile-app spec: POST /api/v1/fcm-tokens/save { token, platform }
-app.post('/api/v1/fcm-tokens/save', require('./middlewares/authMiddleware').protect, require('./controllers/notificationController').saveDevice);
+app.post('/api/v1/fcm-tokens/save', require('./middlewares/authMiddleware').protectDevice, require('./controllers/notificationController').saveDevice);
 const consultationRoutes = require('./routes/consultationRoutes');
 app.use('/api/consultations', consultationRoutes);
 const supportTicketRoutes = require('./routes/supportTicketRoutes');

@@ -11,7 +11,7 @@ const {
   updatePreferences,
   sendChatNotification,
 } = require('../controllers/notificationController');
-const { protect } = require('../middlewares/authMiddleware');
+const { protect, protectDevice } = require('../middlewares/authMiddleware');
 
 // Inbox (customer, seller or admin — role comes from the login token)
 router.get('/me', protect, getMyNotifications);
@@ -20,9 +20,10 @@ router.patch('/mark-all-read', protect, markAllRead);
 router.patch('/:id/read', protect, markAsRead);
 
 // Push devices
-router.post('/devices', protect, saveDevice);
+// protectDevice: also accepts the push-only token a seller gets at sign-up (before approval).
+router.post('/devices', protectDevice, saveDevice);
 router.delete('/devices', protect, removeDevice);
-router.post('/save-fcm-token', protect, saveDevice); // legacy name
+router.post('/save-fcm-token', protectDevice, saveDevice); // legacy name
 router.post('/remove-fcm-token', protect, removeDevice); // legacy name
 
 // Preferences
