@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { FiUsers, FiCheckCircle, FiXCircle, FiEye, FiShoppingBag, FiStar, FiRefreshCw, FiShieldOff } from 'react-icons/fi';
+import React, { useState, useEffect, useMemo } from 'react';
+import { FiUsers, FiCheckCircle, FiXCircle, FiEye, FiShoppingBag, FiStar, FiRefreshCw, FiShieldOff, FiSearch } from 'react-icons/fi';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { refreshAdminBadges } from '../../utils/adminAuth';
 
@@ -42,14 +42,18 @@ const AdminVendors = () => {
     const currentTab = tabFromPath(location.pathname);
     const text = TAB_TEXT[currentTab];
 
-    const fetchVendors = async () => {
+    const [search, setSearch] = useState('');
+
+    // quiet: background refresh (no spinner, keep the list on a network blip).
+    const fetchVendors = async ({ quiet = false } = {}) => {
         const endpoint = { pending: '/vendors/pending', approved: '/vendors/approved', blocked: '/vendors/blocked' }[currentTab];
-        setLoading(true);
+        if (!quiet) setLoading(true);
         setLoadError('');
         try {
             const res = await api.get(endpoint);
             setVendors(Array.isArray(res.data?.data) ? res.data.data : []);
         } catch (err) {
+            if (quiet) return;
             // Real data only: on an error show the error, never sample vendors.
             setVendors([]);
             setLoadError(err.response?.data?.message || 'Could not load vendors. Please reload.');
@@ -60,8 +64,57 @@ const AdminVendors = () => {
 
     useEffect(() => {
         fetchVendors();
+        setSearch('');
+        // New sign-ups appear without reloading: every 30 s, when the tab regains focus,
+        // and when a push notification arrives.
+        const quiet = () => fetchVendors({ quiet: true });
+        const timer = setInterval(quiet, 30000);
+        window.addEventListener('focus', quiet);
+        window.addEventListener('jaipurio:notification', quiet);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener('focus', quiet);
+            window.removeEventListener('jaipurio:notification', quiet);
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentTab]);
+
+    const shownVendors = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return vendors;
+        return vendors.filter((v) =>
+            [v.fullName, v.name, v.storeName, v.businessName, v.email, v.mobile, v.phone, v.city, v.state, v.gstNumber]
+                .some((x) => String(x || '').toLowerCase().includes(q))
+        );
+    }, [vendors, search]);
+
+    // Requests from the last 2 days get a "New" tag.
+    const isNew = (v) => currentTab === 'pending' && v.createdAt && Date.now() - new Date(v.createdAt).getTime() < 2 * 864e5;
+
+    // CSV of the rows shown (contact and business details; never bank or password data).
+    const exportList = () => {
+        const cols = [
+            ['Name', (v) => v.fullName || v.name],
+            ['Store', (v) => v.storeName],
+            ['Business', (v) => v.businessName],
+            ['Email', (v) => v.email],
+            ['Mobile', (v) => v.mobile || v.phone],
+            ['City', (v) => v.city],
+            ['State', (v) => v.state],
+            ['GSTIN', (v) => v.gstNumber],
+            ['Categories', (v) => (v.categories || []).join('; ')],
+            ['Joined', (v) => (v.createdAt ? new Date(v.createdAt).toLocaleDateString('en-IN') : '')],
+            ['Status', () => ({ pending: 'Pending approval', approved: 'Active', blocked: 'Blocked' }[currentTab])],
+        ];
+        const cell = (x) => `"${String(x ?? '').replace(/"/g, '""')}"`;
+        const csv = [cols.map(([h]) => cell(h)).join(','), ...shownVendors.map((v) => cols.map(([, f]) => cell(f(v))).join(','))].join('\r\n');
+        const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${{ pending: 'seller-join-requests', approved: 'active-vendors', blocked: 'blocked-vendors' }[currentTab]}-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
 
     const handleStatusChange = async (vendorId, action) => {
         try {
@@ -99,7 +152,12 @@ const AdminVendors = () => {
                     </p>
                 </div>
                 <div className="flex gap-3">
-                    <button className="bg-white border border-gray-200 text-gray-700 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-gray-50 transition-all">
+                    <button
+                        type="button"
+                        onClick={exportList}
+                        disabled={!shownVendors.length}
+                        className="bg-white border border-gray-200 text-gray-700 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-gray-50 transition-all disabled:opacity-50"
+                    >
                         Export List
                     </button>
                     {/* No admin-side "create vendor" form exists: onboarding goes through the normal
@@ -113,6 +171,25 @@ const AdminVendors = () => {
                     </button>
                 </div>
             </div>
+
+            {!loading && vendors.length > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="relative flex-1 max-w-md">
+                        <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search name, store, email, mobile, city or GSTIN"
+                            className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:border-gray-400 bg-white"
+                        />
+                    </div>
+                    <p className="text-xs text-gray-500">
+                        {search.trim() ? `${shownVendors.length} of ${vendors.length}` : vendors.length} {currentTab === 'pending' ? (vendors.length === 1 ? 'request' : 'requests') : (vendors.length === 1 ? 'vendor' : 'vendors')}
+                        {currentTab === 'pending' ? ' · newest first' : ''}
+                    </p>
+                </div>
+            )}
 
             {loading ? (
                 <div className="py-20 text-center animate-pulse">
@@ -142,7 +219,10 @@ const AdminVendors = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
-                                {vendors.map(vendor => (
+                                {shownVendors.length === 0 && (
+                                    <tr><td colSpan={6} className="px-6 py-8 text-center text-sm text-gray-500">No match for “{search}”.</td></tr>
+                                )}
+                                {shownVendors.map(vendor => (
                                     <tr key={vendor._id} className={`transition-colors ${location.state?.justApproved === vendor._id ? 'bg-green-50/70' : 'hover:bg-gray-50/50'}`}>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
@@ -150,7 +230,10 @@ const AdminVendors = () => {
                                                     {(vendor.fullName || vendor.name || 'V').charAt(0)}
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-bold text-gray-800">{vendor.fullName || vendor.name}</p>
+                                                    <p className="text-sm font-bold text-gray-800">
+                                                        {vendor.fullName || vendor.name}
+                                                        {isNew(vendor) && <span className="ml-2 align-middle rounded-full bg-green-100 text-green-700 px-2 py-0.5 text-[10px] font-bold">New</span>}
+                                                    </p>
                                                     <p className="text-xs text-gray-500">{vendor.email}</p>
                                                     <p className="text-[10px] text-gray-400">{vendor.mobile || vendor.phone}</p>
                                                 </div>

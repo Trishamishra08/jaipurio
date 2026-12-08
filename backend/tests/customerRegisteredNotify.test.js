@@ -40,3 +40,10 @@ test('sellers can read UI Blocks (read-only) for the product editor', () => {
   const routes = fs.readFileSync(path.join(__dirname, '..', 'routes', 'blogRoutes.js'), 'utf8');
   assert.match(routes, /router\.route\('\/ui-blocks'\)\.get\(protect, authorize\('admin', 'vendor'\), listUiBlocks\);/);
 });
+
+test('seller join requests: newest first, and the badge counts exactly the listed requests', () => {
+  const vc = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'vendorController.js'), 'utf8');
+  const ac = fs.readFileSync(path.join(__dirname, '..', 'controllers', 'adminController.js'), 'utf8');
+  assert.match(vc, /Vendor\.find\(\{ isApproved: false, isBlocked: \{ \$ne: true \} \}\)\.select\('-password'\)\.sort\(\{ createdAt: -1 \}\)/);
+  assert.match(ac, /Vendor\.countDocuments\(\{ isApproved: false, isBlocked: \{ \$ne: true \} \}\)/);
+});

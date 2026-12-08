@@ -187,7 +187,8 @@ const getVendorProfile = async (req, res, next) => {
 // @access  Private/Admin
 const getPendingVendors = async (req, res, next) => {
   try {
-    const requests = await Vendor.find({ isApproved: false, isBlocked: { $ne: true } }).select('-password');
+    // Newest request first, so a new sign-up is always at the top.
+    const requests = await Vendor.find({ isApproved: false, isBlocked: { $ne: true } }).select('-password').sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: requests });
   } catch (error) {
     next(error);
@@ -199,7 +200,7 @@ const getPendingVendors = async (req, res, next) => {
 // @access  Private/Admin
 const getApprovedVendors = async (req, res, next) => {
   try {
-    const vendors = await Vendor.find({ isApproved: true, isBlocked: { $ne: true } }).select('-password').lean();
+    const vendors = await Vendor.find({ isApproved: true, isBlocked: { $ne: true } }).select('-password').sort({ createdAt: -1 }).lean();
     res.status(200).json({ success: true, data: vendors });
   } catch (error) {
     next(error);
@@ -211,7 +212,7 @@ const getApprovedVendors = async (req, res, next) => {
 // @access  Private/Admin
 const getBlockedVendors = async (req, res, next) => {
   try {
-    const vendors = await Vendor.find({ isBlocked: true }).select('-password').lean();
+    const vendors = await Vendor.find({ isBlocked: true }).select('-password').sort({ updatedAt: -1 }).lean();
     res.status(200).json({ success: true, data: vendors });
   } catch (error) {
     next(error);
