@@ -894,6 +894,11 @@ const updateProductStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
 
+    const rejectReason = String(req.body.rejectReason || '').trim();
+    if (lifecycle === 'Rejected' && !rejectReason) {
+      return res.status(400).json({ success: false, message: 'Please write why the product is rejected: the seller sees this reason.' });
+    }
+
     const product = await Product.findById(req.params.id);
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
@@ -903,7 +908,7 @@ const updateProductStatus = async (req, res) => {
     product.status = lifecycleToLegacyStatus(lifecycle);
     product.published = lifecycle === 'Published';
     if (lifecycle === 'Rejected') {
-      product.rejectReason = req.body.rejectReason || product.rejectReason || 'Needs better images';
+      product.rejectReason = rejectReason;
     }
     await product.save();
 

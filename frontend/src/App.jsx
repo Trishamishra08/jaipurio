@@ -310,6 +310,7 @@ function App() {
           <Route path="/admin/ecommerce/shipments" element={<AdminEcommerceShipments />} />
           <Route path="/admin/ecommerce/invoices" element={<AdminEcommerceInvoices />} />
           <Route path="/admin/ecommerce/products" element={<AdminEcommerceProducts />} />
+          <Route path="/admin/ecommerce/pending-products" element={<AdminEcommerceProducts pendingOnly />} />
           <Route path="/admin/ecommerce/products/edit/:id" element={<AdminEcommerceProductEdit />} />
           <Route path="/admin/ecommerce/products/create" element={<AdminEcommerceProductEdit />} />
           <Route path="/admin/ecommerce/product-prices" element={<AdminEcommerceProductPrices />} />

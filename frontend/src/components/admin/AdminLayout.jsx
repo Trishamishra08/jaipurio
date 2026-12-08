@@ -232,7 +232,7 @@ const AdminLayout = () => {
                   <div className="px-4 py-3 border-b border-slate-100 font-semibold text-sm">Notifications</div>
                   {badges.pendingProducts > 0 ? (
                     <Link
-                      to="/admin/products"
+                      to="/admin/ecommerce/pending-products"
                       className="block px-4 py-3 text-sm hover:bg-slate-50 border-b border-slate-50"
                       onClick={() => setNotifOpen(false)}
                     >
