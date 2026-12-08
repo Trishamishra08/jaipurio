@@ -1,11 +1,14 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { mediaUrl } from '../../data/cloudinaryMedia';
-import { Upload, CheckCircle2, ChevronRight, ChevronLeft, ArrowLeft, X } from 'lucide-react';
+import { Upload, CheckCircle2, ChevronRight, ChevronLeft, ArrowLeft, X, Eye, EyeOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../utils/api';
 import { usePageSeo } from '../../utils/seo';
-import { validateGstin } from '../../utils/gstin';
+import { validateGstin, stateFromGstin, GST_STATE_CODES } from '../../utils/gstin';
+
+// States for the Business state dropdown (same list as the GST state codes).
+const STATE_OPTIONS = [...new Set(Object.values(GST_STATE_CODES))].sort((a, b) => a.localeCompare(b));
 
 const steps = [
   { id: 1, title: 'Personal Info' },
@@ -107,6 +110,8 @@ const VendorRegister = () => {
   };
 
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [availableCategories, setAvailableCategories] = useState([]);
   const [selectedFiles, setSelectedFiles] = useState([]);
 
@@ -397,11 +402,13 @@ const VendorRegister = () => {
         />
 
         {/* LEFT PANEL (Image & Wave) - Distinct Image and Wave curves for Register */}
-        <div className="relative w-full md:w-[50%] lg:w-[55%] h-[32vh] sm:h-[40vh] md:h-full shrink-0">
+        {/* Phones: the box takes the photo's own wide shape (only the blurred strip at its top is
+            trimmed), so its printed headline is not cut off at the sides. */}
+        <div className="relative w-full md:w-[50%] lg:w-[55%] aspect-[1024/420] md:aspect-auto md:h-full shrink-0">
           <img 
             src={mediaUrl('/jaipurio_banner_clean.png')} 
             alt="jaipurio artisan background" 
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-bottom md:object-center"
             onError={(e) => { e.target.onerror = null; e.target.src = mediaUrl('/matka.png'); }}
           />
           {/* Maroon overlay for jaipurio theme */}
@@ -428,7 +435,7 @@ const VendorRegister = () => {
           </div>
 
           {/* SVG Wave separator for Mobile - Distinct curve */}
-          <div className="block md:hidden absolute bottom-0 left-0 w-full h-[80px] z-20">
+          <div className="block md:hidden absolute bottom-0 left-0 w-full h-[26px] z-20">
             <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="w-full h-full text-[#F4F1E1] fill-current">
               <path d="M0,100 L1000,100 L1000,30 C700,90 300,10 0,60 Z" />
             </svg>
@@ -440,9 +447,9 @@ const VendorRegister = () => {
 
         {/* RIGHT PANEL (Signup Steps Form) */}
         {/* Scrolls on its own: the page is a fixed full-screen layer, so a clipped panel could not be scrolled. */}
-        <div className="flex-1 min-h-0 flex flex-col items-center px-4 py-4 md:py-6 md:px-12 relative z-20 bg-[#F4F1E1] overflow-y-auto overscroll-contain" data-lenis-prevent="true">
+        <div className="flex-1 min-h-0 flex flex-col items-center px-4 pt-1 pb-4 md:py-6 md:px-12 relative z-20 bg-[#F4F1E1] overflow-y-auto overscroll-contain" data-lenis-prevent="true">
           
-          <div className="w-full max-w-md md:-translate-x-8 lg:-translate-x-16 relative z-10 my-auto pt-2 md:pt-4 pb-6 flex flex-col">
+          <div className="w-full max-w-md md:-translate-x-8 lg:-translate-x-16 relative z-10 md:my-auto pt-0 md:pt-4 pb-6 flex flex-col">
             <div className="text-center mb-4">
               <img
                 src={mediaUrl('/jaipurio_logo_bg.png')}
@@ -572,29 +579,49 @@ const VendorRegister = () => {
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Password *</label>
-                            <input 
-                              type="password"
-                              name="new-password"
-                              autoComplete="new-password"
-                              placeholder="••••••"
-                              required
-                              value={formData.password}
-                              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                              className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400" 
-                            />
+                            <div className="relative">
+                              <input 
+                                type={showPassword ? 'text' : 'password'}
+                                name="new-password"
+                                autoComplete="new-password"
+                                placeholder="••••••"
+                                required
+                                value={formData.password}
+                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400 pr-10" 
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowPassword((v) => !v)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-[#6F241D]"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              >
+                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                              </button>
+                            </div>
                           </div>
                           <div>
                             <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Confirm *</label>
-                            <input 
-                              type="password"
-                              name="confirm-new-password"
-                              autoComplete="new-password"
-                              placeholder="••••••"
-                              required
-                              value={formData.confirmPassword}
-                              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                              className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400" 
-                            />
+                            <div className="relative">
+                              <input 
+                                type={showConfirm ? 'text' : 'password'}
+                                name="confirm-new-password"
+                                autoComplete="new-password"
+                                placeholder="••••••"
+                                required
+                                value={formData.confirmPassword}
+                                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                                className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400 pr-10" 
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowConfirm((v) => !v)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-[#6F241D]"
+                                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                              >
+                                {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -622,7 +649,12 @@ const VendorRegister = () => {
                               placeholder="15-character GSTIN" 
                               required 
                               value={formData.gstNumber}
-                              onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15) })}
+                              onChange={(e) => {
+                                const gstNumber = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+                                // The first two digits are the state code: fill the business state to match.
+                                const fromCode = stateFromGstin(gstNumber);
+                                setFormData({ ...formData, gstNumber, state: fromCode || formData.state });
+                              }}
                               className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400 uppercase" 
                             />
                           </div>
@@ -666,14 +698,21 @@ const VendorRegister = () => {
                           </div>
                           <div>
                             <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">State *</label>
-                            <input 
-                              type="text" 
-                              placeholder="e.g. Maharashtra" 
+                            <select 
                               required 
                               value={formData.state}
                               onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                              className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400" 
-                            />
+                              className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-805 placeholder:text-gray-400 cursor-pointer" 
+                            >
+                              <option value="">Select state</option>
+                              {/* A state saved in an older draft as free text still shows. */}
+                              {formData.state && !STATE_OPTIONS.includes(formData.state) && (
+                                <option value={formData.state}>{formData.state}</option>
+                              )}
+                              {STATE_OPTIONS.map((st) => (
+                                <option key={st} value={st}>{st}</option>
+                              ))}
+                            </select>
                           </div>
                         </div>
                       </div>

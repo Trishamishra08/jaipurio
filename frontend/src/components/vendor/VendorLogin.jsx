@@ -61,11 +61,11 @@ const VendorLogin = () => {
         transition={{ duration: 0.2 }}
         className="flex flex-col md:flex-row w-full h-full relative"
       >
-        <div className="relative w-full md:w-[50%] lg:w-[55%] max-md:[@media(max-height:480px)]:hidden aspect-[16/10] max-h-[46vh] sm:aspect-auto sm:h-[42vh] sm:max-h-[380px] md:h-full md:max-h-none shrink-0">
+        <div className="relative w-full md:w-[50%] lg:w-[55%] max-md:[@media(max-height:480px)]:hidden aspect-[1024/420] md:aspect-auto md:h-full shrink-0">
           <img
             src={mediaUrl('/jaipurio_banner_clean.png')}
             alt="jaipurio artisan"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-bottom md:object-center"
             onError={(e) => {
               e.target.onerror = null;
               e.target.src = mediaUrl('/matka.png');
