@@ -286,6 +286,13 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
                     ))
                   )}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => { setNotifOpen(false); navigate('/admin/notifications'); }}
+                  className="w-full border-t border-slate-100 px-3 py-2 text-center text-[11px] font-semibold text-blue-600 hover:bg-slate-50"
+                >
+                  View all notifications
+                </button>
               </div>
             )}
           </div>

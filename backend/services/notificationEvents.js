@@ -220,7 +220,13 @@ const EVENTS = {
     category: 'account', type: 'info',
     title: () => 'New seller awaiting approval',
     body: (d) => `${cut(d.storeName || d.name || 'A seller', 60)} registered${d.city ? ` from ${d.city}` : ''}.`,
-    link: () => '/admin/vendors/pending',
+    link: () => '/admin/marketplace/unverified-vendors',
+  },
+  'admin.customer_registered': {
+    category: 'account', type: 'success',
+    title: () => 'New customer registered',
+    body: (d) => `${cut(d.name || 'A customer', 50)}${d.mobile ? ` · ${d.mobile}` : ''}${d.email ? ` · ${cut(d.email, 50)}` : ''}`,
+    link: (d) => (d.userId ? `/admin/customers/edit/${d.userId}` : '/admin/customers'),
   },
   'admin.product_pending': {
     category: 'product', type: 'info',

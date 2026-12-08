@@ -7,6 +7,17 @@ const LoginActivity = require('../models/loginActivityModel');
 const { extractClientIp } = require('../utils/geoip');
 const { deviceLabelFromUserAgent } = require('../utils/deviceLabel');
 const { generateSecret, verifyTotp, otpauthUrl } = require('../utils/totp');
+const { notify } = require('../services/notify');
+
+/** Tell the admins a customer account now exists (not sent for pending OTP sign-ups). */
+const notifyCustomerRegistered = (user) =>
+  notify({
+    event: 'admin.customer_registered',
+    to: { admins: true },
+    data: { name: user.name, mobile: user.mobile, email: user.email, userId: String(user._id) },
+    relatedId: user._id,
+    relatedModel: 'User',
+  });
 
 const logLoginAttempt = (req, email, user, status, reason = '') => {
   LoginActivity.create({
@@ -79,6 +90,7 @@ const signup = async (req, res, next) => {
     });
 
     if (user) {
+      notifyCustomerRegistered(user);
       res.status(201).json({
         success: true,
         data: {
@@ -271,7 +283,8 @@ const register = async (req, res, next) => {
 
     // Only a pending sign-up gets the submitted details; an existing account
     // is just signed in (the OTP proves the number belongs to them).
-    if (user.name === 'New Customer') {
+    const isNewAccount = user.name === 'New Customer';
+    if (isNewAccount) {
       user.name = name;
       user.gender = gender;
       user.email = email;
@@ -281,6 +294,7 @@ const register = async (req, res, next) => {
     user.otpExpiry = undefined;
     
     await user.save();
+    if (isNewAccount) notifyCustomerRegistered(user);
 
     res.status(200).json({
       success: true,
