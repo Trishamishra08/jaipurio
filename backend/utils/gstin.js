@@ -13,7 +13,9 @@ const GST_STATE_CODES = {
   '97': 'Other Territory',
 };
 
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+// 2-digit state code + PAN (5 letters, 4 digits, 1 letter) + 3 letters/digits. The last three
+// (entity no., usually 'Z', check character) are not checked strictly: the admin verifies on approval.
+const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$/;
 const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /** Official GSTIN check character (mod-36 weighted sum over the first 14 chars). Not enforced at sign-up. */
@@ -38,11 +40,23 @@ const STATE_ALIASES = {
 };
 const stateKey = (s) => { const k = norm(s); return STATE_ALIASES[k] || k; };
 
+/** Which part of a 15-character GST number is wrong, in plain words. */
+const formatProblem = (g) => {
+  if (!/^[0-9]{2}/.test(g)) return 'GST number must start with the 2-digit state code (e.g. 08 for Rajasthan).';
+  if (!/^.{2}[A-Z]{5}/.test(g)) return 'Characters 3 to 7 of the GST number must be letters (the start of your PAN).';
+  if (!/^.{7}[0-9]{4}/.test(g)) return 'Characters 8 to 11 of the GST number must be digits (from your PAN).';
+  if (!/^.{11}[A-Z]/.test(g)) return 'Character 12 of the GST number must be a letter (the last letter of your PAN).';
+  return 'The last 3 characters of the GST number must be letters or digits.';
+};
+
+/** The state a GST number is registered in ('' when the code is unknown). */
+const stateFromGstin = (gstin) => GST_STATE_CODES[String(gstin || '').trim().slice(0, 2)] || '';
+
 /** Returns '' when valid, otherwise a customer-friendly error message. */
 function validateGstin(gstin, stateName = '') {
   const g = String(gstin || '').trim().toUpperCase();
   if (g.length !== 15) return 'GST number must be exactly 15 characters.';
-  if (!GSTIN_RE.test(g)) return 'GST number format is invalid. It has 15 characters: state code (2 digits), PAN (10), entity number, Z and a check character, e.g. 27AAPFU0939F1ZV.';
+  if (!GSTIN_RE.test(g)) return formatProblem(g);
   const code = g.slice(0, 2);
   const codeState = GST_STATE_CODES[code];
   if (!codeState) return `GST number starts with an unknown state code (${code}).`;
@@ -54,4 +68,4 @@ function validateGstin(gstin, stateName = '') {
   return '';
 }
 
-module.exports = { GST_STATE_CODES, validateGstin };
+module.exports = { GST_STATE_CODES, validateGstin, stateFromGstin };
