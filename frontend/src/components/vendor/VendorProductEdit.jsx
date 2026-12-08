@@ -19,44 +19,6 @@ import {
   FiUpload
 } from 'react-icons/fi';
 
-const isStubHtml = (html) => {
-  const plain = String(html || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return !plain || plain.length < 180;
-};
-
-const buildSeedDescription = (productName = 'Jaipurio handmade piece') =>
-  `<p><strong>Ready to bring authentic Jaipur craftsmanship home?</strong> Our ${productName} is handcrafted for everyday beauty and lasting heritage.</p>
-<p><strong>What You'll Receive:</strong></p>
-<ul>
-<li>Genuine artisan-made piece from Jaipur</li>
-<li>Premium mitti / marble craftsmanship</li>
-<li>Thoughtful design for home and ritual use</li>
-<li>Secure packaging with care guidance</li>
-<li>Trusted by families who choose handmade over factory ware</li>
-</ul>`;
-
-const buildSeedContent = (productName = 'Jaipurio handmade piece') =>
-  `<p>Elevate your space with our ${productName}. Each piece is finished by hand so small variations in tone and texture are a mark of authenticity — not factory moulds.</p>
-<h3>Why families choose Jaipurio</h3>
-<p><strong>Mass-produced décor fades fast.</strong> Our artisans work with traditional methods so your piece stays beautiful for years of daily use, gifting, and festive rituals.</p>
-<figure class="table">
-<table>
-<thead><tr><th>Detail</th><th>What you get</th><th>Why it matters</th></tr></thead>
-<tbody>
-<tr><td>Origin</td><td>Jaipur artisan workshops</td><td>Real heritage craft</td></tr>
-<tr><td>Make</td><td>Handmade finish</td><td>Unique character in every piece</td></tr>
-<tr><td>Use</td><td>Home, puja and gifting</td><td>Beauty with purpose</td></tr>
-<tr><td>Care</td><td>Simple dry / soft-cloth clean</td><td>Easy everyday maintenance</td></tr>
-</tbody>
-</table>
-</figure>
-<h3>A note from the workshop</h3>
-<p><strong>Result:</strong> When you choose ${productName} from Jaipurio, you support living craft traditions and bring a piece of Rajasthan into your home.</p>`;
-
 const parseFaqsFromProduct = (raw) => {
   if (!raw) return null;
   let rows = raw;
@@ -140,7 +102,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
   const [storehouseManagement, setStorehouseManagement] = useState(true);
   const [quantity, setQuantity] = useState('');
   const [allowBackorder, setAllowBackorder] = useState(true);
-  const [warehouse, setWarehouse] = useState('Jaipur WH-1');
+  const [warehouse, setWarehouse] = useState('');
   const [stockStatus, setStockStatus] = useState('In Stock');
   const [rejectReason, setRejectReason] = useState('');
 
@@ -344,7 +306,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         setCostPerItem(String(product.costPerItem || ''));
         setBarcode(product.barcode || '');
         setQuantity(String(product.stock ?? product.quantity ?? ''));
-        setWarehouse(product.warehouse || 'Jaipur WH-1');
+        setWarehouse(product.warehouse || '');
         setStockStatus(product.stockStatus || 'In Stock');
         setStorehouseManagement(product.trackQuantity !== false);
         setRejectReason(product.rejectReason || '');
@@ -414,22 +376,9 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
             seoDescription: product.seoDescription,
           })
         );
-        // Keep description and content separate. Short one-line stubs get rich seed HTML.
-        const productName = product.title || product.name || 'Jaipurio handmade piece';
-        const descRaw = product.description ?? '';
-        const contentRaw = product.content ?? '';
-        let nextDesc = isStubHtml(descRaw) ? buildSeedDescription(productName) : descRaw;
-        let nextContent = isStubHtml(contentRaw)
-          ? isStubHtml(descRaw)
-            ? buildSeedContent(productName)
-            : descRaw
-          : contentRaw;
-        if (!nextDesc || !nextContent || nextDesc === nextContent) {
-          nextDesc = buildSeedDescription(productName);
-          nextContent = buildSeedContent(productName);
-        }
-        setDescriptionHtml(nextDesc);
-        setContentHtml(nextContent);
+        // Exactly what is saved (short text used to be swapped for template copy).
+        setDescriptionHtml(product.description ?? '');
+        setContentHtml(product.content ?? '');
         const loadedFaqs = parseFaqsFromProduct(product.faqs);
         setFaqs(loadedFaqs?.length ? loadedFaqs : []);
         setEditorsReady(true);
@@ -584,10 +533,8 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         related: relatedIds.join(','),
         collections,
         labels,
-        description: isStubHtml(descriptionHtml)
-          ? buildSeedDescription(name)
-          : descriptionHtml,
-        content: isStubHtml(contentHtml) ? buildSeedContent(name) : contentHtml,
+        description: descriptionHtml,
+        content: contentHtml,
         faqs: JSON.stringify(faqs),
         seo: {
           ...seo,

@@ -9,6 +9,7 @@ import { fetchAdminProducts, fetchProductById, isMongoId, saveProduct, duplicate
 import { liveEcommerceList, fetchCategoryAttributes } from '../../../utils/ecommerceApi';
 import { categoryService } from '../../../services/categoryService';
 import { productPublicBase, productPublicUrl } from '../../../utils/siteUrl';
+import api from '../../../utils/api';
 import {
   FiSave,
   FiCheck,
@@ -19,128 +20,6 @@ import {
   FiRotateCcw,
   FiInfo
 } from 'react-icons/fi';
-
-const isStubHtml = (html) => {
-  const plain = String(html || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return !plain || plain.length < 180;
-};
-
-const buildSeedDescription = (productName = 'Jaipurio handmade piece') =>
-  `<p><strong>Ready to bring authentic Jaipur craftsmanship home?</strong> Our ${productName} is handcrafted for everyday beauty and lasting heritage.</p>
-<p><strong>What You'll Receive:</strong></p>
-<ul>
-<li>Genuine artisan-made piece from Jaipur</li>
-<li>Premium mitti / marble craftsmanship</li>
-<li>Thoughtful design for home and ritual use</li>
-<li>Secure packaging with care guidance</li>
-<li>Trusted by families who choose handmade over factory ware</li>
-</ul>`;
-
-const buildSeedContent = (productName = 'Jaipurio handmade piece') =>
-  `<p>Elevate your space with our ${productName}. Each piece is finished by hand so small variations in tone and texture are a mark of authenticity — not factory moulds.</p>
-<h3>Why families choose Jaipurio</h3>
-<p><strong>Mass-produced décor fades fast.</strong> Our artisans work with traditional methods so your piece stays beautiful for years of daily use, gifting, and festive rituals.</p>
-<figure class="table">
-<table>
-<thead><tr><th>Detail</th><th>What you get</th><th>Why it matters</th></tr></thead>
-<tbody>
-<tr><td>Origin</td><td>Jaipur artisan workshops</td><td>Real heritage craft</td></tr>
-<tr><td>Make</td><td>Handmade finish</td><td>Unique character in every piece</td></tr>
-<tr><td>Use</td><td>Home, puja and gifting</td><td>Beauty with purpose</td></tr>
-<tr><td>Care</td><td>Simple dry / soft-cloth clean</td><td>Easy everyday maintenance</td></tr>
-</tbody>
-</table>
-</figure>
-<h3>A note from the workshop</h3>
-<p><strong>Result:</strong> When you choose ${productName} from Jaipurio, you support living craft traditions and bring a piece of Rajasthan into your home.</p>`;
-
-/** Local fallback when API catalog is empty (legacy list ids like 7877). */
-const FALLBACK_EDIT_PRODUCTS = [
-  {
-    id: '7878',
-    sku: 'JAI-HD-MTP-001',
-    name: 'White Marble Tulsi Pot 33 Inch - Buy Premium Handcrafted Sacred Kyara | Jaipurio',
-    slug: 'white-marble-tulsi-pot-33-inch-handcrafted-sacred-plant-container-traditional-kyara',
-    price: 9500,
-    oldPrice: 14000,
-    salePrice: 9500,
-    brand: 'Jaipurio',
-    category: 'Planters',
-    image: '/planter.png',
-    images: ['/planter.png'],
-    stock: 9,
-    lifecycle: 'Published',
-    isFeatured: true,
-  },
-  {
-    id: '7877',
-    sku: 'JAI-HD-MTP-002',
-    name: 'Marble Tulsi Pot White Inlay - Buy Premium Handcrafted Sacred Planter | Jaipurio',
-    slug: 'marble-tulsi-pot-white-inlay',
-    price: 12500,
-    oldPrice: 19000,
-    salePrice: 12500,
-    brand: 'Jaipurio',
-    category: 'Planters',
-    image: '/planter.png',
-    images: ['/planter.png'],
-    stock: 9,
-    lifecycle: 'Published',
-    isFeatured: true,
-  },
-];
-
-const resolveFallbackProduct = (productId, skuHint = '') =>
-  FALLBACK_EDIT_PRODUCTS.find(
-    (p) =>
-      String(p.id) === String(productId) ||
-      String(p.sku) === String(productId) ||
-      (skuHint && String(p.sku) === String(skuHint))
-  ) || FALLBACK_EDIT_PRODUCTS[0];
-
-const SEED_DESCRIPTION_HTML = buildSeedDescription(
-  'White Marble Tulsi Pot 33 Inch - Buy Premium Handcrafted Sacred Kyara | Jaipurio'
-);
-const SEED_CONTENT_HTML = buildSeedContent(
-  'White Marble Tulsi Pot 33 Inch - Buy Premium Handcrafted Sacred Kyara | Jaipurio'
-);
-
-const SEED_FAQS = [
-  {
-    id: 1,
-    question: 'How do I know this White Marble Tulsi Pot is genuine Makrana marble?',
-    answer:
-      'We understand your concern about authenticity. Each kyara comes with a Makrana Marble Certificate showing the quarry source, extraction date, and quality grade. You can verify genuineness through the unique QR code that traces your specific piece. Additionally, our 45kg weight and translucency test confirm premium quality – cheaper alternatives weigh 30-40% less.',
-  },
-  {
-    id: 2,
-    question: 'Will the white marble turn yellow or grey over time?',
-    answer:
-      'Absolutely not! Pure Makrana marble maintains its pristine white appearance for centuries – just look at the Taj Mahal after 350+ years. Our mirror-polish finish and non-porous surface prevent staining. Simple weekly cleaning with plain water keeps it sparkling white. We guarantee color consistency for your lifetime.',
-  },
-  {
-    id: 3,
-    question: 'Is 33 inches too tall for my courtyard?',
-    answer:
-      'The 33-inch (83.8 cm) height is scientifically designed for optimal Tulsi growth and traditional proportions. It allows comfortable circumambulation (parikrama) while keeping the sacred plant at respectful eye level. For reference, it reaches roughly hip-height on average adults. We also offer 24-inch and 42-inch variants for different spaces.',
-  },
-  {
-    id: 4,
-    question: 'Can I keep this marble Tulsi pot indoors?',
-    answer:
-      "While traditionally placed in courtyards, our White Marble Tulsi Pot works beautifully in spacious indoor areas with adequate sunlight. Many apartment dwellers successfully place it near large windows or in glass-enclosed balconies. The marble's temperature-regulating properties actually help Tulsi adapt better to indoor conditions than plastic pots.",
-  },
-  {
-    id: 5,
-    question: 'How do I clean marble without damaging the carvings?',
-    answer:
-      'Maintenance is surprisingly simple! Use a soft cloth with plain water for weekly cleaning. For deeper cleaning, mix a teaspoon of mild dish soap in a bucket of water. Avoid acidic cleaners (no vinegar or lemon on marble). The carved areas can be cleaned with a soft brush. Our detailed care video guide shows exact techniques.',
-  },
-];
 
 const parseFaqsFromProduct = (raw) => {
   if (!raw) return null;
@@ -197,32 +76,32 @@ export const AdminEcommerceProductEdit = () => {
 
   // State management for product details
   const [mongoId, setMongoId] = useState(null);
-  const [name, setName] = useState(
-    'White Marble Tulsi Pot 33 Inch - Buy Premium Handcrafted Sacred Kyara | Jaipurio'
-  );
-  const [permalink, setPermalink] = useState(
-    'white-marble-tulsi-pot-33-inch-handcrafted-sacred-plant-container-traditional-kyara'
-  );
+  // Every field starts empty: on edit it is filled from the saved product, on create the
+  // admin types it. No sample values (they used to leak into saved products).
+  const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(Boolean(isCreate));
+  const [name, setName] = useState('');
+  const [permalink, setPermalink] = useState('');
   const [status, setStatus] = useState('Published');
   const [store, setStore] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
-  const [brand, setBrand] = useState('Jaipurio');
+  const [brand, setBrand] = useState('');
+  const [storeOptions, setStoreOptions] = useState([]);
 
   // Pricing & Inventory
-  const [sku, setSku] = useState('JAI-HD-MTP-001');
-  const [price, setPrice] = useState('14,000');
-  const [salePrice, setSalePrice] = useState('9,500');
-  const [costPerItem, setCostPerItem] = useState('4,100');
+  const [sku, setSku] = useState('');
+  const [price, setPrice] = useState('');
+  const [salePrice, setSalePrice] = useState('');
+  const [costPerItem, setCostPerItem] = useState('');
   const [barcode, setBarcode] = useState('');
   const [storehouseManagement, setStorehouseManagement] = useState(true);
-  const [quantity, setQuantity] = useState('9');
-  const [allowBackorder, setAllowBackorder] = useState(true);
+  const [quantity, setQuantity] = useState('');
 
   // Shipping
-  const [weight, setWeight] = useState('1,700');
-  const [length, setLength] = useState('60.96');
-  const [width, setWidth] = useState('0');
-  const [height, setHeight] = useState('76.2');
+  const [weight, setWeight] = useState('');
+  const [length, setLength] = useState('');
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
 
   // Quantity Limits
   const [minOrderQty, setMinOrderQty] = useState('0');
@@ -233,41 +112,16 @@ export const AdminEcommerceProductEdit = () => {
   const [specTableOptions, setSpecTableOptions] = useState([]);
 
   // Tags
-  const [tags, setTags] = useState([
-    'Religious Garden Decor',
-    'White Marble Tulsi Pot',
-    'Pure Marble Stand',
-    'Handcrafted Planter'
-  ]);
+  const [tags, setTags] = useState([]);
   const [newTagInput, setNewTagInput] = useState('');
 
   // Collections, Labels, Taxes
-  const [collections, setCollections] = useState({
-    newArrival: true,
-    bestSellers: false,
-    specialOffer: false
-  });
+  const NO_COLLECTIONS = { newArrival: false, bestSellers: false, specialOffer: false };
+  const NO_LABELS = { hot: false, new: false, sale: false };
+  const [collections, setCollections] = useState(NO_COLLECTIONS);
+  const [labels, setLabels] = useState(NO_LABELS);
 
-  const [labels, setLabels] = useState({
-    hot: true,
-    new: false,
-    sale: false
-  });
-
-  const [tax, setTax] = useState('none');
-
-  const [seo, setSeo] = useState(() =>
-    normalizeSeoState({
-      general: {
-        slug: 'white-marble-tulsi-pot-33-inch-handcrafted-sacred-plant-container-traditional-kyara',
-        metaTitle: 'White Marble Tulsi Pot | 33" Handcrafted Planter | Holy Basil Stand | Jaipurio',
-        metaDescription:
-          'Looking for authentic White Marble Tulsi Pot? Get 33-inch handcrafted kyara with intricate carvings. Transform your courtyard into sacred space. Order now!',
-        metaKeywords: 'tulsi pot, marble planter, kyara, jaipurio',
-        robots: 'index,follow',
-      },
-    })
-  );
+  const [seo, setSeo] = useState(() => normalizeSeoState({}));
   const [seoOpen, setSeoOpen] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -275,16 +129,14 @@ export const AdminEcommerceProductEdit = () => {
   const [urlPromptOpen, setUrlPromptOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
-  const [descriptionHtml, setDescriptionHtml] = useState(isCreate ? SEED_DESCRIPTION_HTML : '');
-  const [contentHtml, setContentHtml] = useState(isCreate ? SEED_CONTENT_HTML : '');
+  const [descriptionHtml, setDescriptionHtml] = useState('');
+  const [contentHtml, setContentHtml] = useState('');
   const [editorsReady, setEditorsReady] = useState(Boolean(isCreate));
   // Product Images Gallery
-  const [images, setImages] = useState([
-    '/planter.png',
-    '/matka.png',
-    '/kulhad.png'
-  ]);
-  const [featuredImage, setFeaturedImage] = useState('/planter.png');
+  const [images, setImages] = useState([]);
+  const [featuredImage, setFeaturedImage] = useState('');
+  // Which picker the media modals fill: the image gallery or the featured image.
+  const [pickTarget, setPickTarget] = useState('images');
 
   // Category (single-select, backed by the real Category collection)
   const [categoryList, setCategoryList] = useState([]);
@@ -300,7 +152,7 @@ export const AdminEcommerceProductEdit = () => {
   const [variants, setVariants] = useState([]);
 
   // FAQs
-  const [faqs, setFaqs] = useState(isCreate ? SEED_FAQS : []);
+  const [faqs, setFaqs] = useState([]);
 
   // Toast / Save State
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -313,6 +165,14 @@ export const AdminEcommerceProductEdit = () => {
       .getAllCategories()
       .then((res) => setCategoryList(Array.isArray(res?.data) ? res.data : []))
       .catch(() => setCategoryList([]));
+    // Store names of active sellers (the old list had two made-up stores).
+    api
+      .get('/vendors/approved')
+      .then((res) => {
+        const names = (Array.isArray(res.data?.data) ? res.data.data : []).map((v) => v.storeName).filter(Boolean);
+        setStoreOptions([...new Set(names)].sort((a, b) => a.localeCompare(b)));
+      })
+      .catch(() => setStoreOptions([]));
   }, []);
 
   // Whenever the selected category changes, load which specification attributes apply to it.
@@ -355,34 +215,34 @@ export const AdminEcommerceProductEdit = () => {
             product = null;
           }
         }
-        if (!product) {
+        if (!product && !isMongoId(productId)) {
+          // Old list links used legacy ids: find that exact product, never another one.
           try {
             const list = await fetchAdminProducts();
-            product =
-              list.find((p) => String(p._id) === String(productId) || String(p.id) === String(productId)) ||
-              list.find((p) => String(p.sku) === String(sku) || String(p.sku) === String(productId)) ||
-              list.find((p) => String(p.sku) === 'JAI-HD-MTP-001') ||
-              list[0];
+            product = list.find((p) => String(p.id) === String(productId) || String(p.legacyId) === String(productId)) || null;
           } catch {
             product = null;
           }
         }
-        if (!product) {
-          product = resolveFallbackProduct(productId, sku);
-        }
         if (cancelled) return;
+        if (!product) {
+          setLoadError('This product could not be loaded. It may have been deleted, or the connection failed. Reload to try again.');
+          setEditorsReady(true);
+          return;
+        }
         setMongoId(product._id || (isMongoId(product.id) ? product.id : null));
         setName(product.title || product.name || '');
         setPermalink(product.slug || product.seo?.general?.slug || slugify(product.name || ''));
         setStatus(product.lifecycle || (product.published ? 'Published' : 'Draft'));
         setStore(product.store || product.storeName || '');
         setIsFeatured(Boolean(product.isFeatured || product.bestseller));
-        setBrand(product.brand || 'Jaipurio');
+        setBrand(product.brand || '');
         setSku(product.sku || '');
         setPrice(String(product.oldPrice || product.price || '').replace(/\B(?=(\d{3})+(?!\d))/g, ','));
         setSalePrice(String(product.salePrice || product.price || '').replace(/\B(?=(\d{3})+(?!\d))/g, ','));
         setCostPerItem(String(product.costPerItem || ''));
         setBarcode(product.barcode || '');
+        setStorehouseManagement(product.trackQuantity !== false);
         setQuantity(String(product.stock ?? product.quantity ?? ''));
         setWeight(String(product.weight ?? ''));
         setLength(String(product.length ?? ''));
@@ -426,15 +286,12 @@ export const AdminEcommerceProductEdit = () => {
         }
         if (Array.isArray(product.tagList) && product.tagList.length) setTags(product.tagList);
         else if (typeof product.tags === 'string' && product.tags) setTags(product.tags.split(',').map((t) => t.trim()).filter(Boolean));
-        if (product.collections) setCollections((prev) => ({ ...prev, ...product.collections }));
-        if (product.labels) setLabels((prev) => ({ ...prev, ...product.labels }));
-        if (product.images?.length) {
-          setImages(product.images);
-          setFeaturedImage(product.image || product.images[0]);
-        } else if (product.image) {
-          setImages([product.image]);
-          setFeaturedImage(product.image);
-        }
+        else setTags([]);
+        setCollections({ ...NO_COLLECTIONS, ...(product.collections || {}) });
+        setLabels({ ...NO_LABELS, ...(product.labels || {}) });
+        const productImages = Array.isArray(product.images) && product.images.length ? product.images : product.image ? [product.image] : [];
+        setImages(productImages);
+        setFeaturedImage(product.image || productImages[0] || '');
         setSeo(
           normalizeSeoState(product.seo, {
             slug: product.slug,
@@ -442,34 +299,16 @@ export const AdminEcommerceProductEdit = () => {
             seoDescription: product.seoDescription,
           })
         );
-        // Keep description and content separate. Short one-line stubs get rich seed HTML.
-        const productName = product.title || product.name || 'Jaipurio handmade piece';
-        const descRaw = product.description ?? '';
-        const contentRaw = product.content ?? '';
-        let nextDesc = isStubHtml(descRaw) ? buildSeedDescription(productName) : descRaw;
-        let nextContent = isStubHtml(contentRaw)
-          ? isStubHtml(descRaw)
-            ? buildSeedContent(productName)
-            : descRaw
-          : contentRaw;
-        if (!nextDesc || !nextContent || nextDesc === nextContent) {
-          nextDesc = buildSeedDescription(productName);
-          nextContent = buildSeedContent(productName);
-        }
-        setDescriptionHtml(nextDesc);
-        setContentHtml(nextContent);
-        const loadedFaqs = parseFaqsFromProduct(product.faqs);
-        setFaqs(loadedFaqs?.length ? loadedFaqs : SEED_FAQS);
+        // Exactly what is saved: short text stays short (it used to be swapped for template copy,
+        // so edits looked lost after a reload).
+        setDescriptionHtml(product.description ?? '');
+        setContentHtml(product.content ?? '');
+        setFaqs(parseFaqsFromProduct(product.faqs) || []);
+        setLoaded(true);
         setEditorsReady(true);
       } catch {
         if (!cancelled) {
-          const fallback = resolveFallbackProduct(productId, sku);
-          setName(fallback.name);
-          setSku(fallback.sku);
-          setPermalink(fallback.slug);
-          setDescriptionHtml(buildSeedDescription(fallback.name));
-          setContentHtml(buildSeedContent(fallback.name));
-          setFaqs(SEED_FAQS);
+          setLoadError('This product could not be loaded. Reload to try again.');
           setEditorsReady(true);
         }
       }
@@ -490,6 +329,11 @@ export const AdminEcommerceProductEdit = () => {
   );
 
   const handleSave = async (andExit = false) => {
+    // Never save an edit page that did not load (it would create a second product).
+    if (!isCreate && (!loaded || !mongoId)) {
+      setSaveError(loadError || 'The product has not loaded yet.');
+      return;
+    }
     setSaving(true);
     setSaveError('');
     try {
@@ -546,11 +390,9 @@ export const AdminEcommerceProductEdit = () => {
         tags: tags.join(', '),
         collections,
         labels,
-        description: isStubHtml(descriptionHtml)
-          ? buildSeedDescription(name)
-          : descriptionHtml,
-        content: isStubHtml(contentHtml) ? buildSeedContent(name) : contentHtml,
-        faqs: JSON.stringify(faqs),
+        description: descriptionHtml,
+        content: contentHtml,
+        faqs: JSON.stringify(faqs.filter((f) => String(f.question || '').trim() || String(f.answer || '').trim())),
         seo: {
           ...seo,
           general: { ...seo.general, slug: nextSlug },
@@ -567,7 +409,7 @@ export const AdminEcommerceProductEdit = () => {
         if (andExit) navigate('/admin/ecommerce/products');
       }, 900);
     } catch (err) {
-      setSaveError(err?.message || 'Failed to save product');
+      setSaveError(err?.parsedMessage || err?.message || 'Failed to save product');
     } finally {
       setSaving(false);
     }
@@ -673,11 +515,7 @@ export const AdminEcommerceProductEdit = () => {
   const handleAddFaq = () => {
     setFaqs([
       ...faqs,
-      {
-        id: Date.now(),
-        question: 'New Question',
-        answer: 'Enter answer details here...'
-      }
+      { id: Date.now(), question: '', answer: '' }
     ]);
   };
 
@@ -703,7 +541,7 @@ export const AdminEcommerceProductEdit = () => {
         onClose={() => setUrlPromptOpen(false)}
         onInsertUrl={(url) => {
           setImages((prev) => (prev.includes(url) ? prev : [...prev, url]));
-          if (!featuredImage) setFeaturedImage(url);
+          if (pickTarget === 'featured' || !featuredImage) setFeaturedImage(url);
         }}
         onOpenGallery={() => setGalleryOpen(true)}
       />
@@ -714,7 +552,7 @@ export const AdminEcommerceProductEdit = () => {
         onInsert={(asset) => {
           if (!asset?.url) return;
           setImages((prev) => (prev.includes(asset.url) ? prev : [...prev, asset.url]));
-          if (!featuredImage) setFeaturedImage(asset.url);
+          if (pickTarget === 'featured' || !featuredImage) setFeaturedImage(asset.url);
         }}
       />
 
@@ -754,13 +592,9 @@ export const AdminEcommerceProductEdit = () => {
         </div>
       ) : null}
 
-      {/* Language Version Alert Banner */}
-      <div className="bg-[#EBF5FB] border border-[#D4E6F1] text-[#2471A3] rounded-md p-3 mb-5 flex items-center gap-2.5 text-xs">
-        <FiInfo size={16} className="text-[#2980B9] shrink-0" />
-        <span>
-          You are editing <strong className="font-bold">"English"</strong> version
-        </span>
-      </div>
+      {loadError ? (
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-md p-3 mb-5 text-xs">{loadError}</div>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* ========================================================================= */}
@@ -883,7 +717,7 @@ export const AdminEcommerceProductEdit = () => {
 
               <button
                 type="button"
-                onClick={() => setUrlPromptOpen(true)}
+                onClick={() => { setPickTarget('images'); setUrlPromptOpen(true); }}
                 className="w-24 h-24 border-2 border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center text-slate-500 hover:text-blue-600 hover:border-blue-400 transition bg-slate-50/50"
               >
                 <FiPlus size={20} />
@@ -891,29 +725,6 @@ export const AdminEcommerceProductEdit = () => {
               </button>
             </div>
 
-            <div className="mt-3 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => setImages(['/planter.png'])}
-                className="text-xs text-slate-500 hover:text-slate-800 underline font-medium"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-
-          {/* Card: Video */}
-          <div className="bg-white p-4 sm:p-5 rounded-md border border-slate-200 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Video</h4>
-              <button
-                type="button"
-                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-semibold border border-blue-200 hover:bg-blue-50 px-2.5 py-1 rounded-md transition"
-              >
-                <FiPlus size={13} />
-                <span>Add new</span>
-              </button>
-            </div>
           </div>
 
           {/* Card: Specification Tables */}
@@ -1029,15 +840,6 @@ export const AdminEcommerceProductEdit = () => {
                       className="w-full border border-slate-300 rounded-md py-1.5 px-3 text-xs"
                     />
                   </div>
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600">
-                    <input
-                      type="checkbox"
-                      checked={allowBackorder}
-                      onChange={(e) => setAllowBackorder(e.target.checked)}
-                      className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                    />
-                    <span>Allow customer checkout when this product out of stock</span>
-                  </label>
                 </div>
               )}
             </div>
@@ -1612,30 +1414,6 @@ export const AdminEcommerceProductEdit = () => {
             </div>
           </div>
 
-          {/* Card: Languages */}
-          <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Languages
-            </h4>
-            <div className="flex flex-wrap gap-1.5 text-xs text-slate-600">
-              <button className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-sm border border-slate-200">
-                <span>🇫🇷</span> <span>Français</span>
-              </button>
-              <button className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-sm border border-slate-200">
-                <span>🇯🇵</span> <span>日本語</span>
-              </button>
-              <button className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-sm border border-slate-200">
-                <span>🇨🇳</span> <span>中文 (中国)</span>
-              </button>
-              <button className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-sm border border-slate-200">
-                <span>🇩🇪</span> <span>Deutsch</span>
-              </button>
-              <button className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-sm border border-slate-200">
-                <span>🇮🇹</span> <span>Italiano</span>
-              </button>
-            </div>
-          </div>
-
           {/* Card: Status */}
           <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
@@ -1648,7 +1426,8 @@ export const AdminEcommerceProductEdit = () => {
             >
               <option value="Published">Published</option>
               <option value="Draft">Draft</option>
-              <option value="Pending">Pending</option>
+              <option value="Pending Approval">Pending Approval</option>
+              <option value="Rejected">Rejected</option>
             </select>
           </div>
 
@@ -1660,9 +1439,10 @@ export const AdminEcommerceProductEdit = () => {
               onChange={(e) => setStore(e.target.value)}
               className="w-full border border-slate-300 rounded-md py-1.5 px-3 text-xs bg-white text-slate-700 focus:outline-hidden"
             >
-              <option value="">Select a store...</option>
-              <option value="Jaipur Crafts Flagship">Jaipur Crafts Flagship</option>
-              <option value="Makrana Artisans Guild">Makrana Artisans Guild</option>
+              <option value="">No store (Jaipurio's own product)</option>
+              {[...new Set([store, ...storeOptions].filter(Boolean))].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
             </select>
           </div>
 
@@ -1712,16 +1492,13 @@ export const AdminEcommerceProductEdit = () => {
           {/* Card: Brand */}
           <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Brand</h4>
-            <div className="flex items-center justify-between border border-slate-300 rounded-md py-1.5 px-3 text-xs bg-slate-50">
-              <span className="font-semibold text-slate-800">{brand}</span>
-              <button
-                type="button"
-                onClick={() => setBrand('')}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold"
-              >
-                ×
-              </button>
-            </div>
+            <input
+              type="text"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              placeholder="e.g. Jaipurio"
+              className="w-full border border-slate-300 rounded-md py-1.5 px-3 text-xs focus:outline-hidden focus:border-blue-500"
+            />
           </div>
 
           {/* Card: Featured Image */}
@@ -1729,23 +1506,42 @@ export const AdminEcommerceProductEdit = () => {
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">
               Featured image (optional)
             </h4>
-            <div className="relative group w-full h-44 rounded-md border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center">
-              <img src={featuredImage} alt="Featured" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => setFeaturedImage('')}
-                className="absolute top-2 right-2 bg-red-600 text-white p-1.5 rounded-full opacity-90 group-hover:opacity-100 transition shadow-xs"
-                title="Remove image"
-              >
-                <FiTrash2 size={13} />
-              </button>
-            </div>
+            {featuredImage ? (
+              <div className="relative group w-full h-44 rounded-md border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center">
+                <img src={featuredImage} alt="Featured" className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setFeaturedImage('')}
+                  className="absolute top-2 right-2 bg-red-600 text-white p-1.5 rounded-full opacity-90 group-hover:opacity-100 transition shadow-xs"
+                  title="Remove image"
+                >
+                  <FiTrash2 size={13} />
+                </button>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-400">No featured image: the first product image is used.</p>
+            )}
+            {images.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {images.map((src) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setFeaturedImage(src)}
+                    title="Use as featured image"
+                    className={`w-10 h-10 rounded border overflow-hidden ${src === featuredImage ? 'border-blue-500 ring-2 ring-blue-200' : 'border-slate-200'}`}
+                  >
+                    <img src={src} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex items-center justify-between text-xs text-blue-600 pt-1">
-              <button type="button" className="hover:underline font-medium">
+              <button type="button" onClick={() => { setPickTarget('featured'); setGalleryOpen(true); }} className="hover:underline font-medium">
                 Choose image
               </button>
               <span className="text-slate-400">or</span>
-              <button type="button" className="hover:underline font-medium">
+              <button type="button" onClick={() => { setPickTarget('featured'); setUrlPromptOpen(true); }} className="hover:underline font-medium">
                 Add from URL
               </button>
             </div>
@@ -1819,48 +1615,6 @@ export const AdminEcommerceProductEdit = () => {
                   className="rounded-sm border-slate-300 text-blue-600 h-3.5 w-3.5"
                 />
                 <span>Sale</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Card: Taxes */}
-          <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Taxes
-            </h4>
-            <div className="space-y-1.5 text-xs text-slate-700">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tax"
-                  value="none"
-                  checked={tax === 'none'}
-                  onChange={() => setTax('none')}
-                  className="text-blue-600"
-                />
-                <span>None (0%)</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tax"
-                  value="vat"
-                  checked={tax === 'vat'}
-                  onChange={() => setTax('vat')}
-                  className="text-blue-600"
-                />
-                <span>VAT (10%)</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tax"
-                  value="import"
-                  checked={tax === 'import'}
-                  onChange={() => setTax('import')}
-                  className="text-blue-600"
-                />
-                <span>Import Tax (15%)</span>
               </label>
             </div>
           </div>

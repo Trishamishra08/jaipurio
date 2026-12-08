@@ -74,7 +74,9 @@ const applyFlowFields = (body = {}, role) => {
 // list: true is for admin lists, which load without `content`. They skip the
 // placeholder-copy generation (it would rebuild ~1.9 MB of HTML for 1,500+
 // products that the list never shows) and do not return `content` at all.
-const injectStock = async (products, { list = false } = {}) => {
+// rawCopy: return description/content exactly as saved (editor screens). Without it, short
+// copy is filled out by ensureRichCopy for the storefront.
+const injectStock = async (products, { list = false, rawCopy = false } = {}) => {
   const isArray = Array.isArray(products);
   const prodArray = isArray ? products : [products];
   if (prodArray.length === 0) return isArray ? [] : null;
@@ -93,7 +95,7 @@ const injectStock = async (products, { list = false } = {}) => {
     const serialized = serializeProduct(p, inv);
     if (list) {
       delete serialized.content;
-    } else {
+    } else if (!rawCopy) {
       const copy = ensureRichCopy(
         serialized.title || serialized.name,
         serialized.description,
@@ -663,21 +665,17 @@ const getProductById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    const canSeeHidden =
-      req.user &&
-      (req.user.role === 'admin' ||
-        (req.user.role === 'vendor' &&
-          product.vendor?.toString() === req.user._id.toString()));
-    if ((isTestProduct(product) || (product.lifecycle !== 'Published' && product.status !== 'approved')) && !canSeeHidden) {
+    // Admin and the owning vendor (editor screens) get the full record, with the copy exactly
+    // as saved; shoppers get the public one. (vendor is populated, so compare its _id.)
+    const ownerOrAdmin = Boolean(req.user && (req.user.role === 'admin' ||
+      (req.user.role === 'vendor' && String(product.vendor?._id || product.vendor) === String(req.user._id))));
+    if ((isTestProduct(product) || (product.lifecycle !== 'Published' && product.status !== 'approved')) && !ownerOrAdmin) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    const full = await resolveProductImages(await injectStock(product));
+    const full = await resolveProductImages(await injectStock(product, { rawCopy: ownerOrAdmin }));
     full.categoryTrail = await buildCategoryTrail(product);
     await attachRatings(full);
-    // Admin and the owning vendor (editor screens) get the full record; shoppers the public one.
-    const ownerOrAdmin = req.user && (req.user.role === 'admin' ||
-      (req.user.role === 'vendor' && String(product.vendor?._id || product.vendor) === String(req.user._id)));
     const data = ownerOrAdmin ? full : toPublicProduct(full);
     res.status(200).json({ success: true, data });
   } catch (error) {
