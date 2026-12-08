@@ -34,7 +34,10 @@
       /* App start screen: in the Jaipurio app the page shows the cream logo screen from the first
          paint until React has drawn the first page, instead of a blank white (or black) screen. */
       /* App: pages pan and scroll but never pinch- or double-tap-zoom. */
-      .jp-app, .jp-app body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      /* Every element, not just <html>: touch-action stops at the nearest scrolling box, so inner
+         scroll panels (login card, seller sign-up form, drawers) could still be pinch-zoomed. */
+      .jp-app, .jp-app body, .jp-app * { touch-action: pan-x pan-y; }
+      .jp-app, .jp-app body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       #boot-splash { display: none; }
       .jp-app #boot-splash {
         display: flex; position: fixed; inset: 0; z-index: 2147483647; background: #FFF8EE;
@@ -56,7 +59,7 @@
           if (v === 'app' || v === '1') inApp = true;
           try { if (sessionStorage.getItem('jp_in_app')) inApp = true; } catch (e) {}
           var ua = navigator.userAgent || '';
-          if (/JaipurioApp/i.test(ua)) inApp = true;
+          if (/JaipurioApp/i.test(ua) || window.JaipurioApp) inApp = true; // UA tag or the app's JS bridge
           else if (!/FBAN|FBAV|Instagram|Line\/|Twitter|Snapchat|LinkedInApp/i.test(ua)) {
             if (/; wv\)/.test(ua)) inApp = true;
             if (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/i.test(ua)) inApp = true;
@@ -65,10 +68,18 @@
           if (inApp) {
             document.documentElement.classList.add('jp-app');
             try { sessionStorage.setItem('jp_in_app', '1'); } catch (e) {}
-            // No pinch or double-tap zoom in the app, from the very first paint
-            // (src/utils/appContext.js lockAppZoom adds the iOS gesture guard later).
+            // No pinch or double-tap zoom in the app, from the very first paint.
             var vp = document.querySelector('meta[name="viewport"]');
             if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+            // The viewport tag alone is not enough: an Android WebView with zoom controls on, or
+            // iOS, can still pinch. Cancel two-finger gestures and the iOS gesture events here.
+            var stop = function (e) { if (e.cancelable) e.preventDefault(); };
+            var multi = function (e) { if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+            document.addEventListener('touchstart', multi, { passive: false });
+            document.addEventListener('touchmove', multi, { passive: false });
+            ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, stop, { passive: false }); });
+            // Ctrl/trackpad pinch on a tablet with a keyboard.
+            document.addEventListener('wheel', function (e) { if (e.ctrlKey && e.cancelable) e.preventDefault(); }, { passive: false });
           }
         } catch (e) {}
       })();

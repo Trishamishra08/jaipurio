@@ -18,7 +18,8 @@ export const isNativeApp = () => {
   } catch {
     /* storage blocked */
   }
-  return /JaipurioApp/i.test(navigator.userAgent || '');
+  // The app's JS bridge (window.JaipurioApp, used for push login) also marks the native app.
+  return /JaipurioApp/i.test(navigator.userAgent || '') || Boolean(window.JaipurioApp);
 };
 
 /**
@@ -38,7 +39,7 @@ export const isInApp = () => {
     /* storage blocked — rely on the checks below */
   }
   const ua = navigator.userAgent || '';
-  if (/JaipurioApp/i.test(ua)) return true;
+  if (/JaipurioApp/i.test(ua) || window.JaipurioApp) return true;
   if (SOCIAL_BROWSER.test(ua)) return false;
   if (/; wv\)/.test(ua)) return true; // Android WebView
   if (/(iPhone|iPad|iPod)/.test(ua) && !/Safari/i.test(ua)) return true; // iOS WKWebView
