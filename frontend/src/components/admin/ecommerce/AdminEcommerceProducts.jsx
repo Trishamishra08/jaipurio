@@ -7,6 +7,10 @@ import api from '../../../utils/api';
 import { FiCheck, FiEdit, FiTrash2, FiX } from 'react-icons/fi';
 
 const PENDING = 'Pending Approval';
+// Same size for every action button so the column lines up.
+const ACTION_BTN =
+  'inline-flex items-center justify-center gap-1 h-7 px-2 rounded-md border text-[11px] font-semibold whitespace-nowrap transition disabled:opacity-50 disabled:cursor-not-allowed';
+
 const STATUS_STYLE = {
   Published: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   [PENDING]: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -148,7 +152,7 @@ export const AdminEcommerceProducts = ({ pendingOnly = false }) => {
       header: 'Stock status',
       accessor: 'stockStatus',
       cell: (row) => (
-        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${/out/i.test(row.stockStatus) ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+        <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold border ${/out/i.test(row.stockStatus) ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
           {row.stockStatus}
         </span>
       )
@@ -163,7 +167,7 @@ export const AdminEcommerceProducts = ({ pendingOnly = false }) => {
       cell: (row) => (
         <span
           title={row.status === 'Rejected' && row.rejectReason ? `Reason: ${row.rejectReason}` : undefined}
-          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${STATUS_STYLE[row.status] || 'bg-blue-50 text-blue-700 border-blue-200'}`}
+          className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold border ${STATUS_STYLE[row.status] || 'bg-blue-50 text-blue-700 border-blue-200'}`}
         >
           {row.status}
         </span>
@@ -173,57 +177,50 @@ export const AdminEcommerceProducts = ({ pendingOnly = false }) => {
     {
       header: 'Operations',
       sortable: false,
-      cell: (row) => (
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {(row.status === PENDING || row.status === 'Rejected') && (
-            <button
-              type="button"
-              disabled={busyId === row.id}
-              onClick={(e) => {
-                e.stopPropagation();
-                setStatus(row, 'Published');
-              }}
-              className="text-emerald-600 hover:text-emerald-800 hover:underline text-[11px] font-semibold flex items-center gap-0.5 disabled:opacity-50"
-            >
-              <FiCheck size={12} />
-              <span>Approve</span>
-            </button>
-          )}
-          {row.status === PENDING && (
-            <button
-              type="button"
-              disabled={busyId === row.id}
-              onClick={(e) => {
-                e.stopPropagation();
-                setStatus(row, 'Rejected');
-              }}
-              className="text-amber-600 hover:text-amber-800 hover:underline text-[11px] font-semibold flex items-center gap-0.5 disabled:opacity-50"
-            >
-              <FiX size={12} />
-              <span>Reject</span>
-            </button>
-          )}
-          <Link
-            to={`/admin/ecommerce/products/edit/${row.id}`}
-            className="text-blue-600 hover:text-blue-800 hover:underline text-[11px] font-medium flex items-center gap-0.5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <FiEdit size={12} />
-            <span>Edit</span>
-          </Link>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDelete(row);
-            }}
-            className="text-red-500 hover:text-red-700 hover:underline text-[11px] font-medium flex items-center gap-0.5"
-          >
-            <FiTrash2 size={12} />
-            <span>Delete</span>
-          </button>
-        </div>
-      )
+      width: '180px',
+      cell: (row) => {
+        const canApprove = row.status === PENDING || row.status === 'Rejected';
+        const canReject = row.status === PENDING;
+        const busy = busyId === row.id;
+        const stop = (fn) => (e) => {
+          e.stopPropagation();
+          fn();
+        };
+        return (
+          <div className="flex flex-col gap-1.5 w-[168px]">
+            {(canApprove || canReject) && (
+              <div className="grid grid-cols-2 gap-1.5">
+                {canApprove && (
+                  <button type="button" disabled={busy} onClick={stop(() => setStatus(row, 'Published'))}
+                    className={`${ACTION_BTN} border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`}>
+                    <FiCheck size={12} />
+                    <span>Approve</span>
+                  </button>
+                )}
+                {canReject && (
+                  <button type="button" disabled={busy} onClick={stop(() => setStatus(row, 'Rejected'))}
+                    className={`${ACTION_BTN} border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100`}>
+                    <FiX size={12} />
+                    <span>Reject</span>
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-1.5">
+              <Link to={`/admin/ecommerce/products/edit/${row.id}`} onClick={(e) => e.stopPropagation()}
+                className={`${ACTION_BTN} border-blue-300 bg-white text-blue-700 hover:bg-blue-50`}>
+                <FiEdit size={12} />
+                <span>Edit</span>
+              </Link>
+              <button type="button" disabled={busy} onClick={stop(() => handleDelete(row))}
+                className={`${ACTION_BTN} border-red-300 bg-white text-red-600 hover:bg-red-50`}>
+                <FiTrash2 size={12} />
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
+        );
+      }
     }
   ];
 
