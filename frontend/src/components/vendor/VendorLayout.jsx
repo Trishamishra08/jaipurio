@@ -11,6 +11,7 @@ import {
 import '../admin/admin.css';
 import api from '../../utils/api';
 import { disablePush } from '../../services/pushNotificationService';
+import { clearVendorSession } from '../../utils/vendorSession';
 import { notificationsChanged, useUnreadCount } from '../../utils/useUnreadCount';
 import PushPermissionPrompt from '../shared/PushPermissionPrompt';
 
@@ -21,8 +22,7 @@ const VendorLayout = () => {
   const handleSignOut = async () => {
     // Remove this device from the seller's push list while the login is still valid.
     await disablePush('vendor');
-    localStorage.removeItem('vendor_auth');
-    localStorage.removeItem('vendor_token');
+    clearVendorSession();
     if (window.showVendorToast) {
       window.showVendorToast('Logged out successfully!', 'success');
     }

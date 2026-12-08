@@ -9,6 +9,7 @@ import { validateGstin, stateFromGstin, GST_STATE_CODES } from '../../utils/gsti
 import LegalPageModal from '../shared/LegalPageModal';
 import { enablePendingVendorPush, isPushSupported } from '../../services/pushNotificationService';
 import { isNativeApp } from '../../utils/appContext';
+import { saveVendorSession } from '../../utils/vendorSession';
 
 // States for the Business state dropdown (same list as the GST state codes).
 const STATE_OPTIONS = [...new Set(Object.values(GST_STATE_CODES))].sort((a, b) => a.localeCompare(b));
@@ -186,8 +187,7 @@ const VendorRegister = () => {
           
           if (res.data.success) {
             clearInterval(intervalId);
-            localStorage.setItem('vendor_token', res.data.data.token);
-            localStorage.setItem('vendor_auth', 'true');
+            saveVendorSession(res.data.data.token);
             if (window.showVendorToast) {
               window.showVendorToast('Approved! Logged in successfully.', 'success');
             }
