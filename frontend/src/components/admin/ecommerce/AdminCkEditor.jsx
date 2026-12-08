@@ -300,6 +300,24 @@ const TOOLBAR_ITEMS = [
   'fullscreen',
 ];
 
+/*
+ * Seller editor (`seller` prop): the media library (/api/media) and UI Blocks
+ * (/api/blogs/ui-blocks) are admin-only on the server, so their buttons, image
+ * upload/insert and drag-paste upload are left out. Sellers add product photos in
+ * the product's own image section.
+ */
+const SELLER_HIDDEN_PLUGINS = new Set([
+  AdminUploadAdapterPlugin,
+  BrowseFilesPlugin,
+  UiBlocksPlugin,
+  ImageUpload,
+  ImageInsert,
+  ImageInsertViaUrl,
+]);
+const SELLER_HIDDEN_TOOLBAR = new Set(['uiBlocks', 'browseFiles', 'insertImage']);
+const SELLER_PLUGINS = EDITOR_PLUGINS.filter((p) => !SELLER_HIDDEN_PLUGINS.has(p));
+const SELLER_TOOLBAR_ITEMS = TOOLBAR_ITEMS.filter((item) => !SELLER_HIDDEN_TOOLBAR.has(item));
+
 /**
  * Botble-style CKEditor 5 wrapper for admin content fields.
  */
@@ -312,6 +330,7 @@ export default function AdminCkEditor({
   showUiBlocksHint = false,
   editorKey,
   defaultVisible = true,
+  seller = false,
 }) {
   const [visible, setVisible] = useState(Boolean(defaultVisible));
   const [urlPromptOpen, setUrlPromptOpen] = useState(false);
@@ -352,9 +371,9 @@ export default function AdminCkEditor({
   const config = useMemo(
     () => ({
       licenseKey: 'GPL',
-      plugins: EDITOR_PLUGINS,
+      plugins: seller ? SELLER_PLUGINS : EDITOR_PLUGINS,
       toolbar: {
-        items: TOOLBAR_ITEMS,
+        items: seller ? SELLER_TOOLBAR_ITEMS : TOOLBAR_ITEMS,
         shouldNotGroupWhenFull: true,
       },
       adminRefreshSnapshot: refreshSnapshotRef.current,
@@ -394,9 +413,7 @@ export default function AdminCkEditor({
           '|',
           'resizeImage',
         ],
-        insert: {
-          integrations: ['upload'],
-        },
+        ...(seller ? {} : { insert: { integrations: ['upload'] } }),
       },
       table: {
         contentToolbar: [
@@ -430,7 +447,7 @@ export default function AdminCkEditor({
       },
       placeholder,
     }),
-    [placeholder]
+    [placeholder, seller]
   );
 
   const insertImageSrc = (src, alt = '') => {
@@ -479,23 +496,29 @@ export default function AdminCkEditor({
           >
             Show/Hide Editor
           </button>
-          <button
-            type="button"
-            onClick={() => setUrlPromptOpen(true)}
-            className="text-[11px] text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
-          >
-            <FiImage size={12} /> Add media
-          </button>
-          <button
-            type="button"
-            onClick={() => setUiBlocksOpen(true)}
-            className="text-[11px] text-blue-600 hover:text-blue-800 font-medium"
-          >
-            UI Blocks
-          </button>
+          {!seller && (
+            <>
+              <button
+                type="button"
+                onClick={() => setUrlPromptOpen(true)}
+                className="text-[11px] text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+              >
+                <FiImage size={12} /> Add media
+              </button>
+              <button
+                type="button"
+                onClick={() => setUiBlocksOpen(true)}
+                className="text-[11px] text-blue-600 hover:text-blue-800 font-medium"
+              >
+                UI Blocks
+              </button>
+            </>
+          )}
         </div>
       </div>
 
+      {!seller && (
+      <>
       <MediaUrlInsertModal
         open={urlPromptOpen}
         onClose={() => setUrlPromptOpen(false)}
@@ -514,8 +537,10 @@ export default function AdminCkEditor({
         onClose={() => setUiBlocksOpen(false)}
         onUse={insertUiBlockMarkup}
       />
+      </>
+      )}
 
-      {showUiBlocksHint ? (
+      {showUiBlocksHint && !seller ? (
         <div className="mb-1">
           <button
             type="button"

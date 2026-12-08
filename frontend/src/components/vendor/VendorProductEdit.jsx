@@ -885,6 +885,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
             ) : (
               <>
                 <AdminCkEditor
+                  seller
                   label="Description"
                   value={descriptionHtml}
                   onChange={setDescriptionHtml}
@@ -895,6 +896,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
                 />
 
                 <AdminCkEditor
+                  seller
                   label="Content"
                   value={contentHtml}
                   onChange={setContentHtml}
