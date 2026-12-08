@@ -38,7 +38,7 @@ const VendorSettings = () => {
         });
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err?.parsedMessage || err?.message || 'Failed to load settings');
+        if (!cancelled) setLoadError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to load settings');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -59,7 +59,7 @@ const VendorSettings = () => {
       setVendor(res.data?.data?.vendor || vendor);
       setSaved('Settings saved.');
     } catch (err) {
-      setSaveError(err?.parsedMessage || err?.message || 'Failed to save settings');
+      setSaveError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to save settings');
     } finally {
       setSaving(false);
       setTimeout(() => setSaved(''), 3000);

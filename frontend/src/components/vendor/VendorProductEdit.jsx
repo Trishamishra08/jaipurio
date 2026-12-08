@@ -605,7 +605,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         if (andExit) navigate('/vendor/products');
       }, 900);
     } catch (err) {
-      setSaveError(err?.message || 'Failed to save product');
+      setSaveError(err?.parsedMessage || err?.message || 'Failed to save product');
     } finally {
       setSaving(false);
     }
@@ -625,7 +625,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         setTimeout(() => setSaveSuccess(false), 1200);
       }
     } catch (err) {
-      setSaveError(err?.message || 'Duplicate failed');
+      setSaveError(err?.parsedMessage || err?.message || 'Duplicate failed');
       setDuplicateOpen(false);
     } finally {
       setDuplicating(false);

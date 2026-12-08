@@ -26,7 +26,7 @@ const VendorLogistics = () => {
                 });
             })
             .catch((err) => {
-                if (!cancelled) setMessage({ type: 'error', content: err?.parsedMessage || err?.message || 'Failed to load logistics settings' });
+                if (!cancelled) setMessage({ type: 'error', content: err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to load logistics settings' });
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);
@@ -50,7 +50,7 @@ const VendorLogistics = () => {
             });
             setMessage({ type: 'success', content: 'Logistics settings updated successfully.' });
         } catch (err) {
-            setMessage({ type: 'error', content: err?.parsedMessage || err?.message || 'Failed to save logistics settings' });
+            setMessage({ type: 'error', content: err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to save logistics settings' });
         } finally {
             setSaving(false);
             setTimeout(() => setMessage({ type: '', content: '' }), 3000);

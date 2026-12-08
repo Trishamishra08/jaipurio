@@ -14,7 +14,7 @@ const VendorPayouts = () => {
       setError('');
     } catch (err) {
       setItems([]);
-      setError(err?.parsedMessage || err?.message || 'Failed to load payouts');
+      setError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to load payouts');
     }
   };
 
@@ -29,7 +29,7 @@ const VendorPayouts = () => {
       const row = await requestPayout();
       setItems((prev) => [row, ...prev.filter((item) => (item.id || item._id) !== (row.id || row._id))]);
     } catch (err) {
-      setError(err?.parsedMessage || err?.message || 'Payout request failed');
+      setError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Payout request failed');
     } finally {
       setBusy(false);
     }

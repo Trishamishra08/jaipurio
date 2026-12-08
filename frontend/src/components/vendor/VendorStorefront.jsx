@@ -20,7 +20,7 @@ const VendorStorefront = () => {
         if (v) setForm({ storeName: v.storeName || '', storeDescription: v.storeDescription || '', plan: v.plan || 'Starter' });
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err?.parsedMessage || err?.message || 'Failed to load storefront');
+        if (!cancelled) setLoadError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to load storefront');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -38,7 +38,7 @@ const VendorStorefront = () => {
       await api.put('/vendors/profile', { storeName: form.storeName, storeDescription: form.storeDescription });
       setSaved('Storefront updated.');
     } catch (err) {
-      setSaveError(err?.parsedMessage || err?.message || 'Failed to save storefront');
+      setSaveError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to save storefront');
     } finally {
       setSaving(false);
       setTimeout(() => setSaved(''), 3000);

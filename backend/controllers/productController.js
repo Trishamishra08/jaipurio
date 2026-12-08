@@ -756,6 +756,38 @@ const getRelatedProducts = async (req, res) => {
   }
 };
 
+// Field names as the product editor shows them, for save errors.
+const FIELD_LABEL = {
+  title: 'Product name', name: 'Product name', sku: 'SKU', category: 'Category', price: 'Price',
+  oldPrice: 'Price', salePrice: 'Sale price', options: 'Product options', variants: 'Variants',
+  specifications: 'Specifications', specificationTable: 'Specification table', categoryRef: 'Category',
+  weight: 'Weight', length: 'Length', width: 'Width', height: 'Height', stock: 'Quantity',
+  minQty: 'Minimum order quantity', maxQty: 'Maximum order quantity', costPerItem: 'Cost per item',
+  discountProductPrice: 'Discount price', lifecycle: 'Status', stockStatus: 'Stock status',
+  seo: 'Search engine optimize', images: 'Images',
+};
+const labelFor = (path = '') => FIELD_LABEL[String(path).split('.')[0]] || String(path).split('.')[0];
+
+/** Required fields that are empty, by their editor names. */
+const missingRequired = (d = {}) => {
+  const missing = [];
+  if (!d.title && !d.name) missing.push('Product name');
+  if (!d.sku) missing.push('SKU');
+  if (!d.category) missing.push('Category');
+  if (d.price === undefined || d.price === null || d.price === '') missing.push('Price');
+  return missing;
+};
+
+/** A Mongoose validation/cast error as one plain sentence naming the fields; null for other errors. */
+const productSaveProblem = (error) => {
+  if (error?.name === 'ValidationError') {
+    const fields = [...new Set(Object.values(error.errors || {}).map((e) => labelFor(e.path)))];
+    return `Please check these fields: ${fields.join(', ')}.`;
+  }
+  if (error?.name === 'CastError') return `Please check this field: ${labelFor(error.path)}.`;
+  return null;
+};
+
 const createProduct = async (req, res) => {
   try {
     if (!canCreateProduct(req.user)) {
@@ -781,8 +813,9 @@ const createProduct = async (req, res) => {
       }
     }
 
-    if (!productData.title || !productData.sku || !productData.category || productData.price === undefined || productData.price === '') {
-      return res.status(400).json({ success: false, message: 'Required: Title, SKU, Category, Price.' });
+    const missing = missingRequired(productData);
+    if (missing.length) {
+      return res.status(400).json({ success: false, message: `Please fill in: ${missing.join(', ')}.` });
     }
 
     const product = await Product.create(productData);
@@ -801,7 +834,8 @@ const createProduct = async (req, res) => {
       });
     }
   } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
+    if (res.headersSent) return;
+    res.status(400).json({ success: false, message: productSaveProblem(error) || error.message });
   }
 };
 
@@ -960,7 +994,8 @@ const updateProduct = async (req, res) => {
     invalidateCatalog('products').catch(() => {});
     res.status(200).json({ success: true, data: productWithStock });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    const problem = productSaveProblem(error);
+    res.status(problem ? 400 : 500).json({ success: false, message: problem || error.message });
   }
 };
 

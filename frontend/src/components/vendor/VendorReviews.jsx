@@ -15,7 +15,7 @@ const VendorReviews = () => {
         if (!cancelled) setReviews(Array.isArray(res.data?.data?.reviews) ? res.data.data.reviews : []);
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err?.parsedMessage || err?.message || 'Failed to load reviews');
+        if (!cancelled) setLoadError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to load reviews');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

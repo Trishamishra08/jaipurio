@@ -27,7 +27,7 @@ const VendorNotifications = () => {
       const res = await api.get('/notifications/me');
       setItems(Array.isArray(res.data?.data?.notifications) ? res.data.data.notifications : []);
     } catch (err) {
-      setLoadError(err?.parsedMessage || err?.message || 'Failed to load notifications');
+      setLoadError(err?.parsedMessage || err?.parsedMessage || err?.message || 'Failed to load notifications');
     } finally {
       setLoading(false);
     }

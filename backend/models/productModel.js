@@ -108,7 +108,10 @@ const productSchema = new mongoose.Schema({
   width: { type: Number },
   height: { type: Number },
   attributes: [{ name: String, value: String }],
-  options: [{ name: String, type: String, values: String }],
+  // Product options from the editor: { name, type, values }. Mixed, because the old
+  // definition ({ type: String } inside the entry) made Mongoose expect plain strings and
+  // reject every option, and any string saved under it still loads.
+  options: { type: [mongoose.Schema.Types.Mixed], default: [] },
   crossSell: { type: String, default: '' },
   related: { type: String, default: '' },
   faqs: { type: String, default: '' },
