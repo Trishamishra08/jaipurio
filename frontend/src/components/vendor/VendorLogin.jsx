@@ -71,7 +71,6 @@ const VendorLogin = () => {
               e.target.src = mediaUrl('/matka.png');
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#3D1E16]/92 via-[#6F241D]/55 to-transparent z-10" />
 
           <div className="hidden md:block absolute top-0 -right-[2px] h-full w-[250px] z-20">
             <svg viewBox="0 0 250 1000" preserveAspectRatio="none" className="w-full h-full text-white fill-current">
@@ -85,18 +84,8 @@ const VendorLogin = () => {
             </svg>
           </div>
 
-          <div className="absolute inset-0 p-4 pt-[max(1rem,env(safe-area-inset-top))] md:p-12 flex flex-col z-30 text-white">
-            {/* Logo and "Artisan Seller" sit above the form: on the photo they covered its printed headline. */}
-
-            <div className="hidden md:block md:mt-28">
-              <h2 className="text-2xl md:text-4xl font-playfair font-semibold text-white mb-2">
-                Welcome Back!
-              </h2>
-              <p className="text-xs md:text-base text-white/95 font-medium max-w-[220px] md:max-w-sm leading-snug">
-                Sign in to manage your mitti crafts, orders, and earnings.
-              </p>
-            </div>
-          </div>
+          {/* No text or tint over the photo: it has its own printed headline, and the two overlapped.
+              Logo and "Artisan Seller" sit above the form instead. */}
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col justify-start md:justify-center items-center px-5 pt-0 pb-3 md:px-12 md:py-8 relative z-20 bg-white overflow-y-auto">

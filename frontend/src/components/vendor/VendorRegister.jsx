@@ -405,7 +405,6 @@ const VendorRegister = () => {
             onError={(e) => { e.target.onerror = null; e.target.src = mediaUrl('/matka.png'); }}
           />
           {/* Maroon overlay for jaipurio theme */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#6F241D]/90 via-[#6F241D]/45 to-transparent z-10" />
 
           {/* SVG Wave separator for Desktop - Distinct asymmetric curve */}
           <div className="hidden md:block absolute top-0 -right-[2px] h-full w-[250px] z-20">
@@ -435,15 +434,8 @@ const VendorRegister = () => {
             </svg>
           </div>
 
-          {/* Logo & Welcome Text */}
-          <div className="absolute inset-0 p-4 pt-4 md:p-12 flex flex-col z-30 text-white">
-            {/* Logo and "Artisan Seller" are above the form, not over the photo's printed headline. */}
-
-            <div className="mt-4 md:mt-32">
-              <h2 className="text-2xl md:text-5xl font-serif font-bold text-white mb-2 md:mb-4">Join Our Seller Community!</h2>
-              <p className="text-xs md:text-lg text-white/95 font-medium max-w-[200px] md:max-w-sm leading-tight md:leading-normal">Register and sell authentic Rajasthani mitti crafts on jaipurio.</p>
-            </div>
-          </div>
+          {/* No text or tint over the photo: it has its own printed headline, and the two overlapped.
+              Logo and "Artisan Seller" sit above the form instead. */}
         </div>
 
         {/* RIGHT PANEL (Signup Steps Form) */}
