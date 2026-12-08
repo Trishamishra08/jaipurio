@@ -566,7 +566,11 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         if (andExit) navigate('/vendor/products');
       }, 900);
     } catch (err) {
-      setSaveError(err?.parsedMessage || err?.message || 'Failed to save product');
+      // Always say what failed and why (status + the server's own words), never only "status code 400".
+      const status = err?.response?.status;
+      const reason = err?.parsedMessage || err?.message || "please try again";
+      setSaveError(status ? `Could not save the product (error ${status}): ${reason}` : reason);
+      console.error("Seller product save failed:", status, err?.response?.data || err);
     } finally {
       setSaving(false);
     }
