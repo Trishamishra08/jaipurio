@@ -62,7 +62,8 @@ router
   .patch(protect, authorize('admin'), updateTag)
   .delete(protect, authorize('admin'), deleteTag);
 
-router.route('/ui-blocks').get(protect, authorize('admin'), listUiBlocks);
+// Read-only list of published blocks: the seller product editor uses it too.
+router.route('/ui-blocks').get(protect, authorize('admin', 'vendor'), listUiBlocks);
 
 router
   .route('/:id')

@@ -56,10 +56,15 @@ import MediaGalleryModal from './MediaGalleryModal';
 import MediaUrlInsertModal from './MediaUrlInsertModal';
 import UiBlocksModal from './UiBlocksModal';
 
-const uploadFileToApi = async (file) => {
+// Admins upload into the media library; sellers use /upload (the same route as their
+// product photos), because /media is admin-only on the server.
+const ADMIN_UPLOAD_PATH = '/media/upload';
+const SELLER_UPLOAD_PATH = '/upload';
+
+const uploadFileToApi = async (file, uploadPath = ADMIN_UPLOAD_PATH) => {
   const formData = new FormData();
   formData.append('documents', file);
-  const res = await api.post('/media/upload', formData, {
+  const res = await api.post(uploadPath, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   const data = res.data?.data;
@@ -71,12 +76,13 @@ const uploadFileToApi = async (file) => {
   return url;
 };
 
-function AdminUploadAdapter(loader) {
+function AdminUploadAdapter(loader, uploadPath) {
   this.loader = loader;
+  this.uploadPath = uploadPath;
 }
 
 AdminUploadAdapter.prototype.upload = function upload() {
-  return this.loader.file.then((file) => uploadFileToApi(file).then((url) => ({ default: url })));
+  return this.loader.file.then((file) => uploadFileToApi(file, this.uploadPath).then((url) => ({ default: url })));
 };
 
 AdminUploadAdapter.prototype.abort = function abort() {};
@@ -88,7 +94,7 @@ class AdminUploadAdapterPlugin extends Plugin {
 
   init() {
     this.editor.plugins.get('FileRepository').createUploadAdapter = (loader) =>
-      new AdminUploadAdapter(loader);
+      new AdminUploadAdapter(loader, this.editor.config.get('jpUploadPath'));
   }
 }
 
@@ -115,7 +121,7 @@ class BrowseFilesPlugin extends Plugin {
           const file = input.files?.[0];
           if (!file) return;
           try {
-            const url = await uploadFileToApi(file);
+            const url = await uploadFileToApi(file, editor.config.get('jpUploadPath'));
             const isImage = file.type.startsWith('image/');
             editor.model.change((writer) => {
               if (isImage) {
@@ -301,22 +307,10 @@ const TOOLBAR_ITEMS = [
 ];
 
 /*
- * Seller editor (`seller` prop): the media library (/api/media) and UI Blocks
- * (/api/blogs/ui-blocks) are admin-only on the server, so their buttons, image
- * upload/insert and drag-paste upload are left out. Sellers add product photos in
- * the product's own image section.
+ * Seller editor (`seller` prop): every tool works as for the admin. Uploads go to
+ * /upload instead of the admin media library, and "Add media" offers an upload from
+ * the device instead of the (admin-only) media gallery.
  */
-const SELLER_HIDDEN_PLUGINS = new Set([
-  AdminUploadAdapterPlugin,
-  BrowseFilesPlugin,
-  UiBlocksPlugin,
-  ImageUpload,
-  ImageInsert,
-  ImageInsertViaUrl,
-]);
-const SELLER_HIDDEN_TOOLBAR = new Set(['uiBlocks', 'browseFiles', 'insertImage']);
-const SELLER_PLUGINS = EDITOR_PLUGINS.filter((p) => !SELLER_HIDDEN_PLUGINS.has(p));
-const SELLER_TOOLBAR_ITEMS = TOOLBAR_ITEMS.filter((item) => !SELLER_HIDDEN_TOOLBAR.has(item));
 
 /**
  * Botble-style CKEditor 5 wrapper for admin content fields.
@@ -371,12 +365,13 @@ export default function AdminCkEditor({
   const config = useMemo(
     () => ({
       licenseKey: 'GPL',
-      plugins: seller ? SELLER_PLUGINS : EDITOR_PLUGINS,
+      plugins: EDITOR_PLUGINS,
       toolbar: {
-        items: seller ? SELLER_TOOLBAR_ITEMS : TOOLBAR_ITEMS,
+        items: TOOLBAR_ITEMS,
         shouldNotGroupWhenFull: true,
       },
       adminRefreshSnapshot: refreshSnapshotRef.current,
+      jpUploadPath: seller ? SELLER_UPLOAD_PATH : ADMIN_UPLOAD_PATH,
       adminOnUiBlocks: () => setUiBlocksOpen(true),
       heading: {
         options: [
@@ -413,7 +408,9 @@ export default function AdminCkEditor({
           '|',
           'resizeImage',
         ],
-        ...(seller ? {} : { insert: { integrations: ['upload'] } }),
+        insert: {
+          integrations: seller ? ['upload', 'url'] : ['upload'],
+        },
       },
       table: {
         contentToolbar: [
@@ -480,6 +477,27 @@ export default function AdminCkEditor({
     editor.model.insertContent(modelFragment, editor.model.document.selection);
   };
 
+  const [deviceUploading, setDeviceUploading] = useState(false);
+  const uploadFromDevice = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      setDeviceUploading(true);
+      try {
+        const url = await uploadFileToApi(file, seller ? SELLER_UPLOAD_PATH : ADMIN_UPLOAD_PATH);
+        insertImageSrc(url, file.name.replace(/\.[^.]+$/, ''));
+      } catch (err) {
+        window.alert(err?.parsedMessage || err?.response?.data?.message || err?.message || 'Upload failed');
+      } finally {
+        setDeviceUploading(false);
+      }
+    };
+    input.click();
+  };
+
   const insertFromGallery = (asset) => {
     insertImageSrc(asset?.url, asset?.alt || asset?.name || '');
   };
@@ -496,34 +514,33 @@ export default function AdminCkEditor({
           >
             Show/Hide Editor
           </button>
-          {!seller && (
-            <>
-              <button
-                type="button"
-                onClick={() => setUrlPromptOpen(true)}
-                className="text-[11px] text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
-              >
-                <FiImage size={12} /> Add media
-              </button>
-              <button
-                type="button"
-                onClick={() => setUiBlocksOpen(true)}
-                className="text-[11px] text-blue-600 hover:text-blue-800 font-medium"
-              >
-                UI Blocks
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={() => setUrlPromptOpen(true)}
+            className="text-[11px] text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+          >
+            <FiImage size={12} /> Add media
+          </button>
+          <button
+            type="button"
+            onClick={() => setUiBlocksOpen(true)}
+            className="text-[11px] text-blue-600 hover:text-blue-800 font-medium"
+          >
+            UI Blocks
+          </button>
         </div>
       </div>
 
-      {!seller && (
-      <>
+      {deviceUploading ? (
+        <p className="text-[11px] text-slate-500">Uploading image…</p>
+      ) : null}
+
       <MediaUrlInsertModal
         open={urlPromptOpen}
         onClose={() => setUrlPromptOpen(false)}
         onInsertUrl={(url) => insertImageSrc(url)}
-        onOpenGallery={() => setGalleryOpen(true)}
+        onOpenGallery={seller ? uploadFromDevice : () => setGalleryOpen(true)}
+        galleryLabel={seller ? 'Upload from device' : undefined}
       />
 
       <MediaGalleryModal
@@ -537,10 +554,8 @@ export default function AdminCkEditor({
         onClose={() => setUiBlocksOpen(false)}
         onUse={insertUiBlockMarkup}
       />
-      </>
-      )}
 
-      {showUiBlocksHint && !seller ? (
+      {showUiBlocksHint ? (
         <div className="mb-1">
           <button
             type="button"

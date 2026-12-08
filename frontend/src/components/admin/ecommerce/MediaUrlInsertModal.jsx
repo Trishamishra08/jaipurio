@@ -9,6 +9,7 @@ export default function MediaUrlInsertModal({
   onClose,
   onInsertUrl,
   onOpenGallery,
+  galleryLabel = 'Choose from media gallery',
   title = 'External media',
 }) {
   const [url, setUrl] = useState('');
@@ -108,7 +109,7 @@ export default function MediaUrlInsertModal({
               className="flex-1 inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium px-3 py-2 rounded-md"
             >
               <FiFolder size={14} />
-              Choose from media gallery
+              {galleryLabel}
             </button>
             <button
               type="submit"

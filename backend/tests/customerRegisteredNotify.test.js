@@ -35,3 +35,8 @@ test('pending OTP requests do not notify admins', () => {
 test('seller sign-up notification opens the unverified vendors page', () => {
   assert.equal(EVENTS['admin.vendor_registered'].link({}), '/admin/marketplace/unverified-vendors');
 });
+
+test('sellers can read UI Blocks (read-only) for the product editor', () => {
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'routes', 'blogRoutes.js'), 'utf8');
+  assert.match(routes, /router\.route\('\/ui-blocks'\)\.get\(protect, authorize\('admin', 'vendor'\), listUiBlocks\);/);
+});
