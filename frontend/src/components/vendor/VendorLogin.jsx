@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { hasVendorSession } from '../../utils/vendorSession';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -30,6 +31,7 @@ const VendorLogin = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -52,6 +54,10 @@ const VendorLogin = () => {
       setIsSubmitting(false);
     }
   };
+
+  // Already signed in on this device (e.g. the app was closed and opened again): go straight
+  // to the dashboard instead of showing the login form.
+  if (hasVendorSession()) return <Navigate to={`/vendor${location.search}`} replace />;
 
   return (
     <div className="fixed inset-0 z-[999] w-full h-[100dvh] bg-white font-dm overflow-hidden !m-0 !p-0">
