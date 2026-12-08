@@ -31,7 +31,8 @@ export const adminNav = [
     badgeKey: 'pendingActions',
     children: [
       { title: 'Report', path: '/admin/ecommerce/reports' },
-      { title: 'Orders', path: '/admin/ecommerce/orders', badgeKey: 'pendingOrders' },
+      { title: 'Order approval', path: '/admin/ecommerce/order-approval', badgeKey: 'pendingOrders' },
+      { title: 'Orders', path: '/admin/ecommerce/orders' },
       { title: 'Incomplete orders', path: '/admin/ecommerce/incomplete-orders' },
       { title: 'Order returns', path: '/admin/ecommerce/order-returns', badgeKey: 'pendingReturns' },
       { title: 'Shipments', path: '/admin/ecommerce/shipments' },

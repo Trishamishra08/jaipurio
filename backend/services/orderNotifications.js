@@ -44,6 +44,7 @@ async function notifyOrderCreated(order, { paid = false } = {}) {
         itemCount: items.reduce((n, i) => n + (Number(i.quantity) || 1), 0),
         amount: items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0),
         cod: !paid,
+        orderId: String(id),
       },
       relatedId: id,
       relatedModel: 'Order',

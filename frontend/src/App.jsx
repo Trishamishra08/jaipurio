@@ -62,6 +62,8 @@ const AdminEcommerceOrderReturns = lazy(() => import('./components/admin/ecommer
 const AdminEcommerceShipments = lazy(() => import('./components/admin/ecommerce/AdminEcommerceShipments'));
 const AdminEcommerceInvoices = lazy(() => import('./components/admin/ecommerce/AdminEcommerceInvoices'));
 const AdminEcommerceProducts = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProducts'));
+const AdminOrderApproval = lazy(() => import('./components/admin/ecommerce/AdminOrderApproval'));
+const VendorOrderApproval = lazy(() => import('./components/vendor/VendorOrderApproval'));
 const AdminEcommerceProductEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductEdit'));
 const AdminEcommerceProductPrices = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductPrices'));
 const AdminEcommerceProductInventory = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductInventory'));
@@ -280,6 +282,7 @@ function App() {
               <Route path="products" element={<VendorProducts />} />
               <Route path="add-product" element={<VendorAddProduct />} />
               <Route path="inventory" element={<VendorInventory />} />
+              <Route path="order-approval" element={<VendorOrderApproval />} />
               <Route path="orders" element={<VendorOrders />} />
               <Route path="incomplete-orders" element={<VendorIncompleteOrders />} />
               <Route path="shipments" element={<VendorShipments />} />
@@ -304,6 +307,7 @@ function App() {
           <Route path="/admin/ecommerce/orders" element={<AdminEcommerceOrders />} />
           <Route path="/admin/ecommerce/orders/edit/:id" element={<AdminEcommerceOrderEdit />} />
           <Route path="/admin/ecommerce/orders/create" element={<AdminEcommerceOrderEdit />} />
+          <Route path="/admin/ecommerce/order-approval" element={<AdminOrderApproval />} />
           <Route path="/admin/ecommerce/incomplete-orders" element={<AdminEcommerceIncompleteOrders />} />
           <Route path="/admin/ecommerce/incomplete-orders/view/:id" element={<StandaloneCheckout />} />
           <Route path="/admin/ecommerce/order-returns" element={<AdminEcommerceOrderReturns />} />

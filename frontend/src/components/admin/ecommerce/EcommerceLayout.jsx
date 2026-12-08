@@ -313,9 +313,9 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
 
           <button
             type="button"
-            onClick={() => navigate('/admin/ecommerce/orders')}
+            onClick={() => navigate('/admin/ecommerce/order-approval')}
             className="relative p-1.5 text-slate-300 hover:text-white rounded-md hover:bg-slate-700"
-            title="Pending orders"
+            title="Orders waiting for approval"
           >
             <FiShoppingCart size={15} />
             {pendingCounts.pendingOrders > 0 && (

@@ -70,7 +70,16 @@ const stockStatusFromQty = (stock, trackQuantity = true) => {
   return 'In Stock';
 };
 
+/** Orders waiting for the seller/admin to accept: paid online, or COD just placed. */
+const AWAITING_APPROVAL_QUERY = {
+  $or: [{ orderStatus: 'Payment Confirmed' }, { orderStatus: 'Order Placed', paymentMethod: 'COD' }],
+};
+const isAwaitingApproval = (order = {}) =>
+  order.orderStatus === 'Payment Confirmed' || (order.orderStatus === 'Order Placed' && order.paymentMethod === 'COD');
+
 module.exports = {
+  AWAITING_APPROVAL_QUERY,
+  isAwaitingApproval,
   PRODUCT_LIFECYCLE,
   ORDER_STATUS,
   SHIPMENT_STATUS,

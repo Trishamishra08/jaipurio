@@ -150,9 +150,9 @@ const EVENTS = {
   },
   'vendor.order_new': {
     category: 'order', type: 'success', tag: (d) => `vorder-${d.orderNumber}`,
-    title: () => 'New order received',
+    title: () => 'New order: please approve',
     body: (d) => `Order ${ref(d)}${d.itemCount ? ` · ${d.itemCount} item${d.itemCount > 1 ? 's' : ''}` : ''}${d.amount ? ` · ${inr(d.amount)}` : ''}${d.cod ? ' · COD' : ' · Paid'}. Please accept and pack it.`,
-    link: () => '/vendor/orders',
+    link: (d) => (d.orderId ? `/vendor/order-approval?order=${d.orderId}` : '/vendor/order-approval'),
   },
   'vendor.order_cancelled': {
     category: 'order', type: 'warning', tag: (d) => `vorder-${d.orderNumber}`,
@@ -200,9 +200,9 @@ const EVENTS = {
   // ─── Admin (permission = which admin role should receive it) ───────────
   'admin.order_new': {
     category: 'order', type: 'success', permission: 'manage_orders',
-    title: () => 'New order',
+    title: () => 'New order: waiting for approval',
     body: (d) => `Order ${ref(d)} · ${inr(d.total)} · ${d.cod ? 'COD' : 'Paid online'}${d.customer ? ` · ${cut(d.customer, 30)}` : ''}`,
-    link: (d) => (d.orderId ? `/admin/ecommerce/orders/edit/${d.orderId}` : '/admin/ecommerce/orders'),
+    link: (d) => (d.orderId ? `/admin/ecommerce/orders/edit/${d.orderId}` : '/admin/ecommerce/order-approval'),
   },
   'admin.payment_issue': {
     category: 'payment', type: 'alert', permission: 'manage_orders',

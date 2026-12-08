@@ -546,6 +546,19 @@ const getVendorOrders = async (req, res) => {
   }
 };
 
+// @desc    Orders with this seller's items that wait for approval (sidebar badge)
+// @route   GET /api/orders/vendor/awaiting-count
+// @access  Private (Vendor)
+const getVendorAwaitingCount = async (req, res) => {
+  try {
+    const { AWAITING_APPROVAL_QUERY } = require('../constants/flow');
+    const count = await Order.countDocuments({ 'orderItems.vendor': req.user._id, ...AWAITING_APPROVAL_QUERY });
+    res.status(200).json({ success: true, data: { count } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Get all orders for the platform
 // @route   GET /api/orders/admin
 // @access  Private (Admin)
@@ -750,6 +763,7 @@ const adminUpdateReturn = async (req, res) => {
 };
 
 module.exports = {
+  getVendorAwaitingCount,
   quoteOrder,
   createOrder,
   createRazorpayOrder,

@@ -712,7 +712,7 @@ const getPendingCounts = async (req, res) => {
       adminNotifications,
     ] = await Promise.all([
       Product.countDocuments({ lifecycle: 'Pending Approval' }),
-      Order.countDocuments({ orderStatus: 'Payment Confirmed' }),
+      Order.countDocuments(require('../constants/flow').AWAITING_APPROVAL_QUERY), // incl. COD orders
       ReturnRequest.countDocuments({ status: { $in: ['Vendor Review', 'Awaiting pickup', 'In transit', 'Admin Review'] } }),
       Payout.countDocuments({ status: 'Pending approval' }),
       Vendor.countDocuments({ isApproved: false, isBlocked: { $ne: true } }),

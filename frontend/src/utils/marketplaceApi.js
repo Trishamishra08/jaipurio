@@ -144,63 +144,19 @@ export const fetchOrders = (role = 'vendor') =>
     () => platformStore.orders()
   );
 
-export const acceptOrder = async (order) => {
-  const id = order._id || order.id;
-  try {
-    const res = await api.put(`/orders/${id}/accept`);
-    return unwrap(res);
-  } catch {
-    return {
-      ...order,
-      orderStatus: 'Processing',
-      shipment: {
-        ...(order.shipment || {}),
-        number: order.shipment?.number || `SHP-${order.id}`,
-        method: order.shipment?.method || 'Default',
-        status: 'Processing',
-      },
-    };
-  }
-};
+// Order actions: the server decides. On an error the caller gets it (and shows the reason);
+// the screen never pretends a change was saved.
+const orderKey = (order) => order._id || order.id;
 
-export const setOrderStatus = async (order, orderStatus, extra = {}) => {
-  const id = order._id || order.id;
-  try {
-    const res = await api.put(`/orders/${id}/order-status`, { orderStatus, ...extra });
-    return unwrap(res);
-  } catch {
-    return { ...order, orderStatus, ...extra };
-  }
-};
+export const acceptOrder = async (order) => unwrap(await api.put(`/orders/${orderKey(order)}/accept`));
 
-export const setShipmentStatus = async (order, status, extra = {}) => {
-  const id = order._id || order.id;
-  try {
-    const res = await api.put(`/orders/${id}/shipment`, { status, ...extra });
-    return unwrap(res);
-  } catch {
-    return {
-      ...order,
-      shipment: {
-        ...(order.shipment || {}),
-        number: order.shipment?.number || `SHP-${order.id}`,
-        status,
-        method: extra.method || (status === 'Dispatched' ? 'Dispatched' : order.shipment?.method || 'Default'),
-        note: extra.note ?? order.shipment?.note,
-      },
-    };
-  }
-};
+export const setOrderStatus = async (order, orderStatus, extra = {}) =>
+  unwrap(await api.put(`/orders/${orderKey(order)}/order-status`, { orderStatus, ...extra }));
 
-export const completeOrder = async (order) => {
-  const id = order._id || order.id;
-  try {
-    const res = await api.put(`/orders/${id}/complete`);
-    return unwrap(res);
-  } catch {
-    return { ...order, orderStatus: 'Completed' };
-  }
-};
+export const setShipmentStatus = async (order, status, extra = {}) =>
+  unwrap(await api.put(`/orders/${orderKey(order)}/shipment`, { status, ...extra }));
+
+export const completeOrder = async (order) => unwrap(await api.put(`/orders/${orderKey(order)}/complete`));
 
 export const fetchReturns = () =>
   liveApi(async () => unwrap(await api.get('/returns')), () => platformStore.returns());

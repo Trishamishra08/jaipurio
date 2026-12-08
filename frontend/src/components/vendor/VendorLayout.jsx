@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Package, PlusCircle, Archive, 
   ShoppingCart, RotateCcw, IndianRupee, CreditCard, 
   Star, Bell, Settings,
-  Search, MessageSquare, Menu, X, LogOut, Truck, PackageOpen, Store
+  Search, MessageSquare, Menu, X, LogOut, Truck, PackageOpen, Store, ClipboardCheck
 } from 'lucide-react';
 import '../admin/admin.css';
 import api from '../../utils/api';
@@ -32,6 +32,30 @@ const VendorLayout = () => {
   const [showMessages, setShowMessages] = useState(false);
   const [vendorNotifications, setVendorNotifications] = useState([]);
   const [unreadCount] = useUnreadCount('vendor');
+  const [awaitingOrders, setAwaitingOrders] = useState(0);
+
+  // Orders waiting for this seller's approval: on open, every minute, on a push and after an accept.
+  useEffect(() => {
+    if (localStorage.getItem('vendor_token') === 'demo-vendor-token') return undefined;
+    let cancelled = false;
+    const loadCount = () =>
+      api
+        .get('/orders/vendor/awaiting-count')
+        .then((res) => {
+          if (!cancelled) setAwaitingOrders(Number(res.data?.data?.count) || 0);
+        })
+        .catch(() => {});
+    loadCount();
+    const timer = setInterval(loadCount, 60000);
+    window.addEventListener('jaipurio:notification', loadCount);
+    window.addEventListener('jaipurio:vendor-orders-refresh', loadCount);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('jaipurio:notification', loadCount);
+      window.removeEventListener('jaipurio:vendor-orders-refresh', loadCount);
+    };
+  }, []);
 
   const fetchVendorNotifications = useCallback(async () => {
     try {
@@ -134,6 +158,7 @@ const VendorLayout = () => {
     { name: 'Products', path: '/vendor/products', icon: Package },
     { name: 'Add Product', path: '/vendor/add-product', icon: PlusCircle },
     { name: 'Inventory', path: '/vendor/inventory', icon: Archive },
+    { name: 'Order approval', path: '/vendor/order-approval', icon: ClipboardCheck, badge: awaitingOrders > 0 ? awaitingOrders : null },
     { name: 'Orders', path: '/vendor/orders', icon: ShoppingCart },
     { name: 'Incomplete Orders', path: '/vendor/incomplete-orders', icon: PackageOpen },
     { name: 'Shipments', path: '/vendor/shipments', icon: Truck },

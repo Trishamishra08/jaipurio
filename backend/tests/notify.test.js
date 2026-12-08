@@ -62,7 +62,8 @@ test('every event renders title, body and link without throwing on empty data', 
 });
 
 test('links point into the right module', () => {
-  assert.equal(render('vendor.order_new', { orderNumber: 'X' }).link, '/vendor/orders');
+  assert.equal(render('vendor.order_new', { orderNumber: 'X' }).link, '/vendor/order-approval');
+  assert.equal(render('vendor.order_new', { orderNumber: 'X', orderId: 'abc' }).link, '/vendor/order-approval?order=abc');
   assert.equal(render('admin.order_new', { orderNumber: 'X', orderId: 'abc' }).link, '/admin/ecommerce/orders/edit/abc');
   assert.equal(render('order.placed', { orderNumber: 'X' }).link, '/orders');
 });
