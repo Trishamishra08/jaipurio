@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import EcommerceLayout from './EcommerceLayout';
+import { isAwaitingApproval } from '../../shared/OrderDetails';
 import { refreshAdminBadges } from '../../../utils/adminAuth';
 import {
   FiCheck,
@@ -125,7 +126,9 @@ export const AdminEcommerceOrderEdit = () => {
     .filter(Boolean)
     .join(', ');
   const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(fullAddress)}`;
-  const canAccept = order.orderStatus === 'Order Placed' || order.orderStatus === 'Payment Confirmed';
+  // Same rule as the Order approval page: paid online, or Cash on Delivery just placed.
+  const canAccept = isAwaitingApproval(order);
+  const customerEmail = order.customerEmail || order.user?.email || '';
 
   return (
     <EcommerceLayout
@@ -168,11 +171,15 @@ export const AdminEcommerceOrderEdit = () => {
                   {(order.orderItems || []).map((item) => (
                     <tr key={item._id} className="border-b border-slate-100 hover:bg-slate-50/50">
                       <td className="p-4 w-16">
-                        <img
-                          src={item.image || '/planter.png'}
-                          alt="Product"
-                          className="w-14 h-14 object-cover rounded-md border border-slate-200"
-                        />
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt="Product"
+                            className="w-14 h-14 object-cover rounded-md border border-slate-200"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-md border border-dashed border-slate-300 bg-slate-50 shrink-0" title="No image" />
+                        )}
                       </td>
                       <td className="p-4">
                         <Link
@@ -465,11 +472,11 @@ export const AdminEcommerceOrderEdit = () => {
                   </a>
                 </div>
               )}
-              {order.customerEmail && (
+              {customerEmail && (
                 <div className="flex items-center gap-2">
                   <FiMail size={13} className="text-slate-400 shrink-0" />
-                  <a href={`mailto:${order.customerEmail}`} className="text-blue-600 hover:underline break-all">
-                    {order.customerEmail}
+                  <a href={`mailto:${customerEmail}`} className="text-blue-600 hover:underline break-all">
+                    {customerEmail}
                   </a>
                 </div>
               )}

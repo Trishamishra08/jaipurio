@@ -49,4 +49,8 @@ test('frontend: approval pages, menu items, no fake success on order actions', (
   const details = read('frontend/src/components/shared/OrderDetails.jsx');
   assert.match(details, /order\.orderStatus === 'Order Placed' && order\.paymentMethod === 'COD'/);
   assert.match(details, /const email = viewer === 'admin' \?/); // sellers do not see the customer's email
+  // admin order page: Accept only when the order is really waiting, and no sample picture
+  const edit = read('frontend/src/components/admin/ecommerce/AdminEcommerceOrderEdit.jsx');
+  assert.ok(edit.includes('const canAccept = isAwaitingApproval(order);'));
+  assert.ok(!edit.includes('/planter.png'));
 });
