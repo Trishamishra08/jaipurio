@@ -63,19 +63,64 @@ export const getPushState = (role) => {
   return 'default';
 };
 
+// Every step has a time limit, so "Turning on…" can never spin forever.
+const PERMISSION_WAIT_MS = 60000; // the person may take a while to answer the prompt
+const STEP_WAIT_MS = 20000;
+const SAVE_WAIT_MS = 15000;
+
+class PushStepTimeout extends Error {
+  constructor(step) {
+    super(`${step} took too long`);
+    this.step = step;
+  }
+}
+const withTimeout = (promise, ms, step) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new PushStepTimeout(step)), ms))]);
+
+/** Plain-language message for a failed step (the code is logged for support). */
+const failureMessage = (error) => {
+  if (error instanceof PushStepTimeout) {
+    if (error.step === 'permission') {
+      return 'No answer to the notification prompt. Tap the bell or lock icon next to the address bar, choose Allow, then tap Turn on again.';
+    }
+    if (error.step === 'save') return 'The server did not answer in time. Check your internet and try again.';
+    return 'The notification service did not answer in time. Check your internet and try again.';
+  }
+  const code = String(error?.code || '');
+  if (code === 'messaging/permission-blocked' || code === 'messaging/permission-default') {
+    return 'Notifications are blocked. Allow them in your browser settings, then try again.';
+  }
+  if (code.startsWith('messaging/') || code.startsWith('installations/')) {
+    return `This browser could not register for notifications (${code}). Try again, or use Chrome.`;
+  }
+  if (error?.response) return error.parsedMessage || 'The server could not save this device. Please try again.';
+  return 'Could not turn on notifications. Please try again.';
+};
+
+/** Ask for permission (needs a click). Resolves to the final permission. */
+const askPermission = async () => {
+  if (Notification.permission !== 'default') return Notification.permission;
+  const answer = Notification.requestPermission();
+  return withTimeout(Promise.resolve(answer), PERMISSION_WAIT_MS, 'permission');
+};
+
 const registerWorker = async () => {
   const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-  await navigator.serviceWorker.ready;
+  await withTimeout(navigator.serviceWorker.ready, STEP_WAIT_MS, 'worker');
   return registration;
 };
 
 const fetchToken = async () => {
   const serviceWorkerRegistration = await registerWorker();
-  return getToken(messaging, { vapidKey, serviceWorkerRegistration });
+  return withTimeout(getToken(messaging, { vapidKey, serviceWorkerRegistration }), STEP_WAIT_MS, 'token');
 };
 
 const saveToBackend = async (role, token) => {
-  await api.post('/notifications/devices', { token, platform: 'web', app: 'web' }, { headers: authHeaders(role) });
+  await withTimeout(
+    api.post('/notifications/devices', { token, platform: 'web', app: 'web' }, { headers: authHeaders(role), timeout: SAVE_WAIT_MS }),
+    SAVE_WAIT_MS + 1000,
+    'save'
+  );
   localStorage.setItem(flagKey(role), token);
   lastSync[role] = Date.now();
 };
@@ -104,15 +149,13 @@ export async function enablePush(role) {
   if (!isPushSupported()) {
     return { ok: false, state: 'unsupported', message: 'Notifications are not available in this browser.' };
   }
-  if (!authToken(role)) return { ok: false, state: getPushState(role), message: 'Please sign in first.' };
+  if (!authToken(role)) return { ok: false, state: getPushState(role), message: 'Please sign in again, then turn on notifications.' };
   try {
-    if (Notification.permission === 'default') {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        return { ok: false, state: getPushState(role), message: 'Notifications were not allowed.' };
-      }
+    const permission = await askPermission();
+    if (permission === 'default') {
+      return { ok: false, state: 'default', message: 'Notifications were not allowed. Tap Turn on and choose Allow.' };
     }
-    if (Notification.permission !== 'granted') {
+    if (permission !== 'granted') {
       return { ok: false, state: 'denied', message: 'Notifications are blocked. Allow them in your browser settings.' };
     }
     const token = await fetchToken();
@@ -120,8 +163,8 @@ export async function enablePush(role) {
     await saveToBackend(role, token);
     return { ok: true, state: 'enabled' };
   } catch (error) {
-    console.error('Push: could not enable notifications:', error);
-    return { ok: false, state: getPushState(role), message: 'Could not turn on notifications. Please try again.' };
+    console.error('Push: could not enable notifications:', error?.step || error?.code || '', error);
+    return { ok: false, state: getPushState(role), message: failureMessage(error) };
   }
 }
 
@@ -148,24 +191,26 @@ export async function enablePendingVendorPush(pushToken) {
     return { ok: false, state: 'unsupported', message: 'This browser cannot show notifications.' };
   }
   try {
-    if (Notification.permission === 'default') {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') return { ok: false, state: 'default', message: 'Notifications were not allowed.' };
-    }
-    if (Notification.permission !== 'granted') {
+    const permission = await askPermission();
+    if (permission === 'default') return { ok: false, state: 'default', message: 'Notifications were not allowed.' };
+    if (permission !== 'granted') {
       return { ok: false, state: 'denied', message: 'Notifications are blocked. Allow them in your browser settings.' };
     }
     const token = await fetchToken();
     if (!token) return { ok: false, state: 'ready', message: 'Could not get a notification token.' };
-    await api.post(
-      '/notifications/devices',
-      { token, platform: 'web', app: 'web' },
-      { headers: { Authorization: `Bearer ${pushToken}` } }
+    await withTimeout(
+      api.post(
+        '/notifications/devices',
+        { token, platform: 'web', app: 'web' },
+        { headers: { Authorization: `Bearer ${pushToken}` }, timeout: SAVE_WAIT_MS }
+      ),
+      SAVE_WAIT_MS + 1000,
+      'save'
     );
     return { ok: true, state: 'enabled' };
   } catch (error) {
-    console.error('Push: could not register the pending seller device:', error);
-    return { ok: false, state: getPushState('vendor'), message: 'Could not turn on notifications. Please try again.' };
+    console.error('Push: could not register the pending seller device:', error?.step || error?.code || '', error);
+    return { ok: false, state: getPushState('vendor'), message: failureMessage(error) };
   }
 }
 

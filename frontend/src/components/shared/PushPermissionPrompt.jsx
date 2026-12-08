@@ -23,8 +23,34 @@ const PushPermissionPrompt = ({ role, title, text, dismissible = true, showBlock
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [hidden, setHidden] = useState(() => dismissible && dismissedRecently(role));
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => setState(getPushState(role)), [role]);
+
+  // While waiting, after a few seconds explain where the browser's Allow prompt is
+  // (Chrome often shows only a small bell icon in the address bar).
+  useEffect(() => {
+    if (!busy) {
+      setSlow(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, [busy]);
+
+  // Permission changed in browser settings / site info: refresh the card.
+  useEffect(() => {
+    let status;
+    const refresh = () => setState(getPushState(role));
+    navigator.permissions
+      ?.query?.({ name: 'notifications' })
+      .then((s) => {
+        status = s;
+        s.addEventListener?.('change', refresh);
+      })
+      .catch(() => {});
+    return () => status?.removeEventListener?.('change', refresh);
+  }, [role]);
 
   if (hidden || state === 'unsupported' || state === 'in-app' || state === 'enabled') return null;
   if (state === 'denied' && !showBlocked) return null;
@@ -60,6 +86,11 @@ const PushPermissionPrompt = ({ role, title, text, dismissible = true, showBlock
             ? 'Allow notifications for this site in your browser settings (lock icon in the address bar), then reload.'
             : text}
         </p>
+        {busy && slow && (
+          <p className="mt-1 text-[12px] text-[#6F241D]">
+            Waiting for your answer: tap <strong>Allow</strong> in the browser prompt (or the bell / lock icon next to the address bar).
+          </p>
+        )}
         {message && <p className="mt-1 text-[12px] text-red-600">{message}</p>}
       </div>
       {state !== 'denied' && (

@@ -136,7 +136,7 @@ class BrowseFilesPlugin extends Plugin {
               }
             });
           } catch (err) {
-            window.alert(err?.message || 'Upload failed');
+            window.alert(err?.parsedMessage || err?.response?.data?.message || err?.message || 'Upload failed');
           }
         };
         input.click();
@@ -306,8 +306,11 @@ const TOOLBAR_ITEMS = [
   'fullscreen',
 ];
 
+// Sellers get the same toolbar without UI Blocks.
+const SELLER_TOOLBAR_ITEMS = TOOLBAR_ITEMS.filter((item) => item !== 'uiBlocks');
+
 /*
- * Seller editor (`seller` prop): every tool works as for the admin. Uploads go to
+ * Seller editor (`seller` prop): every tool except UI Blocks works as for the admin. Uploads go to
  * /upload instead of the admin media library, and "Add media" offers an upload from
  * the device instead of the (admin-only) media gallery.
  */
@@ -367,12 +370,12 @@ export default function AdminCkEditor({
       licenseKey: 'GPL',
       plugins: EDITOR_PLUGINS,
       toolbar: {
-        items: TOOLBAR_ITEMS,
+        items: seller ? SELLER_TOOLBAR_ITEMS : TOOLBAR_ITEMS,
         shouldNotGroupWhenFull: true,
       },
       adminRefreshSnapshot: refreshSnapshotRef.current,
       jpUploadPath: seller ? SELLER_UPLOAD_PATH : ADMIN_UPLOAD_PATH,
-      adminOnUiBlocks: () => setUiBlocksOpen(true),
+      adminOnUiBlocks: seller ? undefined : () => setUiBlocksOpen(true),
       heading: {
         options: [
           { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
@@ -521,13 +524,15 @@ export default function AdminCkEditor({
           >
             <FiImage size={12} /> Add media
           </button>
-          <button
-            type="button"
-            onClick={() => setUiBlocksOpen(true)}
-            className="text-[11px] text-blue-600 hover:text-blue-800 font-medium"
-          >
-            UI Blocks
-          </button>
+          {!seller && (
+            <button
+              type="button"
+              onClick={() => setUiBlocksOpen(true)}
+              className="text-[11px] text-blue-600 hover:text-blue-800 font-medium"
+            >
+              UI Blocks
+            </button>
+          )}
         </div>
       </div>
 
@@ -550,12 +555,12 @@ export default function AdminCkEditor({
       />
 
       <UiBlocksModal
-        open={uiBlocksOpen}
+        open={uiBlocksOpen && !seller}
         onClose={() => setUiBlocksOpen(false)}
         onUse={insertUiBlockMarkup}
       />
 
-      {showUiBlocksHint ? (
+      {showUiBlocksHint && !seller ? (
         <div className="mb-1">
           <button
             type="button"
