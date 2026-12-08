@@ -1,11 +1,12 @@
-﻿import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+﻿import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 import { Upload, CheckCircle2, ChevronRight, ChevronLeft, ArrowLeft, X, Eye, EyeOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../utils/api';
 import { usePageSeo } from '../../utils/seo';
 import { validateGstin, stateFromGstin, GST_STATE_CODES } from '../../utils/gstin';
+import LegalPageModal from '../shared/LegalPageModal';
 
 // States for the Business state dropdown (same list as the GST state codes).
 const STATE_OPTIONS = [...new Set(Object.values(GST_STATE_CODES))].sort((a, b) => a.localeCompare(b));
@@ -81,6 +82,28 @@ const VendorRegister = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [direction, setDirection] = useState(1); // 1 for next, -1 for prev
   const navigate = useNavigate();
+  const location = useLocation();
+  // Each step is a history entry (?step=N), so the phone's back button goes to the
+  // previous step instead of leaving the form. A step is only reachable after the
+  // steps before it were completed in this visit (the password is never stored).
+  const maxReachedRef = useRef(1);
+  const stepFromUrl = () => {
+    const n = Number(new URLSearchParams(location.search).get('step')) || 1;
+    return Math.min(Math.max(1, n), steps.length, maxReachedRef.current);
+  };
+  const goToStep = (n, { replace = false } = {}) => {
+    navigate({ pathname: location.pathname, search: n > 1 ? `?step=${n}` : '' }, { replace });
+  };
+  useEffect(() => {
+    const n = stepFromUrl();
+    setCurrentStep((prev) => {
+      if (n !== prev) setDirection(n > prev ? 1 : -1);
+      return n;
+    });
+    // A fresh load at ?step=N (password not kept) starts again at step 1.
+    if (Number(new URLSearchParams(location.search).get('step')) > maxReachedRef.current) goToStep(n, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
 
   const [formData, setFormData] = useState(() => ({
     ...emptyForm,
@@ -105,6 +128,8 @@ const VendorRegister = () => {
     setFormData(emptyForm);
     setSelectedFiles([]);
     setCurrentStep(1);
+    maxReachedRef.current = 1;
+    goToStep(1, { replace: true });
     setDraftRestored(false);
     setError('');
   };
@@ -114,6 +139,22 @@ const VendorRegister = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [availableCategories, setAvailableCategories] = useState([]);
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [categorySearch, setCategorySearch] = useState('');
+  // Terms open in a popup: leaving the page would lose the step and the password.
+  const [legalSlug, setLegalSlug] = useState('');
+
+  // One entry per category name (the same name can sit under two parents).
+  const categoryOptions = [...new Set(
+    availableCategories.filter((c) => c && c.title && c.isActive !== false).map((c) => c.title.trim())
+  )].sort((a, b) => a.localeCompare(b));
+  const shownCategories = categorySearch.trim()
+    ? categoryOptions.filter((t) => t.toLowerCase().includes(categorySearch.trim().toLowerCase()))
+    : categoryOptions;
+  const toggleCategory = (title) =>
+    setFormData((f) => ({
+      ...f,
+      categories: f.categories.includes(title) ? f.categories.filter((t) => t !== title) : [...f.categories, title],
+    }));
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -160,16 +201,16 @@ const VendorRegister = () => {
 
   const nextStep = () => {
     if (currentStep < steps.length) {
-      setDirection(1);
-      setCurrentStep((prev) => prev + 1);
+      const n = currentStep + 1;
+      maxReachedRef.current = Math.max(maxReachedRef.current, n);
+      goToStep(n);
     }
   };
 
   const prevStep = () => {
     if (currentStep > 1) {
       setError('');
-      setDirection(-1);
-      setCurrentStep((prev) => prev - 1);
+      goToStep(currentStep - 1, { replace: true });
     }
   };
 
@@ -257,6 +298,10 @@ const VendorRegister = () => {
       }
       if (!formData.storeDescription.trim() || formData.storeDescription.trim().length < 10) {
         setError('Store Description must be at least 10 characters.');
+        return false;
+      }
+      if (!formData.categories.length) {
+        setError('Select at least one product category.');
         return false;
       }
     }
@@ -807,20 +852,52 @@ const VendorRegister = () => {
                           ></textarea>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Product Category *</label>
-                          <select 
-                            required
-                            value={formData.categories[0] || ""}
-                            onChange={(e) => setFormData({ ...formData, categories: e.target.value ? [e.target.value] : [] })}
-                            className="w-full bg-white border border-gray-250 focus:border-[#6F241D] focus:ring-[#6F241D] px-4 py-2.5 rounded-xl text-xs font-semibold outline-none transition-all text-gray-750 cursor-pointer"
-                          >
-                            <option value="">Select Category</option>
-                            {availableCategories.map((cat) => (
-                              <option key={cat._id} value={cat.title}>
-                                {cat.title}
-                              </option>
-                            ))}
-                          </select>
+                          <label className="block text-[10px] font-bold text-gray-700 mb-1.5 uppercase tracking-wide">
+                            Product Categories * <span className="normal-case font-semibold text-gray-500">(select all that apply)</span>
+                          </label>
+                          {formData.categories.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mb-2">
+                              {formData.categories.map((t) => (
+                                <button
+                                  key={t}
+                                  type="button"
+                                  onClick={() => toggleCategory(t)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#6F241D] px-2.5 py-1 text-[10px] font-bold text-white"
+                                  aria-label={`Remove ${t}`}
+                                >
+                                  {t} <X size={11} />
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          <div className="rounded-xl border border-gray-250 bg-white overflow-hidden">
+                            <input
+                              type="text"
+                              value={categorySearch}
+                              onChange={(e) => setCategorySearch(e.target.value)}
+                              placeholder="Search categories…"
+                              className="w-full border-b border-gray-100 px-4 py-2 text-xs font-semibold outline-none placeholder:text-gray-400"
+                            />
+                            <div className="max-h-44 overflow-y-auto overscroll-contain py-1" data-lenis-prevent="true">
+                              {categoryOptions.length === 0 ? (
+                                <p className="px-4 py-3 text-[11px] text-gray-500">Loading categories…</p>
+                              ) : shownCategories.length === 0 ? (
+                                <p className="px-4 py-3 text-[11px] text-gray-500">No category matches “{categorySearch}”.</p>
+                              ) : (
+                                shownCategories.map((t) => (
+                                  <label key={t} className="flex items-center gap-2.5 px-4 py-1.5 cursor-pointer hover:bg-gray-50 select-none">
+                                    <input
+                                      type="checkbox"
+                                      checked={formData.categories.includes(t)}
+                                      onChange={() => toggleCategory(t)}
+                                      className="w-3.5 h-3.5 accent-[#6F241D]"
+                                    />
+                                    <span className="text-xs font-semibold text-gray-700">{t}</span>
+                                  </label>
+                                ))
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -879,7 +956,7 @@ const VendorRegister = () => {
                               onChange={(e) => setFormData({ ...formData, termsAccepted: e.target.checked })}
                               className="mt-0.5 w-3.5 h-3.5 text-[#6F241D] rounded focus:ring-[#6F241D] accent-[#6F241D]" 
                             />
-                            <span className="text-[11px] text-gray-600 leading-snug font-semibold">I agree to the <a href="#" className="text-[#6F241D] font-bold hover:underline">Seller Terms & Conditions</a></span>
+                            <span className="text-[11px] text-gray-600 leading-snug font-semibold">I agree to the <button type="button" onClick={(e) => { e.preventDefault(); setLegalSlug('terms-conditions'); }} className="text-[#6F241D] font-bold hover:underline">Seller Terms & Conditions</button></span>
                           </label>
                           <label className="flex items-start gap-2.5 cursor-pointer select-none">
                             <input 
@@ -889,7 +966,7 @@ const VendorRegister = () => {
                               onChange={(e) => setFormData({ ...formData, policiesAccepted: e.target.checked })}
                               className="mt-0.5 w-3.5 h-3.5 text-[#6F241D] rounded focus:ring-[#6F241D] accent-[#6F241D]" 
                             />
-                            <span className="text-[11px] text-gray-600 leading-snug font-semibold">I agree to the <a href="/terms-conditions" target="_blank" rel="noopener noreferrer" className="text-[#6F241D] font-bold hover:underline">Marketplace Policies</a></span>
+                            <span className="text-[11px] text-gray-600 leading-snug font-semibold">I agree to the <button type="button" onClick={(e) => { e.preventDefault(); setLegalSlug('terms-conditions'); }} className="text-[#6F241D] font-bold hover:underline">Marketplace Policies</button></span>
                           </label>
                         </div>
                       </div>
@@ -929,6 +1006,7 @@ const VendorRegister = () => {
                 </button>
               </div>
             </form>
+            <LegalPageModal slug={legalSlug} onClose={() => setLegalSlug('')} />
 
             <div className="mt-6 text-center shrink-0">
               <p className="text-xs sm:text-sm font-semibold text-gray-600">

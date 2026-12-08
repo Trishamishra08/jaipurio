@@ -17,13 +17,13 @@ const SUPPORT_PHONE = '+91 9929949258';
 const SUPPORT_EMAIL = 'info@jaipurio.com';
 
 // Old pages came from a Bootstrap theme; drop leftover scripts and inline handlers.
-const sanitize = (html = '') =>
+export const sanitize = (html = '') =>
   String(html)
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/\son\w+="[^"]*"/gi, '')
     .replace(/href="https?:\/\/(www\.)?jaipurio\.in\/*/gi, 'href="/');
 
-const CONTENT_CLASSES = [
+export const CONTENT_CLASSES = [
   'font-dm text-[14px] sm:text-[15px] leading-relaxed text-[#4A3A30] break-words',
   '[&_h1]:font-playfair [&_h1]:text-[22px] sm:[&_h1]:text-[28px] [&_h1]:text-[#3F261B] [&_h1]:font-semibold [&_h1]:mt-8 [&_h1]:mb-3',
   '[&_h2]:font-playfair [&_h2]:text-[19px] sm:[&_h2]:text-[24px] [&_h2]:text-[#3F261B] [&_h2]:font-semibold [&_h2]:mt-8 [&_h2]:mb-3',
