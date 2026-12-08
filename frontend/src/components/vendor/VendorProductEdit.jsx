@@ -479,6 +479,18 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
   };
 
   const handleSave = async (andExit = false) => {
+    // The server refuses (error 400) a product without these; say so before uploading anything.
+    const missing = [];
+    if (!name.trim()) missing.push('Name');
+    if (!categoryRef) missing.push('Category');
+    if (!(parseMoney(price) > 0) && !(parseMoney(salePrice) > 0)) missing.push('Price');
+    if (missing.length) {
+      setSaveError(`Please fill in: ${missing.join(', ')}.`);
+      return;
+    }
+    // SKU is required too; if the seller left it empty, make one from the name.
+    const finalSku = sku.trim() || `${slugify(name).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'ITEM'}-${Date.now().toString().slice(-6)}`;
+    if (finalSku !== sku) setSku(finalSku);
     setSaving(true);
     setSaveError('');
     try {
@@ -493,7 +505,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         title: name,
         name,
         slug: nextSlug,
-        sku,
+        sku: finalSku,
         brand,
         store,
         storeName: store,
@@ -969,7 +981,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">SKU</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">SKU <span className="font-normal text-slate-400">(made from the name if empty)</span></label>
                 <input
                   type="text"
                   value={sku}
@@ -979,7 +991,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Price ₹</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Price ₹<span className="text-red-500">*</span></label>
                 <input
                   type="text"
                   value={price}
@@ -1816,7 +1828,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
           {/* Card: Category (single-select, from the real Category collection) */}
           <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Category
+              Category<span className="text-red-500">*</span>
             </h4>
             <select
               value={categoryRef}
