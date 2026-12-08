@@ -9,8 +9,8 @@ import api from '../../utils/api';
 const ACTIVE_PATH = '/admin/marketplace/active-vendors';
 const TAB_TEXT = {
     pending: {
-        title: 'Unverified Vendors',
-        subtitle: 'Seller sign-ups waiting for your approval. Approve to make the seller active, or reject.',
+        title: 'Seller Join Requests',
+        subtitle: 'New seller sign-ups waiting for your approval. Approve to make the seller active, or reject.',
         empty: 'No sign-ups are waiting for approval.',
     },
     approved: {
@@ -74,7 +74,7 @@ const AdminVendors = () => {
             }
 
             setSelectedVendor(null);
-            refreshAdminBadges(); // the "Unverified vendors" count updates straight away
+            refreshAdminBadges(); // the "Seller join requests" count updates straight away
             if (action === 'approved') {
                 // An approved seller is now active: show them in the Active vendors list.
                 navigate(ACTIVE_PATH, { state: { justApproved: vendorId } });

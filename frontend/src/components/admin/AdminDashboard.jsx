@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Package, ShoppingBag, Users } from 'lucide-react';
-import { useShop } from '../../context/ShopContext';
 import AdminPageHeader, { ManageWidgetsButton } from './AdminPageHeader';
 import { getWidgetPrefs, relativeTime, setWidgetPrefs } from '../../utils/adminAuth';
-import { fetchAdminDashboardStats } from '../../utils/adminApi';
+import { fetchAdminDashboardStats, fetchAdminPendingCounts } from '../../utils/adminApi';
+import api from '../../utils/api';
 import { blogsList } from '../../utils/blogsApi';
 import PushPermissionPrompt from '../shared/PushPermissionPrompt';
 
@@ -16,7 +16,17 @@ const STAT_CARDS = [
 ];
 
 const AdminDashboard = () => {
-  const { vendors } = useShop();
+  // Live counts for the shortcut cards (never sample numbers).
+  const [counts, setCounts] = useState(null);
+  const [unreadContacts, setUnreadContacts] = useState(null);
+  useEffect(() => {
+    fetchAdminPendingCounts().then(setCounts).catch(() => setCounts(null));
+    api
+      .get('/contacts', { params: { status: 'Unread', limit: 1 } })
+      .then((res) => setUnreadContacts(typeof res.data?.total === 'number' ? res.data.total : null))
+      .catch(() => setUnreadContacts(null));
+  }, []);
+  const show = (n) => (typeof n === 'number' ? n : '–');
   const [widgets, setWidgets] = useState(getWidgetPrefs);
   const [manageOpen, setManageOpen] = useState(false);
 
@@ -165,16 +175,16 @@ const AdminDashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Link to="/admin/vendors" className="admin-mini-card admin-mini-mint">
-          <strong>{vendors?.length || 0}</strong>
-          <span>Marketplace stores</span>
+        <Link to="/admin/marketplace/unverified-vendors" className="admin-mini-card admin-mini-mint">
+          <strong>{show(counts?.pendingVendors)}</strong>
+          <span>Seller join requests</span>
         </Link>
         <Link to="/admin/orders" className="admin-mini-card admin-mini-peach">
           <strong>{stats.pendingOrders}</strong>
           <span>Unpaid orders needing attention</span>
         </Link>
         <Link to="/admin/contacts" className="admin-mini-card admin-mini-lilac">
-          <strong>4</strong>
+          <strong>{show(unreadContacts)}</strong>
           <span>New contact messages</span>
         </Link>
       </div>

@@ -67,12 +67,13 @@ export const adminNav = [
     title: 'Marketplace',
     icon: Store,
     children: [
-      { title: 'Reports', path: '/admin/marketplaces/reports' },
+      // New seller sign-ups waiting for approval: first, so it is easy to find.
+      { title: 'Seller join requests', path: '/admin/marketplace/unverified-vendors', badgeKey: 'pendingVendors' },
+      { title: 'Active vendors', path: '/admin/marketplace/active-vendors' },
+      { title: 'Blocked vendors', path: '/admin/marketplace/blocked-vendors' },
       { title: 'Stores', path: '/admin/marketplaces/stores' },
       { title: 'Withdrawals', path: '/admin/marketplaces/withdrawals', badgeKey: 'pendingPayouts' },
-      { title: 'Active vendors', path: '/admin/marketplace/active-vendors' },
-      { title: 'Unverified vendors', path: '/admin/marketplace/unverified-vendors', badgeKey: 'pendingVendors' },
-      { title: 'Blocked vendors', path: '/admin/marketplace/blocked-vendors' },
+      { title: 'Reports', path: '/admin/marketplaces/reports' },
     ],
   },
   { id: 'pages', title: 'Pages', path: '/admin/pages', icon: FileText },

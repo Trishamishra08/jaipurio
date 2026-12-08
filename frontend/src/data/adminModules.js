@@ -293,7 +293,7 @@ export const ADMIN_MODULES = [
   {
     path: '/admin/marketplace/unverified-vendors',
     id: 'unverified-vendors',
-    title: 'Unverified vendors',
+    title: 'Seller join requests',
     columns: [
       { key: 'name', label: 'Store' },
       { key: 'owner', label: 'Owner' },
