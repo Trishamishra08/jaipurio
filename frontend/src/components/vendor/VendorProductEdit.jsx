@@ -71,12 +71,26 @@ async function uploadFilesToServer(files) {
   if (!files?.length) return [];
   const formData = new FormData();
   files.forEach((file) => formData.append('documents', file));
-  const res = await api.post('/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  let res;
+  try {
+    res = await api.post('/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000, // phone photos on mobile data can be slow
+    });
+  } catch (err) {
+    // Show the server's reason, not "Request failed with status code …".
+    throw new Error(`Image upload failed: ${err?.parsedMessage || err?.message || 'please try again'}`);
+  }
   if (res.data?.success && Array.isArray(res.data.data)) return res.data.data;
   throw new Error(res.data?.message || 'Image upload failed');
 }
+
+/** Shipping size/weight: digits and one decimal point only (e.g. 1700, 60.96). */
+const numbersOnly = (value) => {
+  const cleaned = String(value).replace(/[^0-9.]/g, '');
+  const dot = cleaned.indexOf('.');
+  return dot === -1 ? cleaned : cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, '');
+};
 
 export const VendorProductEdit = ({ productId: productIdProp }) => {
   const navigate = useNavigate();
@@ -310,10 +324,10 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         setStockStatus(product.stockStatus || 'In Stock');
         setStorehouseManagement(product.trackQuantity !== false);
         setRejectReason(product.rejectReason || '');
-        setWeight(String(product.weight ?? ''));
-        setLength(String(product.length ?? ''));
-        setWidth(String(product.width ?? ''));
-        setHeight(String(product.height ?? ''));
+        setWeight(numbersOnly(product.weight ?? ''));
+        setLength(numbersOnly(product.length ?? ''));
+        setWidth(numbersOnly(product.width ?? ''));
+        setHeight(numbersOnly(product.height ?? ''));
         setMinOrderQty(String(product.minQty ?? 0));
         setMaxOrderQty(String(product.maxQty ?? 0));
         setSpecTable(
@@ -1087,8 +1101,10 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
                   <label className="block text-[11px] text-slate-600 mb-1">Weight (g)</label>
                   <input
                     type="text"
+                    inputMode="decimal"
+                    placeholder="0"
                     value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
+                    onChange={(e) => setWeight(numbersOnly(e.target.value))}
                     className="w-full border border-slate-300 rounded-md py-1 px-2.5 text-xs"
                   />
                 </div>
@@ -1096,8 +1112,10 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
                   <label className="block text-[11px] text-slate-600 mb-1">Length (cm)</label>
                   <input
                     type="text"
+                    inputMode="decimal"
+                    placeholder="0"
                     value={length}
-                    onChange={(e) => setLength(e.target.value)}
+                    onChange={(e) => setLength(numbersOnly(e.target.value))}
                     className="w-full border border-slate-300 rounded-md py-1 px-2.5 text-xs"
                   />
                 </div>
@@ -1105,8 +1123,10 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
                   <label className="block text-[11px] text-slate-600 mb-1">Wide (cm)</label>
                   <input
                     type="text"
+                    inputMode="decimal"
+                    placeholder="0"
                     value={width}
-                    onChange={(e) => setWidth(e.target.value)}
+                    onChange={(e) => setWidth(numbersOnly(e.target.value))}
                     className="w-full border border-slate-300 rounded-md py-1 px-2.5 text-xs"
                   />
                 </div>
@@ -1114,8 +1134,10 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
                   <label className="block text-[11px] text-slate-600 mb-1">Height (cm)</label>
                   <input
                     type="text"
+                    inputMode="decimal"
+                    placeholder="0"
                     value={height}
-                    onChange={(e) => setHeight(e.target.value)}
+                    onChange={(e) => setHeight(numbersOnly(e.target.value))}
                     className="w-full border border-slate-300 rounded-md py-1 px-2.5 text-xs"
                   />
                 </div>

@@ -29,3 +29,29 @@ test('seller editor: no UI Blocks, all other toolbar tools kept', () => {
   assert.match(ed, /open=\{uiBlocksOpen && !seller\}/);
   assert.match(ed, /\{showUiBlocksHint && !seller \? \(/);
 });
+
+test('seller shipping fields accept numbers only; uploads show the server reason', () => {
+  const page = src('components/vendor/VendorProductEdit.jsx');
+  for (const [v, set] of [['weight', 'setWeight'], ['length', 'setLength'], ['width', 'setWidth'], ['height', 'setHeight']]) {
+    const flat = page.replace(/\s+/g, ' ');
+    assert.ok(
+      flat.includes(`inputMode="decimal" placeholder="0" value={${v}} onChange={(e) => ${set}(numbersOnly(e.target.value))}`),
+      v
+    );
+  }
+  assert.match(page, /await api\.post\('\/upload', formData/);
+  assert.match(page, /Image upload failed: \$\{err\?\.parsedMessage/);
+  assert.match(src('components/admin/ecommerce/AdminCkEditor.jsx'), /Upload failed: \$\{err\?\.parsedMessage/);
+});
+
+test('numbersOnly keeps digits and the first decimal point', () => {
+  const page = src('components/vendor/VendorProductEdit.jsx');
+  const body = page.slice(page.indexOf('const numbersOnly = (value) => {'), page.indexOf('};', page.indexOf('const numbersOnly = (value) => {')) + 2);
+  // eslint-disable-next-line no-new-func
+  const numbersOnly = new Function(`${body}; return numbersOnly;`)();
+  assert.equal(numbersOnly('1,700g'), '1700');
+  assert.equal(numbersOnly('60.96.5cm'), '60.965');
+  assert.equal(numbersOnly('abc'), '');
+  assert.equal(numbersOnly('-76.2'), '76.2');
+  assert.equal(numbersOnly(0), '0');
+});

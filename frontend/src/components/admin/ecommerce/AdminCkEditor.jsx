@@ -64,9 +64,16 @@ const SELLER_UPLOAD_PATH = '/upload';
 const uploadFileToApi = async (file, uploadPath = ADMIN_UPLOAD_PATH) => {
   const formData = new FormData();
   formData.append('documents', file);
-  const res = await api.post(uploadPath, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  let res;
+  try {
+    res = await api.post(uploadPath, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,
+    });
+  } catch (err) {
+    // Show the server's reason, not "Request failed with status code …".
+    throw new Error(`Upload failed: ${err?.parsedMessage || err?.message || 'please try again'}`);
+  }
   const data = res.data?.data;
   const first = Array.isArray(data) ? data[0] : data;
   const url = typeof first === 'string' ? first : first?.url;
