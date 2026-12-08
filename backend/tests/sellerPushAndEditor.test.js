@@ -55,3 +55,11 @@ test('numbersOnly keeps digits and the first decimal point', () => {
   assert.equal(numbersOnly('-76.2'), '76.2');
   assert.equal(numbersOnly(0), '0');
 });
+
+test('seller add product: Status + Publish last on phones, FAQ Add stays in its card', () => {
+  const page = src('components/vendor/VendorProductEdit.jsx');
+  assert.match(page, /<div className="lg:col-span-4 flex flex-col gap-4">/);
+  assert.match(page, /\{\/\* Card: Publish Actions[^*]*\*\/\}\s*<div className="order-12 lg:order-none /);
+  assert.match(page, /\{\/\* Card: Status[^*]*\*\/\}\s*<div className="order-11 lg:order-none /);
+  assert.match(page, /className="flex-1 min-w-0 w-full truncate border/);
+});

@@ -1523,7 +1523,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
               <select
                 value={selectedLibraryFaqId}
                 onChange={(e) => setSelectedLibraryFaqId(e.target.value)}
-                className="flex-1 border border-slate-300 rounded-md py-1.5 px-2.5 text-xs bg-white"
+                className="flex-1 min-w-0 w-full truncate border border-slate-300 rounded-md py-1.5 px-2.5 text-xs bg-white"
               >
                 <option value="">Select from existing FAQs…</option>
                 {faqLibrary.map((f) => (
@@ -1534,7 +1534,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
                 type="button"
                 onClick={handleAddFromLibrary}
                 disabled={!selectedLibraryFaqId}
-                className="text-xs font-semibold border border-slate-300 hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-md disabled:opacity-50"
+                className="shrink-0 text-xs font-semibold border border-slate-300 hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-md disabled:opacity-50"
               >
                 Add
               </button>
@@ -1704,9 +1704,9 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         {/* ========================================================================= */}
         {/* RIGHT SIDEBAR COLUMN (4 cols)                                             */}
         {/* ========================================================================= */}
-        <div className="lg:col-span-4 space-y-4">
-          {/* Card: Publish Actions */}
-          <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2.5">
+        <div className="lg:col-span-4 flex flex-col gap-4">
+          {/* Card: Publish Actions (last on phones, first on desktop) */}
+          <div className="order-12 lg:order-none bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2.5">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">
               Publish
             </h4>
@@ -1743,8 +1743,8 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
             </div>
           </div>
 
-          {/* Card: Status */}
-          <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
+          {/* Card: Status (just above Publish on phones) */}
+          <div className="order-11 lg:order-none bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
               Status<span className="text-red-500">*</span>
             </label>
