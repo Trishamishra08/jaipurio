@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FiLock, FiCheckCircle, FiEye, FiEyeOff } from 'react-icons/fi';
 import { Smartphone } from 'lucide-react';
 import { useShop } from '../../context/ShopContext';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { syncPush } from '../../services/pushNotificationService';
 import api from '../../utils/api';
 import AuthFrame from './AuthFrame';
@@ -36,6 +36,17 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const [notification, setNotification] = useState(null);
+  // Already signed in when this page opens (e.g. the app starts on /login): go on without
+  // drawing the login form first. The effect below used to redirect only after the form
+  // had shown, so the app flashed the login page before home.
+  const [signedInOnOpen] = useState(() => {
+    if (isAdminPath) return false;
+    try {
+      return isAuthenticated || Boolean(localStorage.getItem('customer_token'));
+    } catch {
+      return isAuthenticated;
+    }
+  });
 
   useEffect(() => {
     if (isAuthenticated && !isAdminPath) {
@@ -169,6 +180,10 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  if (signedInOnOpen) {
+    return <Navigate to={resolveRedirect(location.state?.from, '/')} replace />;
+  }
 
   return (
     <>

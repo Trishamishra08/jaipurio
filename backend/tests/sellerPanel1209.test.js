@@ -32,3 +32,12 @@ test('seller header search opens the Products page filtered by name or SKU', () 
   assert.match(products, /const query = \(params\.get\('q'\) \|\| ''\)\.trim\(\);/);
   assert.match(products, /item\.sku/);
 });
+
+test('app opened on /login while signed in goes straight on, without drawing the login form', () => {
+  const auth = read('frontend/src/components/user/Auth.jsx');
+  assert.match(auth, /const \[signedInOnOpen\] = useState\(\(\) => \{/);
+  assert.match(auth, /localStorage\.getItem\('customer_token'\)/);
+  assert.match(auth, /if \(signedInOnOpen\) \{\s*return <Navigate to=\{resolveRedirect\(location\.state\?\.from, '\/'\)\} replace \/>;/);
+  // The early return sits after every hook (hooks must run in the same order each render).
+  assert.ok(auth.indexOf('if (signedInOnOpen)') > auth.lastIndexOf('useEffect('));
+});
