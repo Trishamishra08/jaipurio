@@ -40,7 +40,7 @@ Run `npm test --prefix backend` before every pull request. There is no frontend 
 
 - Secrets only in server env (Coolify). Nothing secret in `VITE_*`: every `VITE_*` value is public in the browser bundle.
 - `JWT_ACCESS_SECRET` also encrypts the payment-gateway keys saved in admin. Never rotate it casually (see `DEPLOY_COOLIFY.md`).
-- `USE_DEFAULT_OTP` must be `false` anywhere real customers log in (`backend/tests/otpMode.test.js`).
+- `USE_DEFAULT_OTP` must be `false` anywhere real customers log in (`backend/tests/otpMode.test.js`). On production it is ignored; the fixed OTP `989898` works only for the team test numbers in `OTP_TEST_NUMBERS` (max 10, owner's yes 9 Dec 2026). Never add a customer's number there.
 - No production source maps: keep `build.sourcemap` unset/false in `frontend/vite.config.js` (guarded by a test).
 - Admin and vendor routes are checked on the server (`backend/middlewares/`), never by hiding a link.
 - Public and API routes are rate limited (`express-rate-limit`); keep limits on any new public route.

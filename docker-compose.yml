@@ -71,6 +71,8 @@ services:
       # App
       FRONTEND_URL: ${FRONTEND_URL:-}
       USE_DEFAULT_OTP: ${USE_DEFAULT_OTP:-false}
+      # Team test numbers that may log in with the fixed OTP on the live site (comma separated, max 10)
+      OTP_TEST_NUMBERS: ${OTP_TEST_NUMBERS:-}
       OTP_EXPIRY_MINUTES: ${OTP_EXPIRY_MINUTES:-}
       WITHDRAWAL_FEE_RATE: ${WITHDRAWAL_FEE_RATE:-}
 

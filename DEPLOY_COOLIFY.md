@@ -53,7 +53,8 @@ Coolify lists every variable from `docker-compose.yml` in the **Environment Vari
 | Variable | Set to |
 |---|---|
 | `FRONTEND_URL` | `https://jaipurio.in` |
-| `USE_DEFAULT_OTP` | `false`. With `true`, every login OTP is `989898` and no SMS is sent. |
+| `USE_DEFAULT_OTP` | `false`. Ignored on production (outside production, `true` makes every login OTP `989898`). |
+| `OTP_TEST_NUMBERS` | Team test numbers, comma separated, max 10 (e.g. `8839044030,9xxxxxxxxx`). Only these log in with OTP `989898` and get no SMS; every other number needs the real SMS OTP. Never a customer's number. |
 | `SMS_INDIA_HUB_*`, `SMS_BRAND_NAME` | Needed for real OTP SMS when `USE_DEFAULT_OTP=false` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Live keys (`rzp_live_…`) when taking real payments |
 | `CLOUDINARY_*` | Needed for image uploads |

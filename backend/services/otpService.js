@@ -6,9 +6,27 @@ const axios = require('axios');
 const STATIC_OTP = '989898';
 // Never in production (5 Dec 2026): a known number + known OTP is a login for anyone.
 const TEST_MOBILE = '9999988888';
-const isStaticOtpMode = (mobile) =>
-  process.env.NODE_ENV !== 'production' &&
-  (process.env.USE_DEFAULT_OTP === 'true' || String(mobile) === TEST_MOBILE);
+const last10 = (m) => String(m || '').replace(/\D/g, '').slice(-10);
+
+/**
+ * Team test numbers that may use the fixed OTP on the live site (owner's yes, 9 Dec 2026):
+ * env OTP_TEST_NUMBERS, comma separated, at most 10. Only these numbers; every other number
+ * (all real customers) still needs the SMS OTP. Never put a customer's number here.
+ */
+const otpTestNumbers = () =>
+  String(process.env.OTP_TEST_NUMBERS || '')
+    .split(',')
+    .map(last10)
+    .filter((n) => /^[6-9]\d{9}$/.test(n))
+    .slice(0, 10);
+
+const isStaticOtpMode = (mobile) => {
+  if (process.env.NODE_ENV === 'production') {
+    const n = last10(mobile);
+    return n.length === 10 && otpTestNumbers().includes(n);
+  }
+  return process.env.USE_DEFAULT_OTP === 'true' || String(mobile) === TEST_MOBILE;
+};
 
 /**
  * Build DLT-approved OTP message.
@@ -109,4 +127,5 @@ module.exports = {
   STATIC_OTP,
   TEST_MOBILE,
   isStaticOtpMode,
+  otpTestNumbers,
 };
