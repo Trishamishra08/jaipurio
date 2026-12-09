@@ -29,6 +29,9 @@ const nextIncompleteCode = async (IncompleteOrder) => {
 const serializeProduct = (product, inventory) => {
   const p = product.toObject ? product.toObject() : { ...product };
   const stock = inventory ? Number(inventory.stock) : Number(p.stock || 0);
+  // No Inventory row and no stock field: the count was never entered (the Sep 2026 catalogue
+  // import). That is not "0 left": availability then follows the saved stockStatus.
+  const stockCounted = Boolean(inventory) || (p.stock !== undefined && p.stock !== null);
   const trackQuantity = inventory?.trackQuantity ?? p.trackQuantity ?? true;
   const lifecycle = p.lifecycle || legacyStatusToLifecycle(p.status, p.published);
   const materialAttr = (p.attributes || []).find((a) => a?.name === 'Material');
@@ -45,6 +48,7 @@ const serializeProduct = (product, inventory) => {
     stock,
     warehouse: inventory?.warehouse || p.warehouse || 'Jaipur WH-1',
     trackQuantity,
+    stockCounted,
     stockStatus: p.stockStatus || stockStatusFromQty(stock, trackQuantity),
     lowStock: trackQuantity && stock > 0 && stock < LOW_STOCK_THRESHOLD,
     material: materialAttr?.value || '',

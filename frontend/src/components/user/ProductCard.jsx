@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Star, ShoppingBag } from 'lucide-react';
+import { Heart, Star, ShoppingBag, Minus, Plus } from 'lucide-react';
 import { useShop } from '../../context/ShopContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { productPath, isProductAvailable } from '../../utils/storefrontProduct';
@@ -28,7 +28,7 @@ const getBadge = (product) => {
  * no hover, so they keep the small cart button next to the price.
  */
 const ProductCard = ({ product }) => {
-  const { addToCart, toggleWishlist, isInWishlist } = useShop();
+  const { addToCart, updateQuantity, removeFromCart, cart, toggleWishlist, isInWishlist } = useShop();
   const navigate = useNavigate();
   const isLiked = isInWishlist(product._id);
   const badge = getBadge(product);
@@ -37,10 +37,24 @@ const ProductCard = ({ product }) => {
       ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
       : 0;
   const inStock = isProductAvailable(product);
+  const minQty = product.minQty > 1 ? Number(product.minQty) : 1;
+  // Once the product is in the bag the card shows − qty + (it used to add 1 more on every tap
+  // without showing how many were in the bag).
+  const line = (cart || []).find((item) => String(item._id ?? item.id) === String(product._id ?? product.id));
+  const inBag = Number(line?.quantity) || 0;
   const add = (e) => {
     e.stopPropagation();
     if (!inStock) return;
-    addToCart(product, product.minQty > 1 ? product.minQty : 1);
+    addToCart(product, minQty);
+  };
+  const plus = (e) => {
+    e.stopPropagation();
+    updateQuantity(line._id ?? line.id, 1);
+  };
+  const minus = (e) => {
+    e.stopPropagation();
+    if (inBag - 1 < minQty) removeFromCart(line._id ?? line.id);
+    else updateQuantity(line._id ?? line.id, -1);
   };
 
   return (
@@ -77,7 +91,7 @@ const ProductCard = ({ product }) => {
         </button>
 
         {/* Hover add-to-cart bar (pointer devices) */}
-        {inStock && <button
+        {inStock && !inBag && <button
           onClick={add}
           className="hidden md:flex absolute inset-x-2 bottom-2 z-10 items-center justify-center gap-1.5 rounded-lg bg-[#F5B82E] hover:bg-[#E9A915] text-[#2B1E1A] text-[12px] font-bold py-2 shadow-md translate-y-[130%] opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300"
           aria-label="Add to cart"
@@ -115,14 +129,39 @@ const ProductCard = ({ product }) => {
             )}
           </div>
 
-          <button
-            onClick={add}
-            disabled={!inStock}
-            className="md:hidden disabled:opacity-40 w-7 h-7 shrink-0 rounded-[6px] bg-[#354B35] text-white flex items-center justify-center shadow-sm"
-            aria-label={inStock ? 'Add to cart' : 'Out of stock'}
-          >
-            <ShoppingBag size={16} strokeWidth={2} />
-          </button>
+          {inBag > 0 ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="shrink-0 flex items-center rounded-[6px] border border-[#354B35] overflow-hidden shadow-sm"
+            >
+              <button
+                type="button"
+                onClick={minus}
+                className="w-7 h-7 flex items-center justify-center bg-[#354B35] text-white active:opacity-80"
+                aria-label={inBag - 1 < minQty ? 'Remove from cart' : 'Decrease quantity'}
+              >
+                <Minus size={14} strokeWidth={2.4} />
+              </button>
+              <span className="min-w-[26px] px-1 text-center text-[12px] font-bold text-[#2B1E1A]" aria-live="polite">{inBag}</span>
+              <button
+                type="button"
+                onClick={plus}
+                className="w-7 h-7 flex items-center justify-center bg-[#354B35] text-white active:opacity-80"
+                aria-label="Increase quantity"
+              >
+                <Plus size={14} strokeWidth={2.4} />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={add}
+              disabled={!inStock}
+              className="md:hidden disabled:opacity-40 w-7 h-7 shrink-0 rounded-[6px] bg-[#354B35] text-white flex items-center justify-center shadow-sm"
+              aria-label={inStock ? 'Add to cart' : 'Out of stock'}
+            >
+              <ShoppingBag size={16} strokeWidth={2} />
+            </button>
+          )}
         </div>
       </div>
     </div>

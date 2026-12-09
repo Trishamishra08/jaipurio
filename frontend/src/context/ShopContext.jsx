@@ -250,15 +250,12 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
   const wishlistCount = wishlist.length;
 
   const addToCart = (product, quantity = 1) => {
-    setCart(prev => {
-      const existingIndex = prev.findIndex(item => item._id === product._id);
+    setCart((prev) => {
+      const existingIndex = prev.findIndex((item) => item._id === product._id);
       if (existingIndex > -1) {
-        const updated = [...prev];
-        updated[existingIndex].quantity += quantity;
-        return updated;
-      } else {
-        return [...prev, { ...product, quantity }];
+        return prev.map((item, i) => (i === existingIndex ? { ...item, quantity: item.quantity + quantity } : item));
       }
+      return [...prev, { ...product, quantity }];
     });
   };
 

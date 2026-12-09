@@ -104,7 +104,7 @@ const RETURN_DAYS = 14;
 /** Same rule as productController isProductAvailable: out when marked so, or tracked stock is 0 with no variant stock. */
 const productInStock = (p) => {
   if (String(p.stockStatus || '').toLowerCase().includes('out')) return false;
-  if (p.trackQuantity !== true) return true;
+  if (p.trackQuantity !== true || p.stockCounted === false) return true;
   if (Number(p.stock) > 0) return true;
   return (p.variants || []).some((v) => v && v.status !== 'Draft' && Number(v.stock) > 0);
 };
@@ -180,8 +180,8 @@ async function offerFacts(p, m) {
       if (inv) {
         p.stock = Number(inv.stock) || 0;
         if (typeof inv.trackQuantity === 'boolean') p.trackQuantity = inv.trackQuantity;
-      } else if (p.trackQuantity === true && p.stock == null) {
-        p.stock = 0;
+      } else if (p.stock == null) {
+        p.stockCounted = false; // count never entered: not "0 left" (same rule as the API)
       }
     }
     if (!out.sellerName && p.vendor && m.Vendor && mongoose.Types.ObjectId.isValid(String(p.vendor))) {

@@ -163,7 +163,7 @@ export function isProductAvailable(p) {
   if (!p) return false;
   if (typeof p.available === 'boolean') return p.available;
   if (String(p.stockStatus || '').toLowerCase().includes('out')) return false;
-  if (p.trackQuantity !== true || p.stock == null) return true;
+  if (p.trackQuantity !== true || p.stock == null || p.stockCounted === false) return true;
   if (Number(p.stock) > 0) return true;
   return (p.variants || []).some((v) => v && v.status !== 'Draft' && Number(v.stock) > 0);
 }

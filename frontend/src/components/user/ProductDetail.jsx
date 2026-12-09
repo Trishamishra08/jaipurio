@@ -919,7 +919,7 @@ const ProductDetail = () => {
 
             {/* Quantity + Add to Cart + Buy Now Buttons (matching Image 5) */}
             <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-3">
+              {!outOfStock && <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold text-gray-700">Quantity:</span>
                 <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden bg-white shadow-xs">
                   <button
@@ -938,7 +938,7 @@ const ProductDetail = () => {
                     <Plus size={14} />
                   </button>
                 </div>
-              </div>
+              </div>}
               {qtyMsg && <p className="text-xs font-medium text-red-600 -mt-1">{qtyMsg}</p>}
 
               {/* Action Buttons */}

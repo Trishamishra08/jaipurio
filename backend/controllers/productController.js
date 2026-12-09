@@ -155,7 +155,8 @@ const CARD_SELECT = 'name title slug image images iconImage price salePrice oldP
 /** Out of stock when marked so, or when stock is tracked, the count is 0 and no variant has stock. */
 const isProductAvailable = (p) => {
   if (String(p.stockStatus || '').toLowerCase().includes('out')) return false;
-  if (p.trackQuantity === false) return true;
+  // Not tracked, or tracked but the count was never entered: follow stockStatus (checked above).
+  if (p.trackQuantity === false || p.stockCounted === false) return true;
   if (Number(p.stock) > 0) return true;
   return (p.variants || []).some((v) => v && v.status !== 'Draft' && Number(v.stock) > 0);
 };

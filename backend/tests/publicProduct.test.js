@@ -32,3 +32,17 @@ test('view=card keeps only card fields and the first image', () => {
   assert.equal(out.salePrice, 400);
   assert.equal(out.slug, 'vase');
 });
+
+test('stock never entered (no Inventory row, no stock field) is not "0 left": follows stockStatus', () => {
+  const { serializeProduct } = require('../utils/marketplace');
+  const imported = { _id: 'p9', name: 'Vase', price: 500, trackQuantity: true, stockStatus: 'In Stock' };
+  const s = serializeProduct(imported, null);
+  assert.equal(s.stockCounted, false);
+  assert.equal(toPublicProduct(s).available, true);
+  // Marked out of stock still wins.
+  assert.equal(toPublicProduct(serializeProduct({ ...imported, stockStatus: 'Out of Stock' }, null)).available, false);
+  // A real count of 0 (Inventory row) stays out of stock.
+  const counted = serializeProduct({ ...imported, stockStatus: undefined }, { stock: 0, trackQuantity: true });
+  assert.equal(counted.stockCounted, true);
+  assert.equal(toPublicProduct(counted).available, false);
+});

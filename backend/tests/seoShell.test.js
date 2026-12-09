@@ -271,3 +271,11 @@ test('product schema: price is what checkout charges, real stock, seller store n
   assert.equal(ld2.offers.availability, 'https://schema.org/InStock');
   assert.equal(ld2.offers.shippingDetails, undefined, 'no settings, no shipping details');
 });
+
+test('product schema: stock never entered (no Inventory row) is InStock when the product says In Stock', async () => {
+  const product = { _id: 'p2', name: 'Mitti Matka', slug: 'mitti-matka', description: 'x', price: 800, trackQuantity: true, stockStatus: 'In Stock', reviews: 0, seo: {} };
+  const m = fakeModels({ product });
+  m.Inventory = { findOne: () => query(null) };
+  const ld = (await pageFor('/products/mitti-matka', m)).jsonLd[0];
+  assert.equal(ld.offers.availability, 'https://schema.org/InStock');
+});
