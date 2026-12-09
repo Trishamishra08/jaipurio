@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ShopProvider } from './context/ShopContext';
 import AdsenseInjector from './components/shared/AdsenseInjector';
 import Ga4Tracker from './components/tracking/Ga4Tracker';
@@ -65,6 +65,12 @@ const AdminEcommerceProducts = lazy(() => import('./components/admin/ecommerce/A
 const AdminOrderApproval = lazy(() => import('./components/admin/ecommerce/AdminOrderApproval'));
 const VendorOrderApproval = lazy(() => import('./components/vendor/VendorOrderApproval'));
 const AdminEcommerceProductEdit = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductEdit'));
+// A fresh form per product: without the key, going from one product (or from an edit page)
+// to another kept the previous product's fields on screen, so "Create" opened pre-filled.
+const FreshProductEdit = () => {
+  const { id } = useParams();
+  return <AdminEcommerceProductEdit key={id} />;
+};
 const AdminEcommerceProductPrices = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductPrices'));
 const AdminEcommerceProductInventory = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductInventory'));
 const AdminEcommerceProductCategories = lazy(() => import('./components/admin/ecommerce/AdminEcommerceProductCategories'));
@@ -315,8 +321,8 @@ function App() {
           <Route path="/admin/ecommerce/invoices" element={<AdminEcommerceInvoices />} />
           <Route path="/admin/ecommerce/products" element={<AdminEcommerceProducts />} />
           <Route path="/admin/ecommerce/pending-products" element={<AdminEcommerceProducts pendingOnly />} />
-          <Route path="/admin/ecommerce/products/edit/:id" element={<AdminEcommerceProductEdit />} />
-          <Route path="/admin/ecommerce/products/create" element={<AdminEcommerceProductEdit />} />
+          <Route path="/admin/ecommerce/products/edit/:id" element={<FreshProductEdit />} />
+          <Route path="/admin/ecommerce/products/create" element={<AdminEcommerceProductEdit key="create" />} />
           <Route path="/admin/ecommerce/product-prices" element={<AdminEcommerceProductPrices />} />
           <Route path="/admin/ecommerce/product-inventory" element={<AdminEcommerceProductInventory />} />
           <Route path="/admin/ecommerce/product-categories" element={<AdminEcommerceProductCategories />} />

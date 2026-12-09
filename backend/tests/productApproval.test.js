@@ -22,6 +22,13 @@ test('reject needs a reason; no default reason is invented', () => {
   assert.doesNotMatch(ctrl, /Needs better images/);
 });
 
+test('approving or rejecting from the edit page (Status + Save) also tells the seller', () => {
+  const body = ctrl.slice(ctrl.indexOf('const updateProduct = async'));
+  assert.match(body, /const wasLifecycle = product\.lifecycle;/);
+  assert.match(body, /req\.user\.role === 'admin' && product\.vendor && product\.lifecycle !== wasLifecycle\s*&& \['Published', 'Rejected'\]\.includes\(product\.lifecycle\)/);
+  assert.match(body, /event: 'vendor\.product_status',\s*to: \{ vendorId: product\.vendor \}/);
+});
+
 test('product list has Approve / Reject, and a separate Pending products page exists', () => {
   assert.match(list, /setStatus\(row, 'Published'\)/);
   assert.match(list, /setStatus\(row, 'Rejected'\)/);

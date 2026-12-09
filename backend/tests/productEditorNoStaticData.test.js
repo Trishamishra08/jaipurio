@@ -81,3 +81,12 @@ test('no made-up warehouse', () => {
   const { serializeProduct } = require('../utils/marketplace');
   assert.equal(serializeProduct({ _id: 'x', name: 'n' }, null).warehouse, '');
 });
+
+test('create and each product get a fresh form (no fields carried over from the last product)', () => {
+  const app = read('frontend/src/App.jsx');
+  assert.match(app, /path="\/admin\/ecommerce\/products\/edit\/:id" element=\{<FreshProductEdit \/>\}/);
+  assert.match(app, /return <AdminEcommerceProductEdit key=\{id\} \/>;/);
+  assert.match(app, /path="\/admin\/ecommerce\/products\/create" element=\{<AdminEcommerceProductEdit key="create" \/>\}/);
+  const sellerPage = read('frontend/src/components/vendor/VendorAddProduct.jsx');
+  assert.match(sellerPage, /<VendorProductEdit key=\{id \|\| 'create'\} productId=\{id\} \/>/);
+});

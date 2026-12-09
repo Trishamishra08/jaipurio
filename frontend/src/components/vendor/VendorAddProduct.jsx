@@ -12,7 +12,8 @@ const VendorAddProduct = () => {
       hint="Required: Title, SKU, Category, Price, Stock, and at least one image. Save draft or submit for admin review."
       extra={<Link to="/vendor/products" className="admin-btn-light">Back to products</Link>}
     >
-      <VendorProductEdit productId={id} />
+      {/* key: a fresh form per product, so "Add product" never shows the last product's fields */}
+      <VendorProductEdit key={id || 'create'} productId={id} />
     </VendorPage>
   );
 };

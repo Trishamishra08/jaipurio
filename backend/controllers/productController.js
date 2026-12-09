@@ -991,6 +991,7 @@ const updateProduct = async (req, res) => {
       flow.status = 'pending';
     }
 
+    const wasLifecycle = product.lifecycle;
     product = await Product.findByIdAndUpdate(req.params.id, flow, {
       new: true,
       runValidators: true
@@ -1003,6 +1004,21 @@ const updateProduct = async (req, res) => {
     const productWithStock = await injectStock(product);
     invalidateCatalog('products').catch(() => {});
     res.status(200).json({ success: true, data: productWithStock });
+
+    // Admin approves or rejects from the edit page (Status + Save): tell the seller,
+    // exactly as the Approve / Reject buttons do.
+    if (req.user.role === 'admin' && product.vendor && product.lifecycle !== wasLifecycle
+      && ['Published', 'Rejected'].includes(product.lifecycle)) {
+      const approved = product.lifecycle === 'Published';
+      notify({
+        event: 'vendor.product_status',
+        to: { vendorId: product.vendor },
+        data: { productName: product.title || product.name, status: approved ? 'approved and live' : 'rejected', note: approved ? '' : product.rejectReason || '' },
+        overrides: { type: approved ? 'success' : 'alert' },
+        relatedId: product._id,
+        relatedModel: 'Product',
+      });
+    }
   } catch (error) {
     const problem = productSaveProblem(error);
     res.status(problem ? 400 : 500).json({ success: false, message: problem || error.message });
