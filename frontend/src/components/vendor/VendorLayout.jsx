@@ -18,6 +18,15 @@ import PushPermissionPrompt from '../shared/PushPermissionPrompt';
 const VendorLayout = () => {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 1024);
+  // Header search: finds the seller's own products (by name or SKU) on the Products page.
+  const [searchText, setSearchText] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const runSearch = (e) => {
+    e.preventDefault();
+    const q = searchText.trim();
+    navigate(q ? `/vendor/products?q=${encodeURIComponent(q)}` : '/vendor/products');
+    setMobileSearchOpen(false);
+  };
 
   const handleSignOut = async () => {
     // Remove this device from the seller's push list while the login is still valid.
@@ -293,20 +302,25 @@ const VendorLayout = () => {
             </button>
             <h2 className="block text-[13px] sm:text-[15px] font-serif font-black text-black shrink-0 tracking-wide uppercase">Vendor Panel</h2>
             <div className="hidden md:flex items-center justify-center flex-1">
-              <div className="relative w-full max-w-md">
+              <form role="search" onSubmit={runSearch} className="relative w-full max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-                <input 
-                  type="text" 
-                  placeholder="Search products, orders..." 
+                <input
+                  type="search"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Search your products by name or SKU"
+                  aria-label="Search your products"
                   className="w-full pl-8 pr-4 py-1.5 bg-white border border-gray-200 rounded-full text-[12px] focus:outline-none focus:ring-1 focus:ring-[#6F241D]/50 focus:border-[#6F241D] transition-all font-sans font-medium text-gray-800 shadow-sm"
                 />
-              </div>
+              </form>
             </div>
           </div>
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             {/* Mobile Search */}
-            <button 
-              onClick={() => window.showVendorToast?.('Search overlay coming soon...', 'info')} 
+            <button
+              type="button"
+              aria-label="Search your products"
+              onClick={() => setMobileSearchOpen((open) => !open)}
               className="block md:hidden text-gray-500 hover:text-[#6F241D] transition-colors"
             >
               <Search size={20} />
@@ -425,6 +439,22 @@ const VendorLayout = () => {
             </div>
           </div>
         </header>
+
+        {/* Phone search bar (the header has no room for the box) */}
+        {mobileSearchOpen && (
+          <form role="search" onSubmit={runSearch} className="md:hidden sticky top-14 z-30 bg-white border-b border-gray-100 px-4 py-2 flex gap-2">
+            <input
+              type="search"
+              autoFocus
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Product name or SKU"
+              aria-label="Search your products"
+              className="flex-1 min-w-0 px-3 py-2 border border-gray-200 rounded-full text-[13px] focus:outline-none focus:ring-1 focus:ring-[#6F241D]/50 focus:border-[#6F241D]"
+            />
+            <button type="submit" className="px-4 py-2 rounded-full bg-[#6F241D] text-white text-[12px] font-semibold">Search</button>
+          </form>
+        )}
 
         {/* Content Area */}
         <div className="p-4 md:p-5 lg:p-6 min-h-[calc(100vh-56px)]">

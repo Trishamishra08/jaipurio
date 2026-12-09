@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FiEdit2, FiTrash2, FiPackage } from 'react-icons/fi';
 import VendorPage from './VendorPage';
 import { fetchVendorProducts, deleteProduct } from '../../utils/marketplaceApi';
@@ -99,7 +99,16 @@ const ProductCard = ({ item, onDelete, deleting }) => {
   );
 };
 
+/** Header search (?q=): match the seller's own products by name or SKU. */
+const matchesSearch = (item, q) => {
+  if (!q) return true;
+  const hay = `${item.title || ''} ${item.name || ''} ${item.sku || ''}`.toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every((word) => hay.includes(word));
+};
+
 const VendorProducts = () => {
+  const [params] = useSearchParams();
+  const query = (params.get('q') || '').trim();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -128,6 +137,8 @@ const VendorProducts = () => {
     }
   };
 
+  const shown = items.filter((item) => matchesSearch(item, query));
+
   return (
     <VendorPage
       title="Products"
@@ -137,15 +148,27 @@ const VendorProducts = () => {
       {error ? (
         <div className="mb-3 rounded-md border border-red-200 bg-red-50 text-red-700 text-xs p-3">{error}</div>
       ) : null}
+      {query && !loading ? (
+        <div className="mb-3 flex items-center justify-between gap-2 text-xs text-slate-600">
+          <span>
+            {shown.length} result{shown.length === 1 ? '' : 's'} for <strong>&ldquo;{query}&rdquo;</strong>
+          </span>
+          <Link to="/vendor/products" className="font-semibold text-[#6F241D] hover:underline">Clear search</Link>
+        </div>
+      ) : null}
       {loading ? (
         <p className="text-xs text-slate-500">Loading your products…</p>
       ) : items.length === 0 ? (
         <div className="admin-card p-6 text-center text-sm text-slate-500">
           You have not added any products yet.
         </div>
+      ) : shown.length === 0 ? (
+        <div className="admin-card p-6 text-center text-sm text-slate-500">
+          No product matches &ldquo;{query}&rdquo;. Search by product name or SKU.
+        </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((item) => (
+          {shown.map((item) => (
             <ProductCard
               key={item._id || item.id}
               item={item}

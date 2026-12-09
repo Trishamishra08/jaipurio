@@ -60,11 +60,6 @@ const VendorStorefront = () => {
             <span>Store description</span>
             <textarea rows={4} value={form.storeDescription} onChange={(e) => setForm((f) => ({ ...f, storeDescription: e.target.value }))} />
           </label>
-          <label className="admin-field">
-            <span>Plan</span>
-            <input value={form.plan} disabled className="bg-slate-50 text-slate-500" />
-          </label>
-          <p className="text-xs text-slate-400">Change your plan from the Settings page. Upgrade applies now; downgrade applies next billing cycle.</p>
           <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={saving}>
             {saving ? 'Saving…' : 'Save storefront'}
           </button>

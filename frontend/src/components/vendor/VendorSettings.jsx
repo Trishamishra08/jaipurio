@@ -2,14 +2,11 @@ import React, { useEffect, useState } from 'react';
 import VendorPage from './VendorPage';
 import api from '../../utils/api';
 
-const PLANS = ['Starter', 'Growth', 'Premium'];
-
 const VendorSettings = () => {
   const [vendor, setVendor] = useState(null);
   const [form, setForm] = useState({
     storeName: '', fullName: '', gstNumber: '',
     accountHolderName: '', bankName: '', accountNumber: '', ifscCode: '',
-    plan: 'Starter',
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -34,7 +31,6 @@ const VendorSettings = () => {
           bankName: v.bankName || '',
           accountNumber: v.accountNumber || '',
           ifscCode: v.ifscCode || '',
-          plan: v.plan || 'Starter',
         });
       })
       .catch((err) => {
@@ -75,7 +71,7 @@ const VendorSettings = () => {
   }
 
   return (
-    <VendorPage title="Settings" hint="KYC stays verified after admin approval. Plan upgrade is immediate; downgrade waits for next billing cycle.">
+    <VendorPage title="Settings" hint="KYC stays verified after admin approval.">
       {loadError && <p className="text-xs text-red-600 mb-3">{loadError}</p>}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div className="admin-card p-4 space-y-3">
@@ -94,15 +90,8 @@ const VendorSettings = () => {
           <label className="admin-field"><span>Account number</span><input value={form.accountNumber} onChange={handleField('accountNumber')} /></label>
           <label className="admin-field"><span>IFSC</span><input value={form.ifscCode} onChange={handleField('ifscCode')} /></label>
         </div>
-        <div className="admin-card p-4 space-y-3 lg:col-span-2">
-          <h2 className="text-sm font-semibold">Vendor subscription plan</h2>
-          <select className="admin-input max-w-xs" value={form.plan} onChange={handleField('plan')}>
-            {PLANS.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-          <p className="text-xs text-slate-500">
-            Plan sets commission rate ({vendor?.commissionRate ?? '—'}%), listing limit, featured credits and support priority.
-            {vendor?.pendingPlan ? ` Downgrade to ${vendor.pendingPlan} takes effect ${vendor.planEffectiveAt ? new Date(vendor.planEffectiveAt).toLocaleDateString('en-IN') : 'next billing cycle'}.` : ''}
-          </p>
+        {/* The plan picker was removed: sellers have no paid plan to choose. */}
+        <div className="lg:col-span-2 flex flex-wrap items-center gap-3">
           <button type="button" className="admin-btn-primary" onClick={handleSave} disabled={saving}>
             {saving ? 'Saving…' : 'Save'}
           </button>

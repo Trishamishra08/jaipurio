@@ -234,6 +234,15 @@ const approveVendor = async (req, res, next) => {
       throw new Error('Vendor not found');
     }
 
+    // Claim the approval atomically: only the request that actually flips the seller to
+    // approved sends "Seller account approved". Repeated clicks (8 arrived within 2 s on
+    // 8 Dec 2026) used to send one notification each.
+    const firstApproval = await Vendor.findOneAndUpdate(
+      { _id: vendor._id, isApproved: { $ne: true } },
+      { $set: { isApproved: true } },
+      { new: false }
+    );
+
     vendor.isApproved = true;
     vendor.kycStatus = 'Verified';
     vendor.bankVerified = true;
@@ -243,8 +252,10 @@ const approveVendor = async (req, res, next) => {
     await vendor.save();
 
     // In-app inbox + Firebase push to the seller's devices (including the device they
-    // registered on the sign-up screen with the pending push token).
-    notify({ event: 'vendor.approved', to: { vendorId: vendor._id }, relatedId: vendor._id, relatedModel: 'Vendor' });
+    // registered on the sign-up screen with the pending push token). Once only.
+    if (firstApproval) {
+      notify({ event: 'vendor.approved', to: { vendorId: vendor._id }, relatedId: vendor._id, relatedModel: 'Vendor' });
+    }
 
     res.status(200).json({
       success: true,
