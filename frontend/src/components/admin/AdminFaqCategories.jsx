@@ -4,6 +4,7 @@ import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { OpButton } from './AdminFaqs';
 import { fetchFaqCategories, updateFaqCategory, deleteFaqCategory } from '../../utils/faqsApi';
+import IdChip from '../shared/IdChip';
 
 const AdminFaqCategories = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const AdminFaqCategories = () => {
   }, [load]);
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <span className="text-slate-500">{categories.findIndex((c) => c.id === row.id) + 1}</span> },
+    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Name',
       accessor: 'name',

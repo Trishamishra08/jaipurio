@@ -5,6 +5,7 @@ import AdminDataTable from './AdminDataTable';
 import { FiEdit2, FiCheck, FiX } from 'react-icons/fi';
 import { fetchAdminProducts } from '../../../utils/marketplaceApi';
 import api from '../../../utils/api';
+import IdChip from '../../shared/IdChip';
 
 const toDateInput = (d) => (d ? String(d).slice(0, 10) : '');
 
@@ -195,7 +196,7 @@ export const AdminEcommerceProductPrices = () => {
       accessor: 'id',
       width: '60px',
       cell: (row) => (
-        <span className="font-semibold text-slate-700">{row.id}</span>
+        <IdChip id={row._id ?? row.id} />
       )
     },
     {

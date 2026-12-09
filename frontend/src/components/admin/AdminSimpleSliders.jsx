@@ -4,6 +4,7 @@ import { FiCopy, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { fetchSliders, deleteSlider, updateSlider } from '../../utils/simpleSlidersApi';
+import IdChip from '../shared/IdChip';
 
 const shortcodeFor = (row) => row.shortcode || `[simple-slider alias="${row.key}"][/simple-slider]`;
 
@@ -39,7 +40,7 @@ const AdminSimpleSliders = () => {
   };
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <span className="text-slate-500">{String(row.id).slice(-4)}</span> },
+    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Name',
       accessor: 'name',

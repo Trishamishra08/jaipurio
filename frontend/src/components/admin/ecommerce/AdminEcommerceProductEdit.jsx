@@ -10,6 +10,7 @@ import { liveEcommerceList, fetchCategoryAttributes } from '../../../utils/ecomm
 import { categoryService } from '../../../services/categoryService';
 import { productPublicBase, productPublicUrl } from '../../../utils/siteUrl';
 import api from '../../../utils/api';
+import { shortId } from '../../../utils/shortId';
 import {
   FiSave,
   FiCheck,
@@ -525,7 +526,9 @@ export const AdminEcommerceProductEdit = () => {
         <Link key="1" to="/admin/ecommerce/products" className="hover:underline">
           PRODUCTS
         </Link>,
-        `EDIT PRODUCT - ${name.slice(0, 50)}...`
+        isCreate
+          ? `NEW PRODUCT${name ? ` - ${name.slice(0, 50)}` : ''}`
+          : `EDIT PRODUCT${mongoId ? ` #${shortId(mongoId)}` : ''} - ${name.slice(0, 50)}${name.length > 50 ? '...' : ''}`
       ]}
     >
       {/* Toast Notification */}

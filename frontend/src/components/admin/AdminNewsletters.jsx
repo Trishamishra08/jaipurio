@@ -3,6 +3,7 @@ import { FiMail, FiTrash2 } from 'react-icons/fi';
 import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import api from '../../utils/api';
+import IdChip from '../shared/IdChip';
 
 const unwrap = (res) => res.data?.data ?? res.data;
 
@@ -78,7 +79,7 @@ const AdminNewsletters = () => {
   }, [load]);
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '70px', cell: (row) => <span className="text-slate-500">{subscribers.findIndex((s) => s.id === row.id) + 1}</span> },
+    { header: 'ID', accessor: 'id', width: '70px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Email',
       accessor: 'email',

@@ -7,6 +7,7 @@ import { fetchAdminDashboardStats, fetchAdminPendingCounts } from '../../utils/a
 import api from '../../utils/api';
 import { blogsList } from '../../utils/blogsApi';
 import PushPermissionPrompt from '../shared/PushPermissionPrompt';
+import IdChip from '../shared/IdChip';
 
 const STAT_CARDS = [
   { key: 'orders', label: 'Orders', icon: ShoppingBag, tone: 'mint' },
@@ -133,7 +134,7 @@ const AdminDashboard = () => {
                   )}
                   {posts.map((post) => (
                     <tr key={post.key}>
-                      <td className="text-slate-400">{post.id}</td>
+                      <td><IdChip id={post.id} /></td>
                       <td>
                         <Link to={post.editId ? `/admin/blogs/edit/${post.editId}` : '/admin/blogs'} className="admin-table-link">
                           {post.name}

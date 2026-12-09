@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import EcommerceLayout from './EcommerceLayout';
 import AdminDataTable from './AdminDataTable';
 import { fetchAdminOrders } from '../../../utils/orderApi';
+import { shortId } from '../../../utils/shortId';
 
 const formatMoney = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 
@@ -94,7 +95,7 @@ export const AdminEcommerceOrders = () => {
           className="font-bold text-blue-600 hover:underline"
           onClick={(e) => e.stopPropagation()}
         >
-          #{row.id}
+          #{shortId(row.id)}
         </Link>
       )
     },

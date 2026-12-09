@@ -10,6 +10,8 @@ import {
   FiX,
   FiFileText,
 } from 'react-icons/fi';
+import IdChip from '../../shared/IdChip';
+import { idMatches } from '../../../utils/shortId';
 
 const FILTER_OPERATORS = [
   { value: 'contains', label: 'Contains' },
@@ -132,9 +134,9 @@ export const AdminDataTable = ({
 
   const filteredData = data.filter((item) => {
     if (searchTerm) {
-      const matchesSearch = Object.values(item).some((val) =>
-        String(val).toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      const matchesSearch =
+        idMatches(item._id ?? item.id, searchTerm) ||
+        Object.values(item).some((val) => String(val).toLowerCase().includes(searchTerm.toLowerCase()));
       if (!matchesSearch) return false;
     }
     return appliedFilters.every((filter) => matchesFilter(item, filter, fieldMetaByKey[filter.field]));
@@ -514,7 +516,11 @@ export const AdminDataTable = ({
                     </td>
                     {columns.map((col, colIdx) => (
                       <td key={colIdx} className={`px-3.5 py-2.5 ${col.className || ''}`}>
-                        {col.cell ? col.cell(row, rowIdx) : row[col.accessor]}
+                        {col.cell
+                          ? col.cell(row, rowIdx)
+                          : col.accessor === 'id'
+                            ? <IdChip id={row._id ?? row.id} />
+                            : row[col.accessor]}
                       </td>
                     ))}
                   </tr>

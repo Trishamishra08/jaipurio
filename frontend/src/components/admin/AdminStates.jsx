@@ -4,6 +4,7 @@ import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { OpButton } from './AdminFaqs';
 import { fetchAdminStates, updateAdminState, deleteAdminState } from '../../utils/statesApi';
+import IdChip from '../shared/IdChip';
 
 const AdminStates = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const AdminStates = () => {
   }, [load]);
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '70px', cell: (row) => <span className="text-slate-500">{states.findIndex((s) => s.id === row.id) + 1}</span> },
+    { header: 'ID', accessor: 'id', width: '70px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Name',
       accessor: 'name',

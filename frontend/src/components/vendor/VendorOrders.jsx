@@ -4,6 +4,7 @@ import OrderDualTrack from '../shared/OrderDualTrack';
 import OrderDetails, { StatusBadge, isAwaitingApproval, money, paymentLabel } from '../shared/OrderDetails';
 import VendorPage from './VendorPage';
 import api from '../../utils/api';
+import { shortId } from '../../utils/shortId';
 
 /** All orders with this seller's items. Open one for the full order and its shipping steps. */
 const VendorOrders = () => {
@@ -83,7 +84,7 @@ const VendorOrders = () => {
           <tbody>
             {orders.map((order) => (
               <tr key={order._id} className="cursor-pointer" onClick={() => setParams({ order: String(order._id) })}>
-                <td className="font-semibold">#{order.id}</td>
+                <td className="font-semibold">#{shortId(order.id)}</td>
                 <td className="text-xs">{order.createdAt}</td>
                 <td className="text-xs">{order.customer}</td>
                 <td className="text-xs">{paymentLabel(order)}</td>

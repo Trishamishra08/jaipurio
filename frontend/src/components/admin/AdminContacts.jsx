@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { fetchContacts, updateContact, deleteContact } from '../../utils/contactsApi';
+import IdChip from '../shared/IdChip';
 
 const toCsv = (rows) => {
   const header = 'ID,Name,Email,Phone,Subject,Status,Created At';
@@ -49,7 +50,7 @@ const AdminContacts = () => {
   };
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <span className="text-slate-500">{String(row.id).slice(-4)}</span> },
+    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Name',
       accessor: 'name',

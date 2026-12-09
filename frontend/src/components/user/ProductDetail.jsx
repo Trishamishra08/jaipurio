@@ -47,6 +47,7 @@ import ImageLightbox from '../shared/ImageLightbox';
 import ReviewModal from './ReviewModal';
 import { getCustomerToken } from '../../utils/customerAuth';
 import { checkReviewEligibility } from '../../utils/reviewApi';
+import RichContent from '../shared/RichContent';
 
 // "Priya Sharma" -> "Priya S." (customers' full names are not shown publicly)
 const maskName = (name) => {
@@ -1159,12 +1160,9 @@ const ProductDetail = () => {
           {/* Tab 1: Description (Full Width HTML Content matching Image 4) */}
           {activeTab === 'description' && (
             <div className="w-full space-y-6">
-              <div
+              <RichContent
                 className="pdp-full-html w-full overflow-x-auto"
-                dangerouslySetInnerHTML={{
-                  __html:
-                    product.content || product.description || '',
-                }}
+                html={product.content || product.description || ''}
               />
               {factRows.length > 0 && (
                 <section className="w-full max-w-4xl">

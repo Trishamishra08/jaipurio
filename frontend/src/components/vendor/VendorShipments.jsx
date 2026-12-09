@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import VendorPage from './VendorPage';
 import { fetchShipments } from '../../utils/marketplaceApi';
+import { shortId } from '../../utils/shortId';
 
 const VendorShipments = () => {
   const [rows, setRows] = useState([]);
@@ -29,7 +30,7 @@ const VendorShipments = () => {
           <tbody>
             {rows.map((order) => (
               <tr key={order.id || order._id}>
-                <td>#{order.id}</td>
+                <td>#{shortId(order.id)}</td>
                 <td>{order.shipment?.number || '—'}</td>
                 <td>{order.shipment?.method || '—'}</td>
                 <td><span className="admin-badge admin-badge-info">{order.shipment?.status || 'Not created'}</span></td>

@@ -4,6 +4,7 @@ import { FiCheck, FiChevronRight } from 'react-icons/fi';
 import EcommerceLayout from './EcommerceLayout';
 import { fetchAdminOrders, acceptOrder } from '../../../utils/orderApi';
 import { isAwaitingApproval, money, paymentLabel } from '../../shared/OrderDetails';
+import { shortId } from '../../../utils/shortId';
 
 const refreshAdminBadges = () => window.dispatchEvent(new Event('jaipurio:admin-badges-refresh'));
 
@@ -91,7 +92,7 @@ const AdminOrderApproval = () => {
               <div key={order._id} className="bg-white border border-slate-200 rounded-md p-3 sm:p-4 flex flex-wrap items-center gap-3">
                 <Link to={`/admin/ecommerce/orders/edit/${order._id}`} className="flex-1 min-w-[220px]">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-blue-700">#{order.id}</span>
+                    <span className="text-sm font-semibold text-blue-700">#{shortId(order.id)}</span>
                     <span className="text-[11px] text-slate-400">{order.createdAt}</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">

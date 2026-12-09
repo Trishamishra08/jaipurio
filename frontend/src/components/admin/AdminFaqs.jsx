@@ -4,6 +4,7 @@ import { FiEdit2, FiTrash2 } from 'react-icons/fi';
 import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { fetchFaqs, updateFaq, deleteFaq } from '../../utils/faqsApi';
+import IdChip from '../shared/IdChip';
 
 export const OpButton = ({ variant = 'edit', onClick, title }) => (
   <button
@@ -42,7 +43,7 @@ const AdminFaqs = () => {
   }, [load]);
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <span className="text-slate-500">{faqs.findIndex((f) => f.id === row.id) + 1}</span> },
+    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Question',
       accessor: 'question',

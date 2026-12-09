@@ -4,6 +4,7 @@ import { ChevronDown, Mail, Phone } from 'lucide-react';
 import { usePageSeo, recordRobots } from '../../utils/seo';
 import NotFound from './NotFound';
 import api from '../../utils/api';
+import RichContent from '../shared/RichContent';
 
 // Content pages carried over from the old jaipurio.in site. If one is missing
 // or still a draft, its old URL shows a short "being updated" note instead of
@@ -162,7 +163,7 @@ const CmsPage = ({ slug: fixedSlug, fallbacks = [], defaultPage = null }) => {
       </div>
       <div className="site-container max-w-3xl pt-2">
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
-        <div className={CONTENT_CLASSES} onClick={onContentClick} dangerouslySetInnerHTML={{ __html: sanitize(page.content) }} />
+        <RichContent className={CONTENT_CLASSES} onClick={onContentClick} html={sanitize(page.content)} />
         {Array.isArray(page.faqs) && page.faqs.some((f) => f.question && f.answer) && (
           <Faqs items={page.faqs.filter((f) => f.question && f.answer)} />
         )}

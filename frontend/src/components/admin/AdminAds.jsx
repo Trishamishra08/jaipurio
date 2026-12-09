@@ -3,6 +3,7 @@ import { FiCopy, FiCheck, FiX, FiImage } from 'react-icons/fi';
 import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import api from '../../utils/api';
+import IdChip from '../shared/IdChip';
 
 const PLACEMENTS = ['Homepage Top', 'Homepage Sidebar', 'Category Page', 'Product Page', 'Footer', 'Blog'];
 
@@ -201,7 +202,7 @@ const AdminAds = () => {
   };
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '50px', cell: (row) => <span className="text-slate-500">{row.legacyId || String(row._id || row.id).slice(-4)}</span> },
+    { header: 'ID', accessor: 'id', width: '50px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Image',
       accessor: 'image',

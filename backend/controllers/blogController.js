@@ -7,77 +7,15 @@ const { invalidateCatalog } = require('../utils/cache');
 const { normalizeSeo, slugify } = require('../utils/seoFields');
 const { suggestBlogSlug } = require('../utils/blogSuggest');
 
+// UI Blocks the storefront can show (frontend utils/uiBlockShortcodes.js + RichContent).
+// The editor asks for the real values when a block is used, so the markup has none.
+const SUPPORTED_UI_BLOCKS = ['youtube', 'google-map', 'gallery', 'ads', 'blog-posts'];
 const DEFAULT_UI_BLOCKS = [
-  {
-    key: 'ads',
-    name: 'Ads',
-    description: 'Ads',
-    markup: '[ads]\n[/ads]',
-    sortOrder: 10,
-  },
-  {
-    key: 'media-audio',
-    name: 'Media - Audio',
-    description: 'Support native audio',
-    markup: '[media-audio url="" autoplay="false" loop="false"]\n[/media-audio]',
-    sortOrder: 20,
-  },
-  {
-    key: 'blog-posts',
-    name: 'Blog posts',
-    description: 'Add blog posts',
-    markup: '[blog-posts limit="4" category="" style="grid"]\n[/blog-posts]',
-    sortOrder: 30,
-  },
-  {
-    key: 'coming-soon',
-    name: 'Coming Soon',
-    description: 'Coming Soon',
-    markup: '[coming-soon title="Coming Soon" subtitle="We are working hard to bring something amazing."]\n[/coming-soon]',
-    sortOrder: 40,
-  },
-  {
-    key: 'contact-form',
-    name: 'Contact form',
-    description: 'Add a contact form',
-    markup: '[contact-form]\n[/contact-form]',
-    sortOrder: 50,
-  },
-  {
-    key: 'faq',
-    name: 'FAQ',
-    description: 'FAQ accordion',
-    markup: '[faq]\n[/faq]',
-    sortOrder: 60,
-  },
-  {
-    key: 'gallery',
-    name: 'Gallery',
-    description: 'Image gallery',
-    markup: '[gallery images="" columns="3"]\n[/gallery]',
-    sortOrder: 70,
-  },
-  {
-    key: 'google-map',
-    name: 'Google Map',
-    description: 'Embed a Google Map',
-    markup: '[google-map address="Jaipur, Rajasthan" zoom="14"]\n[/google-map]',
-    sortOrder: 80,
-  },
-  {
-    key: 'simple-slider',
-    name: 'Simple Slider',
-    description: 'Add a simple slider',
-    markup: '[simple-slider key=""]\n[/simple-slider]',
-    sortOrder: 90,
-  },
-  {
-    key: 'youtube',
-    name: 'YouTube',
-    description: 'Embed YouTube video',
-    markup: '[youtube url="" width="100%" height="400"]\n[/youtube]',
-    sortOrder: 100,
-  },
+  { key: 'youtube', name: 'YouTube', description: 'Embed a YouTube video', markup: '[youtube][/youtube]', sortOrder: 10 },
+  { key: 'google-map', name: 'Google Map', description: 'Show a place on a map', markup: '[google-map][/google-map]', sortOrder: 20 },
+  { key: 'gallery', name: 'Gallery', description: 'Grid of images', markup: '[gallery][/gallery]', sortOrder: 30 },
+  { key: 'ads', name: 'Ads', description: 'Show one of your ads (Admin → Ads)', markup: '[ads][/ads]', sortOrder: 40 },
+  { key: 'blog-posts', name: 'Blog posts', description: 'Latest blog posts, optionally from one category', markup: '[blog-posts][/blog-posts]', sortOrder: 50 },
 ];
 
 const authorName = (user) =>
@@ -689,7 +627,8 @@ const listUiBlocks = async (req, res) => {
   try {
     await ensureDefaultUiBlocks();
     const q = String(req.query.q || req.query.search || '').trim();
-    const filter = { status: 'Published' };
+    // Only blocks the storefront renders (older seeded ones like [faq] showed as plain text).
+    const filter = { status: 'Published', key: { $in: SUPPORTED_UI_BLOCKS } };
     if (q) {
       filter.$or = [
         { name: { $regex: q, $options: 'i' } },
@@ -729,4 +668,6 @@ module.exports = {
   updateTag,
   deleteTag,
   listUiBlocks,
+  SUPPORTED_UI_BLOCKS,
+  DEFAULT_UI_BLOCKS,
 };

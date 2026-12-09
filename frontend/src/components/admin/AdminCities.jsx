@@ -4,6 +4,7 @@ import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { OpButton } from './AdminFaqs';
 import { fetchAdminCities, updateAdminCity, deleteAdminCity } from '../../utils/citiesApi';
+import IdChip from '../shared/IdChip';
 
 const AdminCities = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const AdminCities = () => {
   }, [load]);
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '70px', cell: (row) => <span className="text-slate-500">{cities.findIndex((c) => c.id === row.id) + 1}</span> },
+    { header: 'ID', accessor: 'id', width: '70px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Name',
       accessor: 'name',

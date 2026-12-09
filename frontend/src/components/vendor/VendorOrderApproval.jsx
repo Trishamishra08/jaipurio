@@ -4,6 +4,7 @@ import { FiCheck, FiChevronRight } from 'react-icons/fi';
 import VendorPage from './VendorPage';
 import api from '../../utils/api';
 import OrderDetails, { isAwaitingApproval, money, paymentLabel } from '../shared/OrderDetails';
+import { shortId } from '../../utils/shortId';
 
 /** Tell the sidebar badge to recount. */
 export const refreshVendorOrderBadge = () => window.dispatchEvent(new Event('jaipurio:vendor-orders-refresh'));
@@ -133,7 +134,7 @@ const VendorOrderApproval = () => {
               <div key={order._id} className="admin-card p-3 sm:p-4 flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => open(order)} className="flex-1 min-w-[200px] text-left">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-800">#{order.id}</span>
+                    <span className="text-sm font-semibold text-slate-800">#{shortId(order.id)}</span>
                     <span className="text-[11px] text-slate-400">{order.createdAt}</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">

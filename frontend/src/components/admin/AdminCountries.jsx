@@ -4,6 +4,7 @@ import AdminPageHeader from './AdminPageHeader';
 import AdminDataTable from './ecommerce/AdminDataTable';
 import { OpButton } from './AdminFaqs';
 import { fetchAdminCountries, updateAdminCountry, deleteAdminCountry } from '../../utils/countriesApi';
+import IdChip from '../shared/IdChip';
 
 const AdminCountries = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const AdminCountries = () => {
   }, [load]);
 
   const columns = [
-    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <span className="text-slate-500">{countries.findIndex((c) => c.id === row.id) + 1}</span> },
+    { header: 'ID', accessor: 'id', width: '60px', cell: (row) => <IdChip id={row._id ?? row.id} /> },
     {
       header: 'Name',
       accessor: 'name',

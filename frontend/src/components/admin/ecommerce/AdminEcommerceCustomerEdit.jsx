@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { FiCheck, FiImage, FiLogOut, FiSave, FiX } from 'react-icons/fi';
 import EcommerceLayout from './EcommerceLayout';
 import { fetchEcommerceCustomer, saveEcommerceCustomer } from '../../../utils/ecommerceApi';
+import IdChip from '../../shared/IdChip';
 
 const customerInitials = (name = '') =>
   name
@@ -329,7 +330,7 @@ export const AdminEcommerceCustomerEdit = () => {
                         <tbody>
                           {reviews.map((row) => (
                             <tr key={row.id} className="border-b border-slate-100 last:border-0">
-                              <td className="px-3 py-2 text-slate-500">{row.id}</td>
+                              <td className="px-3 py-2"><IdChip id={row.id} /></td>
                               <td className="px-3 py-2 text-blue-600">{row.product}</td>
                               <td className="px-3 py-2">{row.star}</td>
                               <td className="px-3 py-2">{row.comment}</td>

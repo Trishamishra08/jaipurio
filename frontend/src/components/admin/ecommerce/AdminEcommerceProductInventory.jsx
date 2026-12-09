@@ -4,6 +4,7 @@ import EcommerceLayout from './EcommerceLayout';
 import { FiRefreshCw, FiSearch, FiChevronDown } from 'react-icons/fi';
 import { fetchInventory } from '../../../utils/marketplaceApi';
 import api from '../../../utils/api';
+import IdChip from '../../shared/IdChip';
 
 const mapInventoryRow = (p) => ({
   id: String(p._id || p.id),
@@ -185,7 +186,7 @@ export const AdminEcommerceProductInventory = () => {
                     <td className="w-10 px-3 py-3 text-center">
                       <input type="checkbox" className="rounded-sm border-slate-300 h-3.5 w-3.5" />
                     </td>
-                    <td className="px-3.5 py-3 font-semibold text-slate-700">{row.id}</td>
+                    <td className="px-3.5 py-3"><IdChip id={row.id} /></td>
                     <td className="px-3.5 py-3">
                       <img
                         src={row.image}
