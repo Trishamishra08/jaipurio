@@ -220,9 +220,12 @@ const updateShipmentTrack = async (req, res) => {
       order.orderItems.forEach((item) => { if (req.user.role === 'admin' || ownsItem(req, item)) item.status = 'Dispatched'; });
     }
     await order.save();
-    if (order.shipment.status !== wasShipment && ['Dispatched', 'Delivered'].includes(order.shipment.status)) {
+    // Every real shipment change reaches the customer (bell + phone/browser push).
+    const SHIPMENT_EVENT = { Processing: 'order.accepted', Dispatched: 'order.shipped', Delivered: 'order.delivered' };
+    const shipmentEvent = order.shipment.status !== wasShipment && SHIPMENT_EVENT[order.shipment.status];
+    if (shipmentEvent) {
       notify({
-        event: order.shipment.status === 'Delivered' ? 'order.delivered' : 'order.shipped',
+        event: shipmentEvent,
         to: { userId: order.user },
         data: { orderNumber: orderRef(order), awb: order.awbCode, courier: order.courierName },
         relatedId: order._id,
@@ -240,12 +243,17 @@ const completeOrder = async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
     if (!canManageOrder(req, order)) return res.status(403).json({ success: false, message: 'Not authorized' });
+    const wasCompleted = order.orderStatus === 'Completed';
     order.orderStatus = 'Completed';
     order.completedAt = new Date();
     order.returnWindowClosesAt = returnWindowDate();
     await order.save();
     await ensureEarnings(order);
     await releaseAvailableIfReady(order);
+    // Same rule as the status dropdown: tell the customer, unless "Delivered" was already sent.
+    if (!wasCompleted && !order.isDelivered) {
+      notify({ event: 'order.delivered', to: { userId: order.user }, data: { orderNumber: orderRef(order), status: order.orderStatus }, relatedId: order._id, relatedModel: 'Order' });
+    }
     res.status(200).json({ success: true, data: serializeOrder(order) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
