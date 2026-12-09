@@ -21,19 +21,24 @@ export const captureReferralFromUrl = (customParam = '') => {
       }
     }
     if (!code) return;
-    const cleanCode = String(code).trim();
-    if (!cleanCode) return;
-    const expiresAt = Date.now() + WINDOW_DAYS * 24 * 60 * 60 * 1000;
-    const payload = JSON.stringify({ code: cleanCode, expiresAt });
-    try {
-      localStorage.setItem(STORAGE_KEY, payload);
-    } catch {}
-    try {
-      sessionStorage.setItem(STORAGE_KEY, payload);
-    } catch {}
+    saveReferralCode(code);
   } catch {
     /* ignore error */
   }
+};
+
+/** Remember a code for 30 days: from a link, or typed in checkout's "Referral code" box (the latest wins). */
+export const saveReferralCode = (code) => {
+  const cleanCode = String(code || '').trim();
+  if (!cleanCode) return;
+  const expiresAt = Date.now() + WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const payload = JSON.stringify({ code: cleanCode, expiresAt });
+  try {
+    localStorage.setItem(STORAGE_KEY, payload);
+  } catch {}
+  try {
+    sessionStorage.setItem(STORAGE_KEY, payload);
+  } catch {}
 };
 
 /** Returns the stored referral code if present and not expired, else null. Expired entries are cleared. */

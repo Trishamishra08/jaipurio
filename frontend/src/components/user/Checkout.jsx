@@ -5,7 +5,7 @@ import api from '../../utils/api';
 import { payWithRazorpay } from '../../utils/razorpay';
 import { payWithCashfree, savePendingCashfree, takePendingCashfree } from '../../utils/cashfree';
 import { ensureCustomerAuth, getCustomerToken } from '../../utils/customerAuth';
-import { getActiveReferralCode } from '../../utils/referralTracking';
+import { getActiveReferralCode, saveReferralCode, clearReferralCode } from '../../utils/referralTracking';
 import { CheckCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import PushPermissionPrompt from '../shared/PushPermissionPrompt';
 import { usePageSeo } from '../../utils/seo';
@@ -93,6 +93,49 @@ const Checkout = () => {
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState('');
+  // Referral code: from an affiliate link (remembered 30 days) or typed here, e.g. by someone
+  // who installed the app from the Play Store and never opened the link. The order sends
+  // whatever getActiveReferralCode() returns; the server checks it again.
+  const [activeReferral, setActiveReferral] = useState(() => getActiveReferralCode() || '');
+  const [referralInput, setReferralInput] = useState('');
+  const [referralMsg, setReferralMsg] = useState({ type: '', text: '' });
+  const [checkingReferral, setCheckingReferral] = useState(false);
+
+  const applyReferral = async (e) => {
+    e?.preventDefault();
+    const code = referralInput.trim();
+    if (!code) {
+      setReferralMsg({ type: 'error', text: 'Enter a referral code.' });
+      return;
+    }
+    setCheckingReferral(true);
+    setReferralMsg({ type: '', text: '' });
+    try {
+      const res = await api.get('/affiliates/check-code', { params: { code } });
+      const result = res.data?.data || {};
+      if (result.valid) {
+        saveReferralCode(code);
+        setActiveReferral(code);
+        setReferralInput('');
+        setReferralMsg({ type: 'ok', text: 'Referral code applied.' });
+      } else {
+        setReferralMsg({ type: 'error', text: result.message || 'This referral code was not found.' });
+      }
+    } catch (err) {
+      setReferralMsg({
+        type: 'error',
+        text: err.response?.status === 401 ? 'Please log in to apply a referral code.' : err.parsedMessage || 'Could not check the code. Please try again.',
+      });
+    } finally {
+      setCheckingReferral(false);
+    }
+  };
+
+  const removeReferral = () => {
+    clearReferralCode();
+    setActiveReferral('');
+    setReferralMsg({ type: '', text: '' });
+  };
   const [enabledMethodCodes, setEnabledMethodCodes] = useState(null);
   const [quote, setQuote] = useState(null);
   const [quoteError, setQuoteError] = useState('');
@@ -590,6 +633,45 @@ const Checkout = () => {
                       <span className="text-[13px] font-semibold text-[#2B1E1A] shrink-0">{inr(item.lineTotal)}</span>
                     </div>
                   ))}
+                </div>
+
+                {/* Referral code (optional): does not change the price, only who is credited. */}
+                <div className="rounded-xl border border-[#EADFD3] p-3 sm:p-4 space-y-2">
+                  <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Referral code (optional)</p>
+                  {activeReferral ? (
+                    <div className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="text-[#2F6B3A] font-medium break-all">
+                        <CheckCircle size={14} className="inline -mt-0.5 mr-1" />
+                        Code <strong>{activeReferral}</strong> applied
+                      </span>
+                      <button type="button" onClick={removeReferral} className="text-[12px] font-semibold text-[#6F241D] shrink-0">Remove</button>
+                    </div>
+                  ) : (
+                    <form onSubmit={applyReferral} className="flex gap-2">
+                      <input
+                        value={referralInput}
+                        onChange={(e) => { setReferralInput(e.target.value.replace(/\s+/g, '').slice(0, 40)); setReferralMsg({ type: '', text: '' }); }}
+                        placeholder="Got a code from a friend? Enter it here"
+                        aria-label="Referral code"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        className="flex-1 min-w-0 border border-[#DCCFC0] rounded-lg px-3 py-2.5 text-[13px] outline-none focus:border-[#6F241D]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={checkingReferral || !referralInput.trim()}
+                        className="shrink-0 px-4 rounded-lg border border-[#6F241D] text-[#6F241D] text-[13px] font-semibold disabled:opacity-50"
+                      >
+                        {checkingReferral ? 'Checking…' : 'Apply'}
+                      </button>
+                    </form>
+                  )}
+                  {referralMsg.text && (
+                    <p role={referralMsg.type === 'error' ? 'alert' : 'status'} className={`text-[12px] ${referralMsg.type === 'error' ? 'text-red-700' : 'text-[#2F6B3A]'}`}>
+                      {referralMsg.text}
+                    </p>
+                  )}
                 </div>
 
                 {orderError && (

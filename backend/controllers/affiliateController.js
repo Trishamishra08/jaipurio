@@ -3,6 +3,7 @@ const AffiliateEarning = require('../models/affiliateEarningModel');
 const AffiliatePayout = require('../models/affiliatePayoutModel');
 const Order = require('../models/orderModel');
 const { notify } = require('../services/notify');
+const { findApprovedAffiliateByCode, isOwnAffiliate } = require('../services/affiliateCode');
 const { nextPayoutNumber } = require('../utils/marketplace');
 const { PAYOUT_STATUS } = require('../constants/flow');
 
@@ -27,6 +28,26 @@ const applyAffiliate = async (req, res) => {
     });
     notify({ event: 'admin.affiliate_applied', to: { admins: true }, data: { name: affiliate.name }, relatedId: affiliate._id, relatedModel: 'Affiliate' });
     res.status(201).json({ success: true, data: affiliate });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Checkout's "Referral code" box: does this code count for the signed-in buyer?
+// @route   GET /api/affiliates/check-code?code=
+// Says only valid / not valid / your own code: never who the affiliate is.
+const checkReferralCode = async (req, res) => {
+  try {
+    const code = String(req.query.code || '').trim();
+    if (!code) return res.status(400).json({ success: false, message: 'Enter a referral code.' });
+    const affiliate = await findApprovedAffiliateByCode(code);
+    if (!affiliate) {
+      return res.status(200).json({ success: true, data: { valid: false, message: 'This referral code was not found.' } });
+    }
+    if (isOwnAffiliate(affiliate, req.user._id)) {
+      return res.status(200).json({ success: true, data: { valid: false, message: 'This is your own referral code. It cannot be used on your own orders.' } });
+    }
+    res.status(200).json({ success: true, data: { valid: true, code } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -273,6 +294,7 @@ const advanceAffiliatePayout = async (req, res) => {
 };
 
 module.exports = {
+  checkReferralCode,
   applyAffiliate,
   getMyAffiliate,
   updateMyAffiliate,

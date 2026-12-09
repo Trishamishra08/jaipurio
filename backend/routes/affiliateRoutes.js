@@ -3,6 +3,7 @@ const { createAdminCrudRouter } = require('../utils/crudFactory');
 const Affiliate = require('../models/affiliateModel');
 const { protect, authorize, requirePermission } = require('../middlewares/authMiddleware');
 const {
+  checkReferralCode,
   applyAffiliate,
   getMyAffiliate,
   updateMyAffiliate,
@@ -16,6 +17,9 @@ const {
 const router = express.Router();
 
 // Customer self-service — any logged-in customer, not admin-only.
+// Checkout's referral box. Login required (nobody can probe codes anonymously); the
+// global per-IP limit in index.js applies too.
+router.get('/check-code', protect, checkReferralCode);
 router.post('/apply', protect, applyAffiliate);
 router.get('/me', protect, getMyAffiliate);
 router.put('/me', protect, updateMyAffiliate);

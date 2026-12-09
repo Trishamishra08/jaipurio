@@ -1,6 +1,6 @@
 const Order = require('../models/orderModel');
 const Coupon = require('../models/couponModel');
-const Affiliate = require('../models/affiliateModel');
+const { findApprovedAffiliateByCode, isOwnAffiliate } = require('../services/affiliateCode');
 const { notify, orderRef, orderVendorIds } = require('../services/notify');
 const { notifyOrderCreated } = require('../services/orderNotifications');
 const { sendToCrm } = require('../services/crm');
@@ -33,24 +33,10 @@ const quoteItemsPayload = (items = []) => items.map((item) => ({
 const savePricedOrder = async ({ userId, quote, shippingAddress, paymentMethod, paymentResult, isPaid, referralCode, skipTransactionLog = false, idempotencyKey }) => {
   // Affiliate attribution — resolved here rather than via computeOrderQuote
   // like couponCode, since a referral doesn't change pricing at all, only
-  // who gets credited. Only an Approved affiliate's code counts.
-  let affiliate = null;
-  if (referralCode) {
-    const cleanRef = String(referralCode).trim();
-    // Escaped: the code comes from a URL, and characters like ( or [ must not break the lookup.
-    const exactCode = new RegExp('^' + cleanRef.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
-    affiliate = await Affiliate.findOne({
-      referralCode: { $regex: exactCode },
-      status: 'Approved'
-    });
-    if (!affiliate) {
-      affiliate = await Affiliate.findOne({ referralCode: cleanRef, status: 'Approved' });
-    }
-    if (!affiliate) {
-      // An admin changed this affiliate's code after the link was shared — the old link still counts.
-      affiliate = await Affiliate.findOne({ previousCodes: { $regex: exactCode }, status: 'Approved' });
-    }
-  }
+  // who gets credited. Only an Approved affiliate's code counts (link or typed at
+  // checkout), and never the buyer's own code: no commission on your own orders.
+  let affiliate = referralCode ? await findApprovedAffiliateByCode(referralCode) : null;
+  if (isOwnAffiliate(affiliate, userId)) affiliate = null;
 
   const orderItems = quote.items.map((item) => ({
     product: item.product,
