@@ -843,7 +843,8 @@ const getVendorProducts = async (req, res) => {
       .select('-content')
       .sort({ createdAt: -1 })
       .lean();
-    const productsWithStock = await resolveProductImages(await injectStock(products));
+    // List view: no template copy needed (the cards show no description).
+    const productsWithStock = await resolveProductImages(await injectStock(products, { list: true }));
     res.status(200).json({ success: true, data: productsWithStock });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

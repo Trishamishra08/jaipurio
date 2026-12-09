@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SeoEditorPanel, { normalizeSeoState } from '../admin/ecommerce/SeoEditorPanel';
 import AdminCkEditor from '../admin/ecommerce/AdminCkEditor';
-import { fetchAdminProducts, fetchProductById, isMongoId, saveProduct, duplicateProduct } from '../../utils/marketplaceApi';
+import { fetchProductById, isMongoId, saveProduct, duplicateProduct } from '../../utils/marketplaceApi';
 import { liveEcommerceList, fetchCategoryAttributes } from '../../utils/ecommerceApi';
 import { categoryService } from '../../services/categoryService';
 import { productPublicBase, productPublicUrl } from '../../utils/siteUrl';
@@ -289,15 +289,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
             product = null;
           }
         }
-        if (!product) {
-          try {
-            const list = await fetchAdminProducts();
-            product =
-              list.find((p) => String(p._id) === String(productId) || String(p.id) === String(productId)) || null;
-          } catch {
-            product = null;
-          }
-        }
+        // (No admin-list fallback here: that list is admin-only and always failed for sellers.)
         if (!product) {
           if (!cancelled) {
             setLoadError('Could not find this product. It may have been removed, or you may not have access to it.');

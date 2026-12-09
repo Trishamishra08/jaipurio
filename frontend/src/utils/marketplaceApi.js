@@ -90,6 +90,12 @@ export const saveProduct = async (record, role = 'vendor') => {
   return unwrap(res);
 };
 
+export const deleteProduct = async (id) => {
+  if (!id || !isMongoId(id)) throw new Error('This product is not saved yet.');
+  const res = await api.delete(`/products/${id}`);
+  return unwrap(res);
+};
+
 export const duplicateProduct = async (recordOrId) => {
   const id =
     typeof recordOrId === 'string' || typeof recordOrId === 'number'

@@ -39,3 +39,19 @@ test('editors (admin / owning seller) get description and content as saved', () 
   assert.match(ctrl, /\} else if \(!rawCopy\) \{/);
   assert.match(ctrl, /injectStock\(product, \{ rawCopy: ownerOrAdmin \}\)/);
 });
+
+test('seller can open their own unpublished product (no 404): vendor is populated, so compare its _id', () => {
+  const body = ctrl.slice(ctrl.indexOf('const getProductById = async'), ctrl.indexOf('const getRelatedProducts'));
+  assert.ok(body.length > 100);
+  assert.doesNotMatch(body, /product\.vendor\?\.toString\(\)/);
+  assert.match(body, /String\(product\.vendor\?\._id \|\| product\.vendor\) === String\(req\.user\._id\)/);
+  assert.match(body, /&& !ownerOrAdmin\) \{\s*return res\.status\(404\)/);
+});
+
+test('seller products page: cards with Edit and Delete, no table', () => {
+  const page = read('frontend/src/components/vendor/VendorProducts.jsx');
+  assert.doesNotMatch(page, /<table/);
+  assert.match(page, /\/vendor\/add-product\?id=\$\{id\}/);
+  assert.match(page, /await deleteProduct\(id\)/);
+  assert.doesNotMatch(seller, /fetchAdminProducts/);
+});
