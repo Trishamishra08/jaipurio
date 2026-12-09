@@ -31,8 +31,8 @@ const Auth = () => {
 
   const [form, setForm] = useState({ mobile: '', email: '', password: '', otp: '' });
   const [errors, setErrors] = useState({});
-  const [otpSent, setOtpSent] = useState(false);
-  const [timer, setTimer] = useState(0);
+  // The number a real SMS OTP was sent to ('' = none yet).
+  const [otpSent, setOtpSent] = useState('');
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const [notification, setNotification] = useState(null);
@@ -42,12 +42,6 @@ const Auth = () => {
       navigate(resolveRedirect(location.state?.from, '/'), { replace: true });
     }
   }, [isAuthenticated, isAdminPath, navigate, location.state]);
-
-  useEffect(() => {
-    if (timer <= 0) return undefined;
-    const id = setInterval(() => setTimer((t) => t - 1), 1000);
-    return () => clearInterval(id);
-  }, [timer]);
 
   const showNotification = (msg, type = 'success') => {
     setNotification({ msg, type });
@@ -77,30 +71,17 @@ const Auth = () => {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: null }));
   };
 
-  const handleSendOtp = async () => {
-    const newErrors = {};
-    if (!form.mobile || form.mobile.length !== 10) {
-      newErrors.mobile = 'Enter a valid 10-digit mobile number';
-    }
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    try {
-      const res = await api.post('/users/send-otp', { mobile: form.mobile });
-      if (res.data.success) {
-        setOtpSent(true);
-        setTimer(60);
-        if (res.data.staticOtp) {
-          showNotification(res.data.message);
-        } else {
-          showNotification('OTP sent successfully to your mobile number.');
-        }
-      }
-    } catch (err) {
-      showNotification(err.response?.data?.message || 'Could not send OTP. Please try again.', 'error');
-    }
+  // No "Send OTP" button for now (testing): Login asks the server to prepare the OTP
+  // and then checks it. The server alone decides which numbers get the fixed test OTP
+  // (989898); any other number gets a real SMS and is asked to type that code instead.
+  const prepareOtp = async () => {
+    const res = await api.post('/users/send-otp', { mobile: form.mobile });
+    if (!res.data.success) return false;
+    if (res.data.staticOtp) return true;
+    setOtpSent(form.mobile);
+    setForm((prev) => ({ ...prev, otp: '' }));
+    showNotification('We sent an OTP by SMS. Enter it and tap Login.');
+    return false;
   };
 
   const handleSubmit = async (e) => {
@@ -141,6 +122,8 @@ const Auth = () => {
           setTimeout(() => navigate(resolveRedirect(location.state?.from, '/admin')), 800);
         }
       } else {
+        // An SMS already went to this number: just check what they typed.
+        if (otpSent !== form.mobile && !(await prepareOtp())) return;
         const res = await api.post('/users/verify-otp', {
           mobile: form.mobile,
           otp: form.otp,
@@ -203,16 +186,8 @@ const Auth = () => {
                       inputMode="numeric"
                       className={`w-full bg-white border ${
                         errors.mobile ? 'border-red-400' : 'border-[#E8C9C4]'
-                      } rounded-xl pl-11 pr-[5.5rem] py-3 text-sm font-body text-[#2B1E1A] placeholder:text-[#B8A39A] outline-none focus:border-[#C45C6A] focus:ring-1 focus:ring-[#C45C6A]/25 transition-all`}
+                      } rounded-xl pl-11 pr-4 py-3 text-sm font-body text-[#2B1E1A] placeholder:text-[#B8A39A] outline-none focus:border-[#C45C6A] focus:ring-1 focus:ring-[#C45C6A]/25 transition-all`}
                     />
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      disabled={otpSent && timer > 0}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#6F241D] text-white hover:bg-[#8B2E3A] disabled:bg-[#E0C4BE] disabled:cursor-not-allowed transition-all"
-                    >
-                      {otpSent && timer > 0 ? `${timer}s` : 'Send OTP'}
-                    </button>
                   </div>
                   {errors.mobile && (
                     <p className="text-red-500 text-[11px] mt-1 font-body">{errors.mobile}</p>
@@ -221,19 +196,9 @@ const Auth = () => {
 
                 {/* OTP */}
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="font-body text-[12px] font-medium text-[#3F261B]">
-                      OTP
-                    </label>
-                    <button
-                      type="button"
-                      className="font-body text-[11px] font-semibold text-[#C45C6A] hover:underline"
-                      onClick={handleSendOtp}
-                      disabled={timer > 0}
-                    >
-                      {timer > 0 ? `Resend in ${timer}s` : 'Resend OTP'}
-                    </button>
-                  </div>
+                  <label className="font-body text-[12px] font-medium text-[#3F261B] mb-1.5 block">
+                    OTP
+                  </label>
                   <div className="relative">
                     <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C45C6A] text-lg" />
                     <input

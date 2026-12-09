@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { FiUser, FiMail, FiPhone, FiLock, FiCheckCircle } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -21,8 +21,10 @@ const Register = () => {
     agreed: false,
   });
   const preVerified = Boolean(location.state?.verified && location.state?.otp);
-  const [otpSent, setOtpSent] = useState(preVerified);
-  const [timer, setTimer] = useState(0);
+  // The number the OTP is already set up for ('' = none yet). No "Send OTP" button for
+  // now (testing): Sign Up prepares the OTP itself; the server decides which numbers get
+  // the fixed test OTP (989898), any other number gets a real SMS to type in.
+  const [otpSent, setOtpSent] = useState(preVerified ? form.mobile : '');
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState(null);
@@ -34,32 +36,14 @@ const Register = () => {
     setTimeout(() => setNotification(null), 3500);
   };
 
-  useEffect(() => {
-    if (timer <= 0) return undefined;
-    const id = setInterval(() => setTimer((t) => t - 1), 1000);
-    return () => clearInterval(id);
-  }, [timer]);
-
-  const handleSendOtp = async () => {
-    if (!form.mobile || !/^\d{10}$/.test(form.mobile)) {
-      showNotification('Please enter a valid 10-digit mobile number first', 'error');
-      return;
-    }
-
-    try {
-      const response = await api.post('/users/send-register-otp', { mobile: form.mobile });
-      if (response.data.success) {
-        setOtpSent(true);
-        setTimer(60);
-        if (response.data.staticOtp) {
-          showNotification(response.data.message, 'success');
-        } else {
-          showNotification('OTP sent successfully to your mobile number.', 'success');
-        }
-      }
-    } catch (error) {
-      showNotification(error.response?.data?.message || 'Failed to send OTP', 'error');
-    }
+  const prepareOtp = async () => {
+    const response = await api.post('/users/send-register-otp', { mobile: form.mobile });
+    if (!response.data.success) return false;
+    if (response.data.staticOtp) return true;
+    setOtpSent(form.mobile);
+    setForm((prev) => ({ ...prev, otp: '' }));
+    showNotification('We sent an OTP by SMS. Enter it and tap Sign Up.', 'success');
+    return false;
   };
 
   const handleInputChange = (e) => {
@@ -103,6 +87,7 @@ const Register = () => {
 
     setLoading(true);
     try {
+      if (otpSent !== form.mobile && !(await prepareOtp())) return;
       const response = await api.post('/users/register', {
         name: form.name,
         gender: form.gender,
@@ -250,16 +235,8 @@ const Register = () => {
                     maxLength={10}
                     inputMode="numeric"
                     required
-                    className={`${inputClass} pr-[5.5rem]`}
+                    className={inputClass}
                   />
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={otpSent && timer > 0}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#6F241D] text-white hover:bg-[#8B2E3A] disabled:bg-[#E0C4BE] disabled:cursor-not-allowed transition-all"
-                  >
-                    {otpSent && timer > 0 ? `${timer}s` : 'Send OTP'}
-                  </button>
                 </div>
 
                 {/* OTP */}
@@ -274,34 +251,9 @@ const Register = () => {
                       placeholder="Enter 6-digit OTP"
                       maxLength={6}
                       inputMode="numeric"
-                      disabled={!otpSent}
-                      className={`${inputClass} tracking-widest disabled:bg-[#F8E6E4] disabled:cursor-not-allowed`}
+                      className={`${inputClass} tracking-widest`}
                     />
                   </div>
-                  <AnimatePresence>
-                    {otpSent && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        className="flex justify-end mt-1.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={handleSendOtp}
-                          disabled={timer > 0}
-                          className={`font-body text-[10px] font-semibold ${
-                            timer > 0
-                              ? 'text-gray-400 cursor-not-allowed'
-                              : 'text-[#C45C6A] hover:underline'
-                          }`}
-                        >
-                          {timer > 0
-                            ? `Resend OTP in 00:${timer < 10 ? '0' : ''}${timer}`
-                            : 'Resend OTP'}
-                        </button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                 </div>
 
                 {/* Terms */}
