@@ -34,6 +34,12 @@ const normalizeProductMedia = (body = {}) => {
   };
 };
 
+/** Product video link: https only (an uploaded file or YouTube); anything else is dropped. */
+const cleanVideoUrl = (v) => {
+  const s = String(v || '').trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s.slice(0, 1000) : '';
+};
+
 const applyFlowFields = (body = {}, role) => {
   const title = body.title || body.name;
   let lifecycle = body.lifecycle;
@@ -65,6 +71,7 @@ const applyFlowFields = (body = {}, role) => {
     stockStatus: body.stockStatus || stockStatusFromQty(stock, trackQuantity),
     trackQuantity,
     specificationTable,
+    ...(body.video !== undefined ? { video: cleanVideoUrl(body.video) } : {}),
     seo,
     seoTitle: seo.general.metaTitle || body.seoTitle || '',
     seoDescription: seo.general.metaDescription || body.seoDescription || '',
@@ -117,9 +124,7 @@ const injectStock = async (products, { list = false, rawCopy = false } = {}) => 
 
 const syncInventory = async (product, stock, extra = {}) => {
   const qty = Number(stock ?? 0);
-  const trackQuantity = extra.trackQuantity !== false && extra.trackQuantity !== undefined
-    ? extra.trackQuantity
-    : product.trackQuantity;
+  const trackQuantity = typeof extra.trackQuantity === 'boolean' ? extra.trackQuantity : product.trackQuantity !== false;
   const payload = {
     product: product._id,
     vendor: product.vendor,

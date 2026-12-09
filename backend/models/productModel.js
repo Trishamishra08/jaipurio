@@ -42,6 +42,8 @@ const productSchema = new mongoose.Schema({
   shippingNotes: { type: String, default: '' },
   returnNotes: { type: String, default: '' },
   description: { type: String },
+  // Product video: an uploaded file (https link from /upload) or a YouTube link. '' = none.
+  video: { type: String, default: '' },
   content: { type: String },
   ingredients: { type: String },
   benefits: { type: String },
@@ -100,7 +102,7 @@ const productSchema = new mongoose.Schema({
   lifecycle: { type: String, enum: PRODUCT_LIFECYCLE },
   published: { type: Boolean, default: false },
   rejectReason: { type: String, default: '' },
-  warehouse: { type: String, default: 'Jaipur WH-1' },
+  warehouse: { type: String, default: '' }, // only what the seller/admin enters
   trackQuantity: { type: Boolean, default: true },
   stockStatus: { type: String, enum: ['In Stock', 'Out of Stock'], default: 'In Stock' },
   weight: { type: Number },

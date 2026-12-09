@@ -7,6 +7,7 @@ import { liveEcommerceList, fetchCategoryAttributes } from '../../utils/ecommerc
 import { categoryService } from '../../services/categoryService';
 import { productPublicBase, productPublicUrl } from '../../utils/siteUrl';
 import api from '../../utils/api';
+import ProductVideoField from '../shared/ProductVideo';
 import {
   FiSave,
   FiCheck,
@@ -113,7 +114,8 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
   const [discountProductPrice, setDiscountProductPrice] = useState('');
   const [costPerItem, setCostPerItem] = useState('');
   const [barcode, setBarcode] = useState('');
-  const [storehouseManagement, setStorehouseManagement] = useState(true);
+  // Off until the seller ticks it (it used to start ticked, so stock was tracked without the seller choosing it).
+  const [storehouseManagement, setStorehouseManagement] = useState(false);
   const [quantity, setQuantity] = useState('');
   const [allowBackorder, setAllowBackorder] = useState(true);
   const [warehouse, setWarehouse] = useState('');
@@ -167,6 +169,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
   const [images, setImages] = useState([]);
   const [featuredImage, setFeaturedImage] = useState('');
   const [iconImage, setIconImage] = useState('');
+  const [video, setVideo] = useState('');
   const [uploadingImages, setUploadingImages] = useState(false);
   const fileInputRef = useRef(null);
   const iconInputRef = useRef(null);
@@ -375,6 +378,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
           setFeaturedImage(product.image);
         }
         setIconImage(product.iconImage || '');
+        setVideo(product.video || '');
         setSeo(
           normalizeSeoState(product.seo, {
             slug: product.slug,
@@ -544,6 +548,7 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
         images: resolvedImages,
         image: resolvedFeatured || resolvedImages[0] || '',
         iconImage: iconImage instanceof File ? '' : iconImage || '',
+        video,
         tagList: tags,
         tags: tags.join(', '),
         options: productOptions,
@@ -944,6 +949,9 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
               </button>
             </div>
           </div>
+
+          {/* Card: Product video (seller uploads or a YouTube link; saved in product.video) */}
+          <ProductVideoField value={video} onChange={setVideo} />
 
           {/* Card: Specification Tables */}
           <div className="bg-white p-4 sm:p-5 rounded-md border border-slate-200 shadow-2xs">

@@ -22,7 +22,7 @@ const inventorySchema = new mongoose.Schema({
   },
   warehouse: {
     type: String,
-    default: 'Jaipur WH-1'
+    default: ''
   },
   trackQuantity: {
     type: Boolean,

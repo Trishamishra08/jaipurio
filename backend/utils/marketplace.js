@@ -46,7 +46,7 @@ const serializeProduct = (product, inventory) => {
     lifecycle,
     published: lifecycle === 'Published',
     stock,
-    warehouse: inventory?.warehouse || p.warehouse || 'Jaipur WH-1',
+    warehouse: inventory?.warehouse || p.warehouse || '',
     trackQuantity,
     stockCounted,
     stockStatus: p.stockStatus || stockStatusFromQty(stock, trackQuantity),

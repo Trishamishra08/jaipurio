@@ -215,6 +215,7 @@ export function mapApiProductToStorefront(raw) {
     image: gallery[0] || '',
     iconImage: mediaUrl(raw.iconImage) || gallery[0] || '',
     images: gallery.slice(1),
+    video: /^https:\/\//i.test(String(raw.video || '')) ? raw.video : '',
     category: raw.category || '',
     categoryTrail: Array.isArray(raw.categoryTrail) ? raw.categoryTrail : [],
     brand: raw.brand || '',

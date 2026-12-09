@@ -48,6 +48,7 @@ import ReviewModal from './ReviewModal';
 import { getCustomerToken } from '../../utils/customerAuth';
 import { checkReviewEligibility } from '../../utils/reviewApi';
 import RichContent from '../shared/RichContent';
+import { ProductVideoPlayer } from '../shared/ProductVideo';
 
 // "Priya Sharma" -> "Priya S." (customers' full names are not shown publicly)
 const maskName = (name) => {
@@ -1160,6 +1161,12 @@ const ProductDetail = () => {
           {/* Tab 1: Description (Full Width HTML Content matching Image 4) */}
           {activeTab === 'description' && (
             <div className="w-full space-y-6">
+              {product.video ? (
+                <section className="w-full max-w-3xl">
+                  <h2 className="text-lg font-bold text-gray-900 font-serif mb-3">Product video</h2>
+                  <ProductVideoPlayer url={product.video} title={`${product.name} video`} />
+                </section>
+              ) : null}
               <RichContent
                 className="pdp-full-html w-full overflow-x-auto"
                 html={product.content || product.description || ''}

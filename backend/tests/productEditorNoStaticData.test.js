@@ -55,3 +55,29 @@ test('seller products page: cards with Edit and Delete, no table', () => {
   assert.match(page, /await deleteProduct\(id\)/);
   assert.doesNotMatch(seller, /fetchAdminProducts/);
 });
+
+test('product video: saved (https only), editable by seller and admin, shown on the product page', () => {
+  const Product = require('../models/productModel');
+  const doc = new Product({ title: 'T', name: 'T', sku: 'V-1', category: 'C', price: 1, video: 'https://youtu.be/dQw4w9WgXcQ' });
+  assert.equal(doc.video, 'https://youtu.be/dQw4w9WgXcQ');
+  assert.match(ctrl, /\.\.\.\(body\.video !== undefined \? \{ video: cleanVideoUrl\(body\.video\) \} : \{\}\)/);
+  assert.match(ctrl, /const cleanVideoUrl = \(v\) =>/);
+  for (const src of [admin, seller]) {
+    assert.match(src, /<ProductVideoField value=\{video\} onChange=\{setVideo\} \/>/);
+    assert.match(src, /setVideo\(product\.video \|\| ''\)/);
+  }
+  assert.match(read('frontend/src/components/user/ProductDetail.jsx'), /<ProductVideoPlayer url=\{product\.video\}/);
+});
+
+test('storehouse management starts off; an explicit "not tracked" reaches the inventory', () => {
+  assert.match(seller, /const \[storehouseManagement, setStorehouseManagement\] = useState\(false\);/);
+  assert.match(admin, /const \[storehouseManagement, setStorehouseManagement\] = useState\(false\);/);
+  assert.match(ctrl, /const trackQuantity = typeof extra\.trackQuantity === 'boolean' \? extra\.trackQuantity : product\.trackQuantity !== false;/);
+});
+
+test('no made-up warehouse', () => {
+  const Product = require('../models/productModel');
+  assert.equal(new Product({}).warehouse, '');
+  const { serializeProduct } = require('../utils/marketplace');
+  assert.equal(serializeProduct({ _id: 'x', name: 'n' }, null).warehouse, '');
+});

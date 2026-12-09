@@ -11,6 +11,7 @@ import { categoryService } from '../../../services/categoryService';
 import { productPublicBase, productPublicUrl } from '../../../utils/siteUrl';
 import api from '../../../utils/api';
 import { shortId } from '../../../utils/shortId';
+import ProductVideoField from '../../shared/ProductVideo';
 import {
   FiSave,
   FiCheck,
@@ -95,7 +96,7 @@ export const AdminEcommerceProductEdit = () => {
   const [salePrice, setSalePrice] = useState('');
   const [costPerItem, setCostPerItem] = useState('');
   const [barcode, setBarcode] = useState('');
-  const [storehouseManagement, setStorehouseManagement] = useState(true);
+  const [storehouseManagement, setStorehouseManagement] = useState(false); // set from the product on edit
   const [quantity, setQuantity] = useState('');
 
   // Shipping
@@ -136,6 +137,7 @@ export const AdminEcommerceProductEdit = () => {
   // Product Images Gallery
   const [images, setImages] = useState([]);
   const [featuredImage, setFeaturedImage] = useState('');
+  const [video, setVideo] = useState('');
   // Which picker the media modals fill: the image gallery or the featured image.
   const [pickTarget, setPickTarget] = useState('images');
 
@@ -293,6 +295,7 @@ export const AdminEcommerceProductEdit = () => {
         const productImages = Array.isArray(product.images) && product.images.length ? product.images : product.image ? [product.image] : [];
         setImages(productImages);
         setFeaturedImage(product.image || productImages[0] || '');
+        setVideo(product.video || '');
         setSeo(
           normalizeSeoState(product.seo, {
             slug: product.slug,
@@ -387,6 +390,7 @@ export const AdminEcommerceProductEdit = () => {
         lifecycle: status,
         images,
         image: featuredImage || images[0] || '',
+        video,
         tagList: tags,
         tags: tags.join(', '),
         collections,
@@ -729,6 +733,9 @@ export const AdminEcommerceProductEdit = () => {
             </div>
 
           </div>
+
+          {/* Card: Product video (seller uploads or a YouTube link; saved in product.video) */}
+          <ProductVideoField value={video} onChange={setVideo} />
 
           {/* Card: Specification Tables */}
           <div className="bg-white p-4 sm:p-5 rounded-md border border-slate-200 shadow-2xs">
