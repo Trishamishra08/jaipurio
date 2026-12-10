@@ -1,6 +1,10 @@
 const { notify, orderRef, orderVendorIds } = require('./notify');
 const { sendToCrm } = require('./crm');
 
+const itemQty = (i) => Number(i.qty ?? i.quantity) || 1;
+/** Line total as charged: the saved lineTotal, else unit price × quantity. */
+const itemTotal = (i) => (Number.isFinite(Number(i.lineTotal)) && i.lineTotal != null ? Number(i.lineTotal) : (Number(i.price) || 0) * itemQty(i));
+
 /**
  * Notifications that go out when a new order is created:
  * the customer, every seller whose items are in it, and the admins.
@@ -41,8 +45,10 @@ async function notifyOrderCreated(order, { paid = false } = {}) {
       to: { vendorId },
       data: {
         orderNumber,
-        itemCount: items.reduce((n, i) => n + (Number(i.quantity) || 1), 0),
-        amount: items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0),
+        // Orders store the quantity as `qty` (models/orderModel.js); reading `quantity` made a
+        // 2-piece order show "1 item" and one piece's price (QA, 10 Dec 2026).
+        itemCount: items.reduce((n, i) => n + itemQty(i), 0),
+        amount: items.reduce((s, i) => s + itemTotal(i), 0),
         cod: !paid,
         orderId: String(id),
       },
@@ -60,4 +66,4 @@ async function notifyOrderCreated(order, { paid = false } = {}) {
   });
 }
 
-module.exports = { notifyOrderCreated };
+module.exports = { notifyOrderCreated, itemQty, itemTotal };

@@ -1,33 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import VendorPage from './VendorPage';
-import { fetchVendorProducts, fetchOrders, fetchReturns, fetchPayouts } from '../../utils/marketplaceApi';
+import { fetchVendorProducts, fetchReturns, fetchPayouts } from '../../utils/marketplaceApi';
+import { useVendorAwaitingCount } from '../../utils/useVendorAwaitingCount';
 
 const VendorHome = () => {
   const [stats, setStats] = useState({
     pendingProducts: 0,
-    waitingAccept: 0,
     openReturns: 0,
     pendingPayout: 0,
   });
   const [loading, setLoading] = useState(true);
+  // Live from the server, same count as the sidebar badge and Order approval; it refreshes on its
+  // own (every 30 s, on a push, after an accept). It used to be counted once from the order list,
+  // with COD orders left out, so the card stayed wrong (QA, 10 Dec 2026).
+  const waitingAccept = useVendorAwaitingCount();
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       fetchVendorProducts().catch(() => []),
-      fetchOrders('vendor').catch(() => []),
       fetchReturns().catch(() => []),
       fetchPayouts().catch(() => []),
-    ]).then(([products, orders, returns, payouts]) => {
+    ]).then(([products, returns, payouts]) => {
       if (cancelled) return;
       const productList = Array.isArray(products) ? products : [];
-      const orderList = Array.isArray(orders) ? orders : [];
       const returnList = Array.isArray(returns) ? returns : [];
       const payoutList = Array.isArray(payouts) ? payouts : [];
       setStats({
         pendingProducts: productList.filter((p) => p.lifecycle === 'Pending Approval' || p.lifecycle === 'Draft').length,
-        waitingAccept: orderList.filter((o) => o.orderStatus === 'Payment Confirmed').length,
         openReturns: returnList.filter((r) => r.status === 'Vendor Review').length,
         pendingPayout: payoutList.filter((p) => p.status === 'Pending approval' || p.status === 'Pending').length,
       });
@@ -57,17 +58,26 @@ const VendorHome = () => {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
         {[
           ['Needs product action', stats.pendingProducts, 'mint'],
-          ['Orders waiting accept', stats.waitingAccept, 'peach'],
+          ['Orders waiting accept', waitingAccept, 'peach', '/vendor/order-approval'],
           ['Returns to review', stats.openReturns, 'lilac'],
           ['Payouts pending', stats.pendingPayout, 'sky'],
-        ].map(([label, value, tone]) => (
-          <div key={label} className={`admin-stat admin-stat-${tone}`}>
+        ].map(([label, value, tone, to]) => {
+          const body = (
             <div>
-              <div className="admin-stat-value">{loading ? '—' : value}</div>
+              <div className="admin-stat-value">{value == null || (loading && !to) ? '—' : value}</div>
               <div className="admin-stat-label">{label}</div>
             </div>
-          </div>
-        ))}
+          );
+          return to ? (
+            <Link key={label} to={to} className={`admin-stat admin-stat-${tone}`}>
+              {body}
+            </Link>
+          ) : (
+            <div key={label} className={`admin-stat admin-stat-${tone}`}>
+              {body}
+            </div>
+          );
+        })}
       </div>
 
       <div className="admin-card overflow-hidden">

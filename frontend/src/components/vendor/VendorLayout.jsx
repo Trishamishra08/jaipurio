@@ -14,6 +14,7 @@ import { disablePush } from '../../services/pushNotificationService';
 import { clearVendorSession } from '../../utils/vendorSession';
 import { notificationsChanged, useUnreadCount } from '../../utils/useUnreadCount';
 import PushPermissionPrompt from '../shared/PushPermissionPrompt';
+import { useVendorAwaitingCount } from '../../utils/useVendorAwaitingCount';
 
 const VendorLayout = () => {
   const navigate = useNavigate();
@@ -41,30 +42,29 @@ const VendorLayout = () => {
   const [showMessages, setShowMessages] = useState(false);
   const [vendorNotifications, setVendorNotifications] = useState([]);
   const [unreadCount] = useUnreadCount('vendor');
-  const [awaitingOrders, setAwaitingOrders] = useState(0);
+  // Orders waiting for this seller's approval (shared with the dashboard card): every 30 s,
+  // when the app/tab comes back, on a push and after an accept.
+  const awaitingCount = useVendorAwaitingCount();
+  const awaitingOrders = awaitingCount || 0;
 
-  // Orders waiting for this seller's approval: on open, every minute, on a push and after an accept.
+  // New-order pop-up: whenever the waiting count goes up while the seller panel is open, in the
+  // app and on the website alike. It does not depend on push being allowed on this device
+  // (a push, when it works, also shows on the phone when the panel is closed).
+  const [newOrderAlert, setNewOrderAlert] = useState(0);
+  const lastAwaiting = useRef(null);
   useEffect(() => {
-    if (localStorage.getItem('vendor_token') === 'demo-vendor-token') return undefined;
-    let cancelled = false;
-    const loadCount = () =>
-      api
-        .get('/orders/vendor/awaiting-count')
-        .then((res) => {
-          if (!cancelled) setAwaitingOrders(Number(res.data?.data?.count) || 0);
-        })
-        .catch(() => {});
-    loadCount();
-    const timer = setInterval(loadCount, 60000);
-    window.addEventListener('jaipurio:notification', loadCount);
-    window.addEventListener('jaipurio:vendor-orders-refresh', loadCount);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-      window.removeEventListener('jaipurio:notification', loadCount);
-      window.removeEventListener('jaipurio:vendor-orders-refresh', loadCount);
-    };
-  }, []);
+    if (awaitingCount == null) return;
+    const before = lastAwaiting.current;
+    lastAwaiting.current = awaitingCount;
+    if (before != null && awaitingCount > before) {
+      setNewOrderAlert(awaitingCount - before);
+      try {
+        navigator.vibrate?.([120, 60, 120]);
+      } catch {
+        /* not supported */
+      }
+    }
+  }, [awaitingCount]);
 
   const fetchVendorNotifications = useCallback(async () => {
     try {
@@ -467,6 +467,39 @@ const VendorLayout = () => {
           <Outlet />
         </div>
       </main>
+
+      {/* New order pop-up (see newOrderAlert above) */}
+      <AnimatePresence>
+        {newOrderAlert > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -30 }}
+            className="fixed top-3 left-1/2 -translate-x-1/2 z-[10000] w-[min(94vw,24rem)] rounded-2xl bg-white border border-amber-200 shadow-[0_12px_30px_rgba(0,0,0,0.15)] p-3.5"
+            role="alert"
+          >
+            <p className="text-[13px] font-bold text-slate-800">
+              {newOrderAlert === 1 ? 'New order received' : `${newOrderAlert} new orders received`}
+            </p>
+            <p className="text-[12px] text-slate-600 mt-0.5">Please check and accept it to start packing.</p>
+            <div className="flex justify-end gap-2 mt-2.5">
+              <button type="button" className="admin-btn-light" onClick={() => setNewOrderAlert(0)}>
+                Later
+              </button>
+              <button
+                type="button"
+                className="admin-btn-primary"
+                onClick={() => {
+                  setNewOrderAlert(0);
+                  navigate('/vendor/order-approval');
+                }}
+              >
+                View order
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Premium Toast Container */}
       <AnimatePresence>
