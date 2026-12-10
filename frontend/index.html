@@ -71,6 +71,8 @@
             // No pinch or double-tap zoom in the app, from the very first paint.
             var vp = document.querySelector('meta[name="viewport"]');
             if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+            // No pinch or double-tap zoom from the first paint (main.jsx adds a zoom reset later).
+            document.documentElement.style.touchAction = 'pan-x pan-y';
             // The viewport tag alone is not enough: an Android WebView with zoom controls on, or
             // iOS, can still pinch. Cancel two-finger gestures and the iOS gesture events here.
             var stop = function (e) { if (e.cancelable) e.preventDefault(); };

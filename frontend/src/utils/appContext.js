@@ -74,6 +74,28 @@ export const lockAppZoom = () => {
       },
       { passive: false },
     );
+    // Some Android WebViews still end up zoomed in (an input focus, a gesture that slipped
+    // through, the WebView's own zoom settings): the whole page then shows at ~2.5x and is
+    // cut off on both sides. Whenever the screen is zoomed, put it back to 100% by
+    // re-applying the viewport tag (changing its content makes the WebView re-read it).
+    const vv = window.visualViewport;
+    if (vv && meta) {
+      const LOCKED = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover';
+      let pending = 0;
+      const resetZoom = () => {
+        if (pending || Math.abs(vv.scale - 1) < 0.01) return;
+        pending = window.setTimeout(() => {
+          pending = 0;
+          if (Math.abs(vv.scale - 1) < 0.01) return;
+          meta.setAttribute('content', LOCKED.replace('initial-scale=1.0', 'initial-scale=1'));
+          window.requestAnimationFrame(() => meta.setAttribute('content', LOCKED));
+        }, 150);
+      };
+      vv.addEventListener('resize', resetZoom);
+      window.addEventListener('pageshow', resetZoom);
+      document.addEventListener('visibilitychange', resetZoom);
+      resetZoom();
+    }
   } catch {
     /* never block the app because of this */
   }

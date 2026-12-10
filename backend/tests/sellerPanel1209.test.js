@@ -41,3 +41,14 @@ test('app opened on /login while signed in goes straight on, without drawing the
   // The early return sits after every hook (hooks must run in the same order each render).
   assert.ok(auth.indexOf('if (signedInOnOpen)') > auth.lastIndexOf('useEffect('));
 });
+
+test('app screen snaps back to 100% if an Android WebView ends up zoomed (home page cut off at ~2.5x)', () => {
+  const ctx = read('frontend/src/utils/appContext.js');
+  const lock = ctx.slice(ctx.indexOf('export const lockAppZoom'));
+  assert.match(lock, /visualViewport/);
+  assert.match(lock, /vv\.scale/);
+  assert.match(lock, /addEventListener\('resize', resetZoom\)/);
+  const html = read('frontend/index.html');
+  assert.match(html, /maximum-scale=1\.0, minimum-scale=1\.0, user-scalable=no/);
+  assert.match(html, /touchAction = 'pan-x pan-y'/);
+});
