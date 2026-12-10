@@ -166,10 +166,8 @@ const SplashVideo = ({ onDone }) => {
 
         <video
           ref={videoRef}
-          // Fade only, at full size: the old 105% → 100% scale made the app look like it was
-          // zooming when it opened (QA, 10 Dec 2026).
-          className={`absolute inset-0 w-full h-full object-cover object-center select-none transition-opacity duration-500 ease-out ${
-            ready ? 'opacity-100' : 'opacity-0'
+          className={`absolute inset-0 w-full h-full object-cover object-center select-none transition-[opacity,transform] duration-500 ease-out ${
+            ready ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
           }`}
           src={`${VIDEO_SRC}#t=${SKIP_SEC}`}
           muted
