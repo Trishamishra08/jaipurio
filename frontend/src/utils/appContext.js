@@ -47,13 +47,13 @@ export const isInApp = () => {
 };
 
 /**
- * Inside the Jaipurio app the screen must not zoom (pinch or double-tap).
- * The normal website stays zoomable for accessibility, so this runs only when
- * isInApp() is true. Android WebView obeys the viewport tag; iOS WKWebView
- * ignores it for pinch, so the gesture events are cancelled as well.
+ * The screen must not zoom (pinch or double-tap) on the website or in the app
+ * (owner's call, 10 Dec 2026: phone screens kept ending up zoomed in).
+ * Android obeys the viewport tag; iOS Safari/WKWebView ignore it for pinch,
+ * so the gesture events are cancelled as well.
  */
 export const lockAppZoom = () => {
-  if (typeof document === 'undefined' || !isInApp()) return;
+  if (typeof document === 'undefined') return;
   try {
     const meta = document.querySelector('meta[name="viewport"]');
     if (meta) {

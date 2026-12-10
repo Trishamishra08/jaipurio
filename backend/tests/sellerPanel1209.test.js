@@ -52,3 +52,11 @@ test('app screen snaps back to 100% if an Android WebView ends up zoomed (home p
   assert.match(html, /maximum-scale=1\.0, minimum-scale=1\.0, user-scalable=no/);
   assert.match(html, /touchAction = 'pan-x pan-y'/);
 });
+
+test('no zoom on the website either (owner, 10 Dec 2026): locked viewport tag in the HTML, lock not limited to the app', () => {
+  const html = read('frontend/index.html');
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1\.0, maximum-scale=1\.0, minimum-scale=1\.0, user-scalable=no, viewport-fit=cover" \/>/);
+  const ctx = read('frontend/src/utils/appContext.js');
+  const lock = ctx.slice(ctx.indexOf('export const lockAppZoom'));
+  assert.doesNotMatch(lock.slice(0, lock.indexOf('try {')), /isInApp\(\)/);
+});

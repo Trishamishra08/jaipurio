@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Jaipurio | Handcrafted Marble, Mitti &amp; Rajasthani Crafts</title>
     <meta name="description" content="Shop authentic handcrafted marble idols, terracotta and mitti pottery, home decor, jewellery and gifts from Jaipur artisans. Pan-India delivery." />
     <meta property="og:site_name" content="Jaipurio" />
@@ -68,7 +68,10 @@
           if (inApp) {
             document.documentElement.classList.add('jp-app');
             try { sessionStorage.setItem('jp_in_app', '1'); } catch (e) {}
-            // No pinch or double-tap zoom in the app, from the very first paint.
+          }
+          {
+            // No pinch or double-tap zoom on the website or in the app, from the very first paint
+            // (owner's call, 10 Dec 2026: the phone screen kept ending up zoomed in).
             var vp = document.querySelector('meta[name="viewport"]');
             if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
             // No pinch or double-tap zoom from the first paint (main.jsx adds a zoom reset later).
