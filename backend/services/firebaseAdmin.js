@@ -147,18 +147,25 @@ const DEAD_TOKEN_CODES = new Set([
   'messaging/invalid-registration-token',
   'messaging/invalid-argument',
 ]);
-const MISMATCHED_CODE = 'messaging/mismatched-credential';
+/**
+ * Errors of a token tied to an old key: made under another Firebase project
+ * (mismatched-credential), or a browser subscription made with an old Web Push key, which
+ * the browser's push service refuses with 403 "third party webpush service".
+ */
+const isOldKeyError = (code, message = '') =>
+  code === 'messaging/mismatched-credential' ||
+  code === 'messaging/third-party-auth-error' ||
+  /third party webpush service/i.test(message);
 
 /**
- * Which failed tokens to delete. failures: [{ token, code }].
- * A token made under another Firebase project (e.g. before the switch to a new project)
- * fails with mismatched-credential forever. The same error also comes from a wrong server
- * key, which must never wipe every device, so such tokens go only when another token in
- * the same send went through (successCount > 0), which proves our own key is right.
+ * Which failed tokens to delete. failures: [{ token, code, message }].
+ * Old-key tokens (above) fail forever. The same errors also come from a wrong key of our
+ * own, which must never wipe every device, so such tokens go only when another token in
+ * the same send went through (successCount > 0), which proves our own keys are right.
  */
 const deadTokensOf = (failures, successCount) =>
   failures
-    .filter(({ code }) => DEAD_TOKEN_CODES.has(code) || (code === MISMATCHED_CODE && successCount > 0))
+    .filter(({ code, message }) => DEAD_TOKEN_CODES.has(code) || (isOldKeyError(code, message) && successCount > 0))
     .map(({ token }) => token);
 
 /**
@@ -182,7 +189,7 @@ async function sendToTokens(tokens, payload) {
       result.successCount += res.successCount;
       result.failureCount += res.failureCount;
       res.responses.forEach((r, idx) => {
-        if (!r.success) failures.push({ token: chunk[idx], code: r.error?.code });
+        if (!r.success) failures.push({ token: chunk[idx], code: r.error?.code, message: r.error?.message });
       });
     } catch (err) {
       result.failureCount += chunk.length;

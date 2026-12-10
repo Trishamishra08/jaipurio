@@ -110,8 +110,31 @@ const registerWorker = async () => {
   return registration;
 };
 
+const toBase64Url = (buffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/**
+ * Firebase reuses the browser's existing push subscription without checking which Web Push
+ * key (VAPID) it was made with. A subscription from an older Firebase project (the switch to
+ * jaipurio-b8951, 10 Dec 2026) then gives a token that the browser's push service refuses
+ * with 403 "Permission denied by the third party webpush service": the device looks
+ * registered but never gets a notification. Drop such a subscription so a new one is made
+ * with our current key.
+ */
+const dropOldKeySubscription = async (registration) => {
+  try {
+    const subscription = await registration.pushManager.getSubscription();
+    const key = subscription?.options?.applicationServerKey;
+    if (!key || toBase64Url(key) === vapidKey.replace(/=+$/, '')) return;
+    await subscription.unsubscribe();
+  } catch (error) {
+    console.warn('Push: could not check the old subscription:', error?.message);
+  }
+};
+
 const fetchToken = async () => {
   const serviceWorkerRegistration = await registerWorker();
+  await dropOldKeySubscription(serviceWorkerRegistration);
   return withTimeout(getToken(messaging, { vapidKey, serviceWorkerRegistration }), STEP_WAIT_MS, 'token');
 };
 

@@ -85,3 +85,13 @@ test('serverProjectId names the project of the server key (for the admin push st
   const { serverProjectId } = require('../services/firebaseAdmin');
   assert.equal(serverProjectId(), serviceAccount.project_id);
 });
+
+test('dead tokens: a browser subscription with an old Web Push key (403 third party) goes once our key is proven', () => {
+  const { deadTokensOf } = require('../services/firebaseAdmin');
+  const failures = [
+    { token: 'old-vapid', code: 'messaging/unknown-error', message: 'Permission denied by the third party webpush service.' },
+    { token: 'other', code: 'messaging/unknown-error', message: 'Internal error' },
+  ];
+  assert.deepEqual(deadTokensOf(failures, 1), ['old-vapid']);
+  assert.deepEqual(deadTokensOf(failures, 0), []);
+});
