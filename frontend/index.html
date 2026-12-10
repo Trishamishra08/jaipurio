@@ -38,6 +38,13 @@
          scroll panels (login card, seller sign-up form, drawers) could still be pinch-zoomed. */
       .jp-app, .jp-app body, .jp-app * { touch-action: pan-x pan-y; }
       .jp-app, .jp-app body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      /* Space under the mobile bottom navbar. In the app the page runs edge to edge under
+         Android's gesture bar, and the WebView reports env(safe-area-inset-bottom) as 0, so
+         the bar needs its own clearance there. Browsers keep their own bar out of the way. */
+      :root { --jp-bottom-safe: max(4px, env(safe-area-inset-bottom)); }
+      .jp-app { --jp-bottom-safe: max(22px, env(safe-area-inset-bottom)); }
+      /* The navbar is 18px taller in the app: pages get the same extra room at the bottom. */
+      @media (max-width: 767px) { .jp-app body { padding-bottom: 18px; } }
       #boot-splash { display: none; }
       .jp-app #boot-splash {
         display: flex; position: fixed; inset: 0; z-index: 2147483647; background: #FFF8EE;

@@ -60,3 +60,25 @@ test('no zoom on the website either (owner, 10 Dec 2026): locked viewport tag in
   const lock = ctx.slice(ctx.indexOf('export const lockAppZoom'));
   assert.doesNotMatch(lock.slice(0, lock.indexOf('try {')), /isInApp\(\)/);
 });
+
+test('home refresh never flashes placeholder data: no demo products, skeleton until real data, offers wait for the server', () => {
+  const shop = read('frontend/src/context/ShopContext.jsx');
+  assert.match(shop, /const \[products, setProducts\] = useState\(\[\]\);/);
+  assert.doesNotMatch(shop, /useState\(initialProducts\)/);
+  const home = read('frontend/src/components/user/Home.jsx');
+  assert.match(home, /const ready = isHomeReady\(home\) && !productsLoading && !categoriesLoading/);
+  assert.match(home, /\{!ready && <HomeSkeleton/);
+  const after = read('frontend/src/components/user/HomeAfterCategory.jsx');
+  assert.match(after, /useState\(undefined\)/);
+  assert.match(after, /if \(customOfferTiles === undefined\) return \[\];/);
+  for (const f of ['useCategoryTree.js', 'useHomeSections.js']) {
+    assert.match(read(`frontend/src/utils/${f}`), /readStored\(/, f);
+  }
+});
+
+test('app bottom navbar clears the Android gesture bar', () => {
+  const html = read('frontend/index.html');
+  assert.match(html, /\.jp-app \{ --jp-bottom-safe: max\(22px, env\(safe-area-inset-bottom\)\); \}/);
+  const nav = read('frontend/src/components/user/BottomNavigation.jsx');
+  assert.match(nav, /var\(--jp-bottom-safe/);
+});

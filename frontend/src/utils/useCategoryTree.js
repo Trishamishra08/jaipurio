@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import api from './api';
+import { readStored, writeStored } from './storedCache';
 
 // One shared request for every component that needs the category tree (home
 // chips, category rails, shop filters, product page). Each row is a category
 // that has at least one live product, in depth-first order:
 // { id, name, slug, parent, level, count, isFeatured, image }
-let cache = null;
+let cache = null; // this page load's answer from the server
 let inflight = null;
+// Last visit's answer: shown at once on a refresh, replaced when the server answers.
+const storedRows = readStored('categories');
+const stored = Array.isArray(storedRows) && storedRows.length ? storedRows : null;
 
 const loadCategories = () => {
   if (cache) return Promise.resolve(cache);
@@ -15,6 +19,7 @@ const loadCategories = () => {
       .get('/products/categories')
       .then((res) => {
         cache = res.data?.data || [];
+        if (cache.length) writeStored('categories', cache);
         return cache;
       })
       .finally(() => {
@@ -25,8 +30,8 @@ const loadCategories = () => {
 };
 
 export const useCategoryTree = () => {
-  const [categories, setCategories] = useState(cache || []);
-  const [loading, setLoading] = useState(!cache);
+  const [categories, setCategories] = useState(cache || stored || []);
+  const [loading, setLoading] = useState(!cache && !stored);
 
   useEffect(() => {
     let mounted = true;

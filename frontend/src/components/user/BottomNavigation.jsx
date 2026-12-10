@@ -23,7 +23,8 @@ const BottomNavigation = () => {
     <nav
       aria-label="Mobile Navigation"
       className="fixed bottom-0 left-0 right-0 z-50 bg-[#FFF8F5] border-t border-[#F3D5D0] md:hidden shadow-[0_-4px_16px_rgba(196,92,106,0.12)]"
-      style={{ paddingBottom: 'max(4px, env(safe-area-inset-bottom))' }}
+      // Clear of the phone's gesture bar (index.html sets --jp-bottom-safe, larger in the app).
+      style={{ paddingBottom: 'var(--jp-bottom-safe, max(4px, env(safe-area-inset-bottom)))' }}
     >
       <div className="h-[58px] flex items-center justify-around px-1">
         {navItems.map((item) => {

@@ -520,7 +520,9 @@ const HomeAfterCategory = () => {
   const sec = home.sections;
   const offerTiles = useMemo(() => buildOfferTiles(products), [products]);
   // Admin-chosen categories for the offer tiles (Home Page → Today's Offers)
-  const [customOfferTiles, setCustomOfferTiles] = useState(null);
+  // undefined = still asking the server: the section waits (skeleton) rather than first drawing
+  // tiles from the general product list and swapping them a moment later.
+  const [customOfferTiles, setCustomOfferTiles] = useState(undefined);
   const chosenOfferCats = sec.offers.source === 'category' ? sec.offers.categories : [];
   const offersKey = JSON.stringify([chosenOfferCats, sec.offers.limit]);
   useEffect(() => {
@@ -550,6 +552,7 @@ const HomeAfterCategory = () => {
   // Offer tiles come in pages of 4 that slide on their own and can be swiped.
   const offerPages = useMemo(() => {
     // Automatic: keep every page full. Admin-chosen: show exactly what they picked.
+    if (customOfferTiles === undefined) return [];
     const source = customOfferTiles ?? offerTiles;
     const full = source.length - (source.length % OFFER_PAGE_SIZE || 0);
     const usable = chosenOfferCats.length || full < OFFER_PAGE_SIZE ? source : source.slice(0, full);
@@ -646,6 +649,23 @@ const HomeAfterCategory = () => {
   const renderers = {
     offers: () => (
       <>
+        {sec.offers.enabled && customOfferTiles === undefined && (
+          <Wrap compact>
+            <SectionHead title={sec.offers.title} copy={sec.offers.copy} to="/shop?offers=1" link="View All →" compact />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 animate-pulse" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className={`rounded-lg sm:rounded-xl border border-[#E8E2D9] p-2 sm:p-3 ${i > 1 ? 'hidden lg:block' : ''}`}>
+                  <div className="h-4 w-3/4 bg-[#F1E7E2] rounded mb-3" />
+                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                    <div className="aspect-square bg-[#F1E7E2] rounded-lg" />
+                    <div className="aspect-square bg-[#F1E7E2] rounded-lg" />
+                  </div>
+                  <div className="h-3 w-1/2 bg-[#F1E7E2] rounded mt-3" />
+                </div>
+              ))}
+            </div>
+          </Wrap>
+        )}
         {sec.offers.enabled && offerPages.length > 0 && (
         <Wrap compact>
           <SectionHead

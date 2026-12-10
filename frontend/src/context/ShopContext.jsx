@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { initialProducts, initialCategories, initialOffers, initialVendors, initialReviews } from '../data/products';
+import { initialCategories, initialOffers, initialVendors, initialReviews } from '../data/products';
 import api from '../utils/api';
 import { mapApiProductToStorefront } from '../utils/storefrontProduct';
 import { isLegacyDemoSession } from '../utils/customerAuth';
@@ -62,7 +62,9 @@ export const useShop = () => {
 };
 
 export const ShopProvider = ({ children, loadCatalog = true }) => {
-  const [products, setProducts] = useState(initialProducts);
+  // Starts empty: the demo products in data/products.js (made-up names and prices) used to
+  // show for a moment on every refresh before the real catalogue arrived.
+  const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   // Total live products behind the bootstrap sample (null until the API answered).
   const [catalogTotal, setCatalogTotal] = useState(null);
@@ -90,7 +92,7 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
         setCatalogTotal(Number(res.data?.data?.total) || list.length);
       }
     } catch {
-      /* keep demo catalog if API unavailable */
+      /* API unavailable: no products rather than demo ones */
     } finally {
       setProductsLoading(false);
     }
