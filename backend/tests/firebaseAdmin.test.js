@@ -66,3 +66,22 @@ test('initialises from a base64 FIREBASE_SERVICE_ACCOUNT', () => {
   const fb = require('../services/firebaseAdmin');
   assert.equal(fb.isPushEnabled(), true);
 });
+
+test('dead tokens: never-valid tokens go; old-project tokens go only when our key is proven', () => {
+  const { deadTokensOf } = require('../services/firebaseAdmin');
+  const failures = [
+    { token: 'gone', code: 'messaging/registration-token-not-registered' },
+    { token: 'old-project', code: 'messaging/mismatched-credential' },
+    { token: 'busy', code: 'messaging/internal-error' },
+  ];
+  // Another token in the same send went through: our key is right, the old-project token is dead.
+  assert.deepEqual(deadTokensOf(failures, 1), ['gone', 'old-project']);
+  // Nothing went through: maybe our own key is wrong, so keep every mismatched token.
+  assert.deepEqual(deadTokensOf(failures, 0), ['gone']);
+});
+
+test('serverProjectId names the project of the server key (for the admin push stats)', () => {
+  process.env.FIREBASE_SERVICE_ACCOUNT = Buffer.from(JSON.stringify(serviceAccount)).toString('base64');
+  const { serverProjectId } = require('../services/firebaseAdmin');
+  assert.equal(serverProjectId(), serviceAccount.project_id);
+});

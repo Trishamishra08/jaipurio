@@ -2,7 +2,7 @@ const Notification = require('../models/notificationModel');
 const DeviceToken = require('../models/deviceTokenModel');
 const Role = require('../models/roleModel');
 const { notify } = require('../services/notify');
-const { isPushEnabled } = require('../services/firebaseAdmin');
+const { isPushEnabled, serverProjectId } = require('../services/firebaseAdmin');
 const { CATEGORIES, ALWAYS_ON } = require('../services/notificationEvents');
 
 const ROLE_MODEL = { user: 'User', admin: 'User', vendor: 'Vendor' };
@@ -338,7 +338,7 @@ const getPushStats = async (req, res, next) => {
     const rows = await DeviceToken.aggregate([{ $group: { _id: { role: '$role', platform: '$platform' }, count: { $sum: 1 } } }]);
     res.status(200).json({
       success: true,
-      data: { pushEnabled: isPushEnabled(), devices: rows.map((r) => ({ role: r._id.role, platform: r._id.platform, count: r.count })) },
+      data: { pushEnabled: isPushEnabled(), firebaseProject: serverProjectId(), devices: rows.map((r) => ({ role: r._id.role, platform: r._id.platform, count: r.count })) },
     });
   } catch (error) {
     next(error);

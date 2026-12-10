@@ -40,6 +40,9 @@ const parseServiceAccount = () => {
   return null;
 };
 
+/** Firebase project of the server key (not secret): shows which key a server really runs with. */
+const serverProjectId = () => parseServiceAccount()?.project_id || null;
+
 let firebaseApp = null;
 let initTried = false; // log the "not configured" / failure message only once
 const init = () => {
@@ -144,10 +147,23 @@ const DEAD_TOKEN_CODES = new Set([
   'messaging/invalid-registration-token',
   'messaging/invalid-argument',
 ]);
+const MISMATCHED_CODE = 'messaging/mismatched-credential';
+
+/**
+ * Which failed tokens to delete. failures: [{ token, code }].
+ * A token made under another Firebase project (e.g. before the switch to a new project)
+ * fails with mismatched-credential forever. The same error also comes from a wrong server
+ * key, which must never wipe every device, so such tokens go only when another token in
+ * the same send went through (successCount > 0), which proves our own key is right.
+ */
+const deadTokensOf = (failures, successCount) =>
+  failures
+    .filter(({ code }) => DEAD_TOKEN_CODES.has(code) || (code === MISMATCHED_CODE && successCount > 0))
+    .map(({ token }) => token);
 
 /**
  * Sends one message to many tokens.
- * @returns {{ successCount, failureCount, deadTokens: string[] }}
+ * @returns {{ successCount, failureCount, deadTokens: string[], errors: Object<string, number> }}
  */
 async function sendToTokens(tokens, payload) {
   const list = [...new Set((tokens || []).filter(Boolean))];
@@ -158,6 +174,7 @@ async function sendToTokens(tokens, payload) {
 
   const messaging = getMessaging(app);
   const base = buildMessage(payload);
+  const failures = [];
   for (let i = 0; i < list.length; i += FCM_BATCH) {
     const chunk = list.slice(i, i + FCM_BATCH);
     try {
@@ -165,12 +182,20 @@ async function sendToTokens(tokens, payload) {
       result.successCount += res.successCount;
       result.failureCount += res.failureCount;
       res.responses.forEach((r, idx) => {
-        if (!r.success && DEAD_TOKEN_CODES.has(r.error?.code)) result.deadTokens.push(chunk[idx]);
+        if (!r.success) failures.push({ token: chunk[idx], code: r.error?.code });
       });
     } catch (err) {
       result.failureCount += chunk.length;
-      console.error('FCM: multicast failed:', err.message);
+      chunk.forEach((token) => failures.push({ token, code: err.code || 'send-failed' }));
+      console.error('FCM: multicast failed:', err.code || '', err.message);
     }
+  }
+  result.deadTokens = deadTokensOf(failures, result.successCount);
+  // Why sends failed, by Google's error code (no tokens): tells a wrong or old server key
+  // (e.g. mismatched-credential, app/invalid-credential) apart from devices that are gone.
+  result.errors = failures.reduce((acc, { code }) => ({ ...acc, [code || 'unknown']: (acc[code || 'unknown'] || 0) + 1 }), {});
+  if (failures.length && !result.successCount) {
+    console.error('FCM: no device reached. Errors:', JSON.stringify(result.errors));
   }
   return result;
 }
@@ -218,9 +243,11 @@ async function sendPushNotification(tokens, payload) {
 
 module.exports = {
   isPushEnabled,
+  serverProjectId,
   getFirebaseApp,
   buildMessage,
   sendToTokens,
+  deadTokensOf,
   sendToTopic,
   subscribeToTopic,
   unsubscribeFromTopic,
