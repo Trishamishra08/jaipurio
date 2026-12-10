@@ -25,8 +25,10 @@ const AuthFrame = ({ children, compact = false }) => {
               key={HEROES[slide]}
               src={HEROES[slide]}
               alt=""
-              initial={{ opacity: 0, scale: 1.04 }}
-              animate={{ opacity: 1, scale: 1 }}
+              // Fade only: growing each photo from 104% to 100% looked like the app zooming
+              // each time it opened on the login screen (QA, 10 Dec 2026).
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.7, ease: 'easeOut' }}
               className="absolute inset-0 w-full h-full object-cover object-[center_38%]"

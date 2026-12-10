@@ -50,3 +50,10 @@ test('app splash fades in at full size (no zoom when the app opens); pinch zoom 
   const html = read('frontend/index.html');
   assert.match(html, /maximum-scale=1\.0, minimum-scale=1\.0, user-scalable=no/);
 });
+
+test('login screen photos fade without zooming (the app opens on login when signed out)', () => {
+  const frame = read('frontend/src/components/user/AuthFrame.jsx');
+  const img = frame.slice(frame.indexOf('<motion.img'), frame.indexOf('/>', frame.indexOf('<motion.img')));
+  assert.doesNotMatch(img, /scale/);
+  assert.match(img, /initial=\{\{ opacity: 0 \}\}/);
+});
