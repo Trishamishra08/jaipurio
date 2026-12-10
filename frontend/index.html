@@ -42,9 +42,12 @@
          Android's gesture bar, and the WebView reports env(safe-area-inset-bottom) as 0, so
          the bar needs its own clearance there. Browsers keep their own bar out of the way. */
       :root { --jp-bottom-safe: max(4px, env(safe-area-inset-bottom)); }
-      .jp-app { --jp-bottom-safe: max(22px, env(safe-area-inset-bottom)); }
-      /* The navbar is 18px taller in the app: pages get the same extra room at the bottom. */
-      @media (max-width: 767px) { .jp-app body { padding-bottom: 18px; } }
+      /* jp-edge: the page reaches the very bottom of the phone screen (set by the script below),
+         which is what puts the gesture bar on top of the navbar, whether or not the app was
+         recognised as the app (QA, 10 Dec 2026: the app's navbar had not moved up). */
+      .jp-app, .jp-edge { --jp-bottom-safe: max(22px, env(safe-area-inset-bottom)); }
+      /* The navbar is 18px taller there: pages get the same extra room at the bottom. */
+      @media (max-width: 767px) { .jp-app body, .jp-edge body { padding-bottom: 18px; } }
       #boot-splash { display: none; }
       .jp-app #boot-splash {
         display: flex; position: fixed; inset: 0; z-index: 2147483647; background: #FFF8EE;
@@ -93,6 +96,15 @@
             // Ctrl/trackpad pinch on a tablet with a keyboard.
             document.addEventListener('wheel', function (e) { if (e.ctrlKey && e.cancelable) e.preventDefault(); }, { passive: false });
           }
+          // Phone page drawn edge to edge (its height is the whole screen, so it runs under the
+          // system gesture bar): give the bottom navbar room. A normal browser tab is at least the
+          // status bar shorter than the screen, so it is left alone.
+          var markEdge = function () {
+            var gap = (screen.height || 0) - window.innerHeight;
+            document.documentElement.classList.toggle('jp-edge', window.innerWidth < 768 && gap >= -2 && gap < 20);
+          };
+          markEdge();
+          window.addEventListener('resize', markEdge);
         } catch (e) {}
       })();
     </script>

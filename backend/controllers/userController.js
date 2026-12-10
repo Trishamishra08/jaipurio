@@ -2,6 +2,7 @@ const User = require('../models/userModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { sendSmsOtp, STATIC_OTP, TEST_MOBILE, isStaticOtpMode } = require('../services/otpService');
+const { verifyFirebasePhoneToken } = require('../services/firebasePhoneAuth');
 const { jwtSecret } = require('../utils/jwtSecret');
 const LoginActivity = require('../models/loginActivityModel');
 const { extractClientIp } = require('../utils/geoip');
@@ -268,17 +269,33 @@ const sendRegisterOtp = async (req, res, next) => {
 // @access  Public
 const register = async (req, res, next) => {
   try {
-    const { name, gender, email, mobile, otp } = req.body;
+    const { name, gender, email, mobile, otp, firebaseToken } = req.body;
     
-    if (!mobile || !otp || !name || !email || !gender) {
+    if (!mobile || !(otp || firebaseToken) || !name || !email || !gender) {
       res.status(400);
       throw new Error('Please provide all required fields including OTP');
     }
 
-    const user = await User.findOne({ mobile });
-    if (!user || user.otp !== otp || user.otpExpiry < new Date()) {
-      res.status(401);
-      throw new Error('Invalid or expired OTP');
+    let user;
+    if (firebaseToken) {
+      // Firebase phone OTP: the number comes from Google's signed proof, not from the form.
+      const verified = await firebasePhone(res, firebaseToken);
+      if (verified.mobile !== String(mobile).replace(/\D/g, '').slice(-10)) {
+        res.status(401);
+        throw new Error('This OTP was for a different mobile number');
+      }
+      user = await User.findOne({ mobile: verified.mobile });
+      if (!user) user = new User({ name: 'New Customer', mobile: verified.mobile, role: 'user', isActive: false });
+      if (user.isBlocked) {
+        res.status(403);
+        throw new Error('Your account has been blocked by the admin.');
+      }
+    } else {
+      user = await User.findOne({ mobile });
+      if (!user || user.otp !== otp || user.otpExpiry < new Date()) {
+        res.status(401);
+        throw new Error('Invalid or expired OTP');
+      }
     }
 
     // Only a pending sign-up gets the submitted details; an existing account
@@ -399,6 +416,55 @@ const verifyOtp = async (req, res, next) => {
     // Verified number with no finished account yet: keep the OTP valid so the
     // registration form can submit it, and ask the app to collect name/email.
     if (user.name === 'New Customer') {
+      return res.status(200).json({
+        success: true,
+        needsRegistration: true,
+        message: 'Number verified. Please complete your details to create your account.',
+      });
+    }
+
+    user.otp = undefined;
+    user.otpExpiry = undefined;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        ...customerProfile(user),
+        token: generateToken(user._id, user.role)
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** Checks a Firebase phone-OTP proof; on failure sets the HTTP status and throws. */
+const firebasePhone = async (res, token) => {
+  try {
+    return await verifyFirebasePhoneToken(token);
+  } catch (err) {
+    res.status(err.status || 401);
+    throw err;
+  }
+};
+
+// @desc    Sign a customer in with a Firebase phone OTP (same answers as /verify-otp)
+// @route   POST /api/users/firebase-login
+// @access  Public (rate limited, "auth" tier)
+const firebaseLogin = async (req, res, next) => {
+  try {
+    const { mobile } = await firebasePhone(res, req.body?.idToken);
+
+    let user = await User.findOne({ mobile });
+    if (user?.isBlocked) {
+      res.status(403);
+      throw new Error('Your account has been blocked by the admin.');
+    }
+    // Verified number with no finished account yet: the app collects name/email next and
+    // sends the same Firebase proof to /register.
+    if (!user || user.name === 'New Customer') {
+      if (!user) await User.create({ name: 'New Customer', mobile, role: 'user', isActive: false });
       return res.status(200).json({
         success: true,
         needsRegistration: true,
@@ -758,6 +824,7 @@ const twoFactorDisable = async (req, res, next) => {
 };
 
 module.exports = {
+  firebaseLogin,
   twoFactorStatus,
   twoFactorSetup,
   twoFactorEnable,

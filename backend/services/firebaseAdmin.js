@@ -68,6 +68,29 @@ init();
 
 const isPushEnabled = () => Boolean(init());
 
+/**
+ * Firebase app for checking sign-ins (phone OTP, services/firebasePhoneAuth.js). Same
+ * credentials as push, but it works with PUSH_ENABLED=false too: a separate named app,
+ * so turning push off never turns sign-in off (and the other way round).
+ */
+let authApp = null;
+let authInitTried = false;
+const getFirebaseApp = () => {
+  const pushApp = init();
+  if (pushApp) return pushApp;
+  if (authApp || authInitTried) return authApp;
+  authInitTried = true;
+  const sa = parseServiceAccount();
+  if (!sa) return null;
+  try {
+    authApp = initializeApp({ credential: cert(sa) }, 'jaipurio-auth');
+  } catch (err) {
+    console.error('Firebase Admin (sign-in) initialization failed:', err.message);
+    authApp = null;
+  }
+  return authApp;
+};
+
 const siteUrl = () => (process.env.SITE_URL || 'https://jaipurio.in').replace(/\/+$/, '');
 const absolute = (link) => (!link ? siteUrl() : /^https?:\/\//i.test(link) ? link : `${siteUrl()}${link.startsWith('/') ? '' : '/'}${link}`);
 const stringData = (data = {}) =>
@@ -195,6 +218,7 @@ async function sendPushNotification(tokens, payload) {
 
 module.exports = {
   isPushEnabled,
+  getFirebaseApp,
   buildMessage,
   sendToTokens,
   sendToTopic,

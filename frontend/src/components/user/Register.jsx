@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
+import { sendPhoneOtp, confirmFirebaseOtp, usesFirebaseOtp, otpErrorMessage } from '../../services/phoneOtp';
 import AuthFrame from './AuthFrame';
 import { usePageSeo } from '../../utils/seo';
 
@@ -20,7 +21,9 @@ const Register = () => {
     otp: location.state?.verified ? String(location.state?.otp || '') : '',
     agreed: false,
   });
-  const preVerified = Boolean(location.state?.verified && location.state?.otp);
+  // Firebase OTP: login already confirmed the number with Firebase and passes its proof along.
+  const verifiedProof = location.state?.verified ? location.state?.firebaseToken || null : null;
+  const preVerified = Boolean(location.state?.verified && (location.state?.otp || verifiedProof));
   const [otpSent, setOtpSent] = useState(preVerified);
   const [timer, setTimer] = useState(0);
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
@@ -47,18 +50,13 @@ const Register = () => {
     }
 
     try {
-      const response = await api.post('/users/send-register-otp', { mobile: form.mobile });
-      if (response.data.success) {
-        setOtpSent(true);
-        setTimer(60);
-        if (response.data.staticOtp) {
-          showNotification(response.data.message, 'success');
-        } else {
-          showNotification('OTP sent successfully to your mobile number.', 'success');
-        }
-      }
+      // Firebase or our own SMS, whichever is switched on (services/phoneOtp.js).
+      const { message } = await sendPhoneOtp(form.mobile, 'register');
+      setOtpSent(true);
+      setTimer(60);
+      showNotification(message, 'success');
     } catch (error) {
-      showNotification(error.response?.data?.message || 'Failed to send OTP', 'error');
+      showNotification(otpErrorMessage(error, 'Failed to send OTP'), 'error');
     }
   };
 
@@ -103,12 +101,17 @@ const Register = () => {
 
     setLoading(true);
     try {
+      // Firebase mode: the proof from login, or confirm the OTP typed here with Firebase now.
+      let firebaseToken = null;
+      if (usesFirebaseOtp()) {
+        firebaseToken = verifiedProof || (await confirmFirebaseOtp(form.mobile, form.otp));
+      }
       const response = await api.post('/users/register', {
         name: form.name,
         gender: form.gender,
         email: form.email,
         mobile: form.mobile,
-        otp: form.otp,
+        ...(firebaseToken ? { firebaseToken } : { otp: form.otp }),
       });
 
       if (response.data.success) {
@@ -134,7 +137,7 @@ const Register = () => {
         setTimeout(() => navigate(back && !['/login', '/profile', '/register'].includes(back) ? back : '/'), 1200);
       }
     } catch (error) {
-      showNotification(error.response?.data?.message || 'Registration failed', 'error');
+      showNotification(otpErrorMessage(error, 'Registration failed'), 'error');
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from './api';
 import { useCategoryTree } from './useCategoryTree';
 import { mapApiProductToStorefront } from './storefrontProduct';
+import { readStored, writeStored } from './storedCache';
 
 const PER_CATEGORY = 12;
 
@@ -41,6 +42,7 @@ const loadMixed = (topLevel) => {
     )
       .then((lists) => {
         cache = interleave(lists);
+        if (cache.length) writeStored('mixed', cache);
         return cache;
       })
       .finally(() => {
@@ -52,7 +54,8 @@ const loadMixed = (topLevel) => {
 
 export const useMixedProducts = () => {
   const { categories } = useCategoryTree();
-  const [products, setProducts] = useState(cache || []);
+  // Last visit's pool first (no swap from the popular list on a refresh), then the server's.
+  const [products, setProducts] = useState(() => cache || readStored('mixed') || []);
   const topLevel = categories.filter((c) => !c.parent);
   const key = topLevel.map((c) => c.id).join('|');
 

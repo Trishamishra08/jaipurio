@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from './api';
 import { mapApiProductToStorefront } from './storefrontProduct';
+import { readStored, writeStored } from './storedCache';
 
 const toList = (res) => (res.data?.data?.products || []).map(mapApiProductToStorefront).filter(Boolean);
 
@@ -30,8 +31,12 @@ const interleave = (lists) => {
  * Returns { items, loading }.
  */
 export const useSectionProducts = (cfg) => {
-  const [state, setState] = useState({ items: null, loading: cfg.source !== 'auto' });
   const key = JSON.stringify([cfg.source, cfg.categories, cfg.productIds, cfg.limit, cfg.rankBy, cfg.minReviews]);
+  // Last visit's products for this exact section setup, shown at once on a refresh.
+  const [state, setState] = useState(() => {
+    const stored = cfg.source !== 'auto' ? readStored(`section:${key}`) : null;
+    return stored ? { items: stored, loading: false } : { items: null, loading: cfg.source !== 'auto' };
+  });
 
   useEffect(() => {
     if (cfg.source === 'auto') {
@@ -39,7 +44,7 @@ export const useSectionProducts = (cfg) => {
       return undefined;
     }
     let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
+    setState((prev) => ({ ...prev, loading: prev.items == null }));
 
     const run = async () => {
       if (cfg.source === 'rating') {
@@ -70,7 +75,11 @@ export const useSectionProducts = (cfg) => {
     };
 
     run()
-      .then((items) => !cancelled && setState({ items, loading: false }))
+      .then((items) => {
+        if (cancelled) return;
+        setState({ items, loading: false });
+        writeStored(`section:${key}`, items);
+      })
       .catch(() => !cancelled && setState({ items: [], loading: false }));
     return () => {
       cancelled = true;

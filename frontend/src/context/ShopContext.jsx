@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { initialCategories, initialOffers, initialVendors, initialReviews } from '../data/products';
 import api from '../utils/api';
+import { readStored, writeStored } from '../utils/storedCache';
 import { mapApiProductToStorefront } from '../utils/storefrontProduct';
 import { isLegacyDemoSession } from '../utils/customerAuth';
 import { captureReferralFromUrl } from '../utils/referralTracking';
@@ -64,10 +65,13 @@ export const useShop = () => {
 export const ShopProvider = ({ children, loadCatalog = true }) => {
   // Starts empty: the demo products in data/products.js (made-up names and prices) used to
   // show for a moment on every refresh before the real catalogue arrived.
-  const [products, setProducts] = useState([]);
-  const [productsLoading, setProductsLoading] = useState(true);
+  // A refresh starts from the last visit's real catalogue (kept on the device), so the home
+  // page draws at once; the server's answer replaces it a moment later.
+  const [storedCatalog] = useState(() => readStored('catalog'));
+  const [products, setProducts] = useState(() => storedCatalog?.products || []);
+  const [productsLoading, setProductsLoading] = useState(() => !storedCatalog?.products?.length);
   // Total live products behind the bootstrap sample (null until the API answered).
-  const [catalogTotal, setCatalogTotal] = useState(null);
+  const [catalogTotal, setCatalogTotal] = useState(() => storedCatalog?.total ?? null);
 
   // One-time, app-wide: pick up ?ref=<code> on any page load (not just the
   // homepage — a shared product link can carry it too) and store it for the
@@ -88,8 +92,11 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
       const res = await api.get('/products', { params: { limit: 100, sort: 'popular', view: 'card' } });
       const list = res.data?.data?.products;
       if (Array.isArray(list) && list.length > 0) {
-        setProducts(list.map(mapApiProductToStorefront).filter(Boolean));
-        setCatalogTotal(Number(res.data?.data?.total) || list.length);
+        const mapped = list.map(mapApiProductToStorefront).filter(Boolean);
+        const total = Number(res.data?.data?.total) || list.length;
+        setProducts(mapped);
+        setCatalogTotal(total);
+        writeStored('catalog', { products: mapped, total });
       }
     } catch {
       /* API unavailable: no products rather than demo ones */
@@ -111,15 +118,15 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
   const [vendors, setVendors] = useState(initialVendors);
   const [reviews, setReviews] = useState(initialReviews);
 
-  const [banners, setBanners] = useState([]);
-  const [bannersLoading, setBannersLoading] = useState(true);
+  const [banners, setBanners] = useState(() => readStored('banners') || []);
+  const [bannersLoading, setBannersLoading] = useState(() => !readStored('banners'));
 
   const refreshBanners = useCallback(async () => {
-    setBannersLoading(true);
     try {
       const res = await api.get('/banners');
       const list = res.data?.data?.banners;
       setBanners(Array.isArray(list) ? list : []);
+      if (Array.isArray(list)) writeStored('banners', list);
     } catch {
       /* keep previous banners if the API is unavailable */
     } finally {

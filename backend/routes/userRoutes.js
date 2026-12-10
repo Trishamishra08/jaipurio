@@ -1,5 +1,5 @@
 const express = require('express');
-const { signup, login, sendRegisterOtp, register, sendOtp, verifyOtp, getMe, updateProfile, addAddress, updateAddress, deleteAddress, getUsers, getBlockedUsers, blockUser, unblockUser, updatePassword, getLoginActivity, twoFactorStatus, twoFactorSetup, twoFactorEnable, twoFactorDisable } = require('../controllers/userController');
+const { signup, login, firebaseLogin, sendRegisterOtp, register, sendOtp, verifyOtp, getMe, updateProfile, addAddress, updateAddress, deleteAddress, getUsers, getBlockedUsers, blockUser, unblockUser, updatePassword, getLoginActivity, twoFactorStatus, twoFactorSetup, twoFactorEnable, twoFactorDisable } = require('../controllers/userController');
 const { protect, authorize, requirePermission } = require('../middlewares/authMiddleware');
 const { otpMobileLimiter } = require('../middlewares/rateLimiter');
 
@@ -26,6 +26,8 @@ router.post('/register', register);
 
 router.post('/send-otp', otpMobileLimiter, sendOtp);
 router.post('/verify-otp', verifyOtp);
+// Firebase phone OTP: the browser sends Firebase's signed proof (rate limited as "auth").
+router.post('/firebase-login', firebaseLogin);
 
 router.route('/profile')
   .get(protect, getMe)

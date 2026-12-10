@@ -29,6 +29,8 @@ ARG VITE_FIREBASE_APP_ID
 ARG VITE_FIREBASE_VAPID_KEY
 ARG VITE_FIREBASE_MEASUREMENT_ID
 ARG VITE_FIREBASE_DATABASE_URL
+# "firebase" = customer OTP by Firebase Phone Auth; empty = our own SMS (default).
+ARG VITE_OTP_PROVIDER
 
 RUN npm run build
 

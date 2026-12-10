@@ -61,7 +61,7 @@ Coolify lists every variable from `docker-compose.yml` in the **Environment Vari
 
 The rest (SMTP, Stripe, PayPal, Paystack, Shiprocket, DTDC, Firebase, rate limits) are optional. Fill in the ones this store uses.
 
-**Build-time variables for the frontend** (optional): `VITE_SITE_URL`, `VITE_RAZORPAY_KEY_ID`, `VITE_META_PIXEL_ID`, `VITE_FIREBASE_*`. Leave `VITE_SITE_URL` empty to use whatever domain the site is opened on. Changing any `VITE_*` value needs a redeploy.
+**Build-time variables for the frontend** (optional): `VITE_SITE_URL`, `VITE_RAZORPAY_KEY_ID`, `VITE_META_PIXEL_ID`, `VITE_FIREBASE_*`, `VITE_OTP_PROVIDER` (`firebase` = customer OTP by Firebase Phone Auth, empty = our own SMS; needs the owner's yes, see `docs/FIREBASE_OTP.md`). Leave `VITE_SITE_URL` empty to use whatever domain the site is opened on. Changing any `VITE_*` value needs a redeploy.
 
 Don't set `NODE_ENV`, `PORT`, `TRUST_PROXY`, `REDIS_ENABLED` or `REDIS_URL`. The compose file fixes them for this stack.
 

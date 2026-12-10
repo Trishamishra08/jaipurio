@@ -6,6 +6,7 @@ import SectionHeading from './SectionHeading';
 import { useCategoryTree } from '../../utils/useCategoryTree';
 import { useMixedProducts } from '../../utils/useMixedProducts';
 import api from '../../utils/api';
+import { readStored, writeStored } from '../../utils/storedCache';
 import { mapApiProductToStorefront, productPath } from '../../utils/storefrontProduct';
 import ThumbImg from '../shared/ThumbImg';
 import PagedCarousel from '../shared/PagedCarousel';
@@ -522,9 +523,19 @@ const HomeAfterCategory = () => {
   // Admin-chosen categories for the offer tiles (Home Page → Today's Offers)
   // undefined = still asking the server: the section waits (skeleton) rather than first drawing
   // tiles from the general product list and swapping them a moment later.
-  const [customOfferTiles, setCustomOfferTiles] = useState(undefined);
   const chosenOfferCats = sec.offers.source === 'category' ? sec.offers.categories : [];
   const offersKey = JSON.stringify([chosenOfferCats, sec.offers.limit]);
+  // Last visit's offer tiles (from the server) are drawn at once on a refresh.
+  const tilesFromApi = (rows) => {
+    const tiles = (rows || [])
+      .map((t) => makeOfferTile(t.category, (t.products || []).map(mapApiProductToStorefront).filter(Boolean)))
+      .filter((t) => t.items.length);
+    return tiles.length ? tiles : null;
+  };
+  const [customOfferTiles, setCustomOfferTiles] = useState(() => {
+    const stored = readStored(`offers:${offersKey}`);
+    return stored ? tilesFromApi(stored) : undefined;
+  });
   useEffect(() => {
     let cancelled = false;
     // Real discounts from the whole catalogue: per category, its biggest discount and top 2 discounted products.
@@ -538,10 +549,9 @@ const HomeAfterCategory = () => {
       })
       .then((res) => {
         if (cancelled) return;
-        const tiles = (res.data?.data?.tiles || [])
-          .map((t) => makeOfferTile(t.category, (t.products || []).map(mapApiProductToStorefront).filter(Boolean)))
-          .filter((t) => t.items.length);
-        setCustomOfferTiles(tiles.length ? tiles : null);
+        const rows = res.data?.data?.tiles || [];
+        writeStored(`offers:${offersKey}`, rows);
+        setCustomOfferTiles(tilesFromApi(rows));
       })
       .catch(() => !cancelled && setCustomOfferTiles(null));
     return () => {

@@ -86,6 +86,7 @@ const classify = (req) => {
       exact(path, '/api/users/signup') ||
       exact(path, '/api/users/register') ||
       exact(path, '/api/users/verify-otp') ||
+      exact(path, '/api/users/firebase-login') ||
       exact(path, '/api/vendors/login') ||
       exact(path, '/api/vendors/register'))
   ) {

@@ -6,6 +6,7 @@ import { useShop } from '../../context/ShopContext';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { syncPush } from '../../services/pushNotificationService';
 import api from '../../utils/api';
+import { sendPhoneOtp, verifyPhoneOtp, otpErrorMessage } from '../../services/phoneOtp';
 import AuthFrame from './AuthFrame';
 import { usePageSeo } from '../../utils/seo';
 
@@ -99,18 +100,13 @@ const Auth = () => {
     }
 
     try {
-      const res = await api.post('/users/send-otp', { mobile: form.mobile });
-      if (res.data.success) {
-        setOtpSent(true);
-        setTimer(60);
-        if (res.data.staticOtp) {
-          showNotification(res.data.message);
-        } else {
-          showNotification('OTP sent successfully to your mobile number.');
-        }
-      }
+      // Firebase or our own SMS, whichever is switched on (services/phoneOtp.js).
+      const { message } = await sendPhoneOtp(form.mobile, 'login');
+      setOtpSent(true);
+      setTimer(60);
+      showNotification(message);
     } catch (err) {
-      showNotification(err.response?.data?.message || 'Could not send OTP. Please try again.', 'error');
+      showNotification(otpErrorMessage(err), 'error');
     }
   };
 
@@ -152,21 +148,21 @@ const Auth = () => {
           setTimeout(() => navigate(resolveRedirect(location.state?.from, '/admin')), 800);
         }
       } else {
-        const res = await api.post('/users/verify-otp', {
-          mobile: form.mobile,
-          otp: form.otp,
-        });
-        if (res.data.success && res.data.needsRegistration) {
-          // Number verified but no account yet — finish sign-up with the same OTP.
+        const result = await verifyPhoneOtp(form.mobile, form.otp);
+        if (result.success && result.needsRegistration) {
+          // Number verified but no account yet — finish sign-up with the same OTP (or Firebase proof).
           showNotification('Number verified! Just add your details to finish.');
           setTimeout(
-            () => navigate('/register', { state: { mobile: form.mobile, otp: form.otp, verified: true, from: location.state?.from } }),
+            () =>
+              navigate('/register', {
+                state: { mobile: form.mobile, otp: form.otp, firebaseToken: result.firebaseToken, verified: true, from: location.state?.from },
+              }),
             800
           );
           return;
         }
-        if (res.data.success) {
-          const { token, ...userData } = res.data.data;
+        if (result.success) {
+          const { token, ...userData } = result.data;
           localStorage.setItem('customer_token', token);
           syncPush('user', { force: true });
           persistLogin(userData);
@@ -175,7 +171,7 @@ const Auth = () => {
         }
       }
     } catch (err) {
-      showNotification(err.response?.data?.message || 'Invalid credentials.', 'error');
+      showNotification(isAdminPath ? err.response?.data?.message || 'Invalid credentials.' : otpErrorMessage(err, 'Invalid or expired OTP'), 'error');
     } finally {
       setLoading(false);
     }

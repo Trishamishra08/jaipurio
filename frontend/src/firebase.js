@@ -54,4 +54,4 @@ if (isFirebaseConfigured) {
   console.info('Firebase disabled — add Jaipurio VITE_FIREBASE_* env vars when ready.');
 }
 
-export { messaging, getToken, onMessage, deleteToken, db, isFirebaseConfigured, vapidKey, firebaseConfig };
+export { app as firebaseApp, messaging, getToken, onMessage, deleteToken, db, isFirebaseConfigured, vapidKey, firebaseConfig };
