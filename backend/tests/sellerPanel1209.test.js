@@ -41,3 +41,12 @@ test('app opened on /login while signed in goes straight on, without drawing the
   // The early return sits after every hook (hooks must run in the same order each render).
   assert.ok(auth.indexOf('if (signedInOnOpen)') > auth.lastIndexOf('useEffect('));
 });
+
+test('app splash fades in at full size (no zoom when the app opens); pinch zoom stays off in the app', () => {
+  const splash = read('frontend/src/components/shared/SplashPage.jsx');
+  const video = splash.slice(splash.indexOf('<video'), splash.indexOf('/>', splash.indexOf('<video')));
+  assert.doesNotMatch(video, /scale-10\d|transition-\[opacity,transform\]/);
+  assert.match(video, /transition-opacity/);
+  const html = read('frontend/index.html');
+  assert.match(html, /maximum-scale=1\.0, minimum-scale=1\.0, user-scalable=no/);
+});
