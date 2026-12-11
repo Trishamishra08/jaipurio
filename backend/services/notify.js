@@ -59,10 +59,25 @@ const adminRecipients = async (permission) => {
   });
 };
 
+/**
+ * One push per account per kind: the newest mobile device and the newest browser of each
+ * account. A phone that re-registered (app reinstalled, token refreshed) kept its old
+ * registration too, so each status change showed twice on the same phone (QA, 10 Dec 2026).
+ */
+const newestPerAccount = (devices) => {
+  const newest = new Map();
+  for (const d of devices) {
+    const key = `${d.owner}|${d.platform === 'web' ? 'web' : 'mobile'}`;
+    const seen = (x) => new Date(x.lastSeenAt || x.updatedAt || 0).getTime();
+    if (!newest.has(key) || seen(d) > seen(newest.get(key))) newest.set(key, d);
+  }
+  return [...newest.values()];
+};
+
 const pushTo = async ({ role, owners, rendered, notificationId, data }) => {
   const query = { role };
   if (owners) query.owner = { $in: owners };
-  const devices = await DeviceToken.find(query).select('token').lean();
+  const devices = newestPerAccount(await DeviceToken.find(query).select('token owner platform lastSeenAt updatedAt').lean());
   if (!devices.length) return { successCount: 0, failureCount: 0 };
   const result = await sendToTokens(
     devices.map((d) => d.token),
@@ -182,4 +197,4 @@ const orderVendorIds = (order) => [
   ...new Set((order?.orderItems || []).map((i) => i.vendor && String(i.vendor._id || i.vendor)).filter(Boolean)),
 ];
 
-module.exports = { notify, render, orderRef, orderVendorIds, ROLE_MODEL };
+module.exports = { notify, render, orderRef, orderVendorIds, ROLE_MODEL, newestPerAccount };

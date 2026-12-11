@@ -184,3 +184,14 @@ test('chat: only participants of a conversation may notify its other side', () =
   assert.equal(chatRecipient('anything', 'admin', u), null);
   assert.equal(chatRecipient(undefined, 'admin', u), null);
 });
+
+test('one push per account per kind: newest phone and newest browser only (no double on one phone)', () => {
+  const { newestPerAccount } = require('../services/notify');
+  const picked = newestPerAccount([
+    { token: 'phone-old', owner: 'a', platform: 'android', lastSeenAt: '2026-12-07T07:37:00Z' },
+    { token: 'phone-new', owner: 'a', platform: 'android', lastSeenAt: '2026-12-10T10:56:00Z' },
+    { token: 'web-a', owner: 'a', platform: 'web', lastSeenAt: '2026-12-10T12:30:00Z' },
+    { token: 'phone-b', owner: 'b', platform: 'android', lastSeenAt: '2026-12-01T00:00:00Z' },
+  ]).map((d) => d.token).sort();
+  assert.deepEqual(picked, ['phone-b', 'phone-new', 'web-a']);
+});

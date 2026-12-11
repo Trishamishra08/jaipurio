@@ -131,6 +131,15 @@ const saveDevice = async (req, res, next) => {
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
+    // One mobile and one browser per account and role: the device saving now replaces this
+    // account's older one of the same kind (a reinstalled app or refreshed token left the
+    // old one behind, and each notification then showed twice on the same phone).
+    await DeviceToken.deleteMany({
+      owner: req.user._id,
+      role,
+      token: { $ne: token },
+      platform: platform === 'web' ? 'web' : { $ne: 'web' },
+    });
 
     res.status(200).json({ success: true, message: 'Device registered for notifications', data: { role, platform, app, pushEnabled: isPushEnabled() } });
   } catch (error) {
