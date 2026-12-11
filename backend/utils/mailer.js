@@ -29,12 +29,19 @@ const sendMail = async ({ to, subject, html, text }) => {
     console.warn(`[mailer] SMTP not configured — skipped email to ${to}: "${subject}"`);
     return { sent: false, reason: 'not_configured' };
   }
+  // Admin → Settings → Email: sender name; Email templates: footer line under every email.
+  const opts = await require('./adminOptions').getAdminOptions();
+  const address = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const senderName = String(opts.emailSenderName || '').replace(/["<>\r\n]/g, '').trim();
+  const from = senderName && !/</.test(address) ? `"${senderName}" <${address}>` : address;
+  const footer = String(opts.emailFooterText || '').trim();
+  const esc = (v) => v.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    from,
     to,
     subject,
-    html,
-    text,
+    html: html && footer ? `${html}<hr><p style="color:#777;font-size:12px">${esc(footer)}</p>` : html,
+    text: text && footer ? `${text}\n\n--\n${footer}` : text,
   });
   return { sent: true };
 };

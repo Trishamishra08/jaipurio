@@ -60,7 +60,35 @@ const Checkout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [draft] = useState(readDraft);
-  const appliedCoupon = location.state?.appliedCoupon || draft.appliedCoupon || null;
+  // Coupon: entered right here (the cart drawer goes straight to checkout, so there was no place
+  // to apply one, QA 11 Dec 2026). The quote below prices it exactly as the server will.
+  const [appliedCoupon, setAppliedCoupon] = useState(() => location.state?.appliedCoupon || draft.appliedCoupon || null);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponMsg, setCouponMsg] = useState({ type: '', text: '' });
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const applyCoupon = async (e) => {
+    e?.preventDefault?.();
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return setCouponMsg({ type: 'error', text: 'Enter a coupon code.' });
+    setCheckingCoupon(true);
+    setCouponMsg({ type: '', text: '' });
+    try {
+      const res = await api.post('/coupons/validate', { code });
+      const coupon = res.data?.data?.coupon;
+      if (!coupon) throw new Error('Invalid or expired coupon');
+      setAppliedCoupon(coupon);
+      setCouponInput('');
+      setCouponMsg({ type: 'ok', text: 'Coupon applied. The discount is in the total below.' });
+    } catch (err) {
+      setCouponMsg({ type: 'error', text: err.response?.data?.message || err.parsedMessage || 'Invalid or expired coupon' });
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponMsg({ type: '', text: '' });
+  };
   const signedIn = isAuthenticated && !!getCustomerToken();
 
   const [step, setStep] = useState(1);
@@ -117,7 +145,7 @@ const Checkout = () => {
         saveReferralCode(code);
         setActiveReferral(code);
         setReferralInput('');
-        setReferralMsg({ type: 'ok', text: 'Referral code applied.' });
+        setReferralMsg({ type: 'ok', text: 'Referral code added: the friend who referred you earns a reward on this order. Your price stays the same.' });
       } else {
         setReferralMsg({ type: 'error', text: result.message || 'This referral code was not found.' });
       }
@@ -635,14 +663,56 @@ const Checkout = () => {
                   ))}
                 </div>
 
+                {/* Coupon code (optional): money off, priced by the server in the quote. */}
+                <div className="rounded-xl border border-[#EADFD3] p-3 sm:p-4 space-y-2">
+                  <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Coupon code</p>
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="text-[#2F6B3A] font-medium break-all">
+                        <CheckCircle size={14} className="inline -mt-0.5 mr-1" />
+                        <strong>{appliedCoupon.code}</strong> applied
+                        {quote?.discountAmount ? ` · you save ₹${Number(quote.discountAmount).toLocaleString('en-IN')}` : ''}
+                      </span>
+                      <button type="button" onClick={removeCoupon} className="text-[12px] font-semibold text-[#6F241D] shrink-0">Remove</button>
+                    </div>
+                  ) : (
+                    <form onSubmit={applyCoupon} className="flex gap-2">
+                      <input
+                        value={couponInput}
+                        onChange={(e) => { setCouponInput(e.target.value.replace(/\s+/g, '').slice(0, 40)); setCouponMsg({ type: '', text: '' }); }}
+                        placeholder="Have a coupon? Enter it here"
+                        aria-label="Coupon code"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        className="flex-1 min-w-0 border border-[#DCCFC0] rounded-lg px-3 py-2.5 text-[13px] uppercase outline-none focus:border-[#6F241D]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={checkingCoupon || !couponInput.trim()}
+                        className="shrink-0 px-4 rounded-lg border border-[#6F241D] text-[#6F241D] text-[13px] font-semibold disabled:opacity-50"
+                      >
+                        {checkingCoupon ? 'Checking…' : 'Apply'}
+                      </button>
+                    </form>
+                  )}
+                  {couponMsg.text && (
+                    <p role={couponMsg.type === 'error' ? 'alert' : 'status'} className={`text-[12px] ${couponMsg.type === 'error' ? 'text-red-700' : 'text-[#2F6B3A]'}`}>
+                      {couponMsg.text}
+                    </p>
+                  )}
+                </div>
+
                 {/* Referral code (optional): does not change the price, only who is credited. */}
                 <div className="rounded-xl border border-[#EADFD3] p-3 sm:p-4 space-y-2">
                   <p className="text-[12px] font-medium uppercase tracking-wide text-gray-500">Referral code (optional)</p>
+                  {/* Said plainly so nobody expects money off (QA 11 Dec 2026: "amount is not deducting"). */}
+                  <p className="text-[11px] text-gray-500 -mt-1">Credits the friend who referred you. It is not a discount: for money off, use a coupon.</p>
                   {activeReferral ? (
                     <div className="flex items-center justify-between gap-3 text-[13px]">
                       <span className="text-[#2F6B3A] font-medium break-all">
                         <CheckCircle size={14} className="inline -mt-0.5 mr-1" />
-                        Code <strong>{activeReferral}</strong> applied
+                        Code <strong>{activeReferral}</strong> added
                       </span>
                       <button type="button" onClick={removeReferral} className="text-[12px] font-semibold text-[#6F241D] shrink-0">Remove</button>
                     </div>

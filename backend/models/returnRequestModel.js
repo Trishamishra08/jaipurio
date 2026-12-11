@@ -12,6 +12,9 @@ const returnRequestSchema = new mongoose.Schema({
   photoUrls: [{ type: String }],
   status: { type: String, enum: RETURN_STATUS, default: 'Return Request created' },
   adminNote: { type: String, default: '' },
+  // Return for a refund, or exchange for the same item (QA 11 Dec 2026). Old requests are refunds.
+  kind: { type: String, enum: ['Refund', 'Replace'], default: 'Refund' },
+  items: [{ _id: false, orderItem: mongoose.Schema.Types.ObjectId, name: String, qty: Number }],
 }, {
   timestamps: true
 });

@@ -139,6 +139,14 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
   // Tags
   const [tags, setTags] = useState([]);
   const [newTagInput, setNewTagInput] = useState('');
+  // Brands and tags the admin created, offered as choices (QA 132, 133).
+  const [brandOptions, setBrandOptions] = useState([]);
+  const [tagOptions, setTagOptions] = useState([]);
+  const [brandOther, setBrandOther] = useState(false);
+  useEffect(() => {
+    api.get('/ecommerce/brand-options').then((r) => setBrandOptions((r.data?.data || []).map((b) => b.name))).catch(() => {});
+    api.get('/ecommerce/tag-options').then((r) => setTagOptions((r.data?.data || []).map((t) => t.name))).catch(() => {});
+  }, []);
 
   // Collections, Labels, Taxes
   const [collections, setCollections] = useState({
@@ -1852,13 +1860,30 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
           {/* Card: Brand */}
           <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs space-y-2">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Brand</h4>
-            <input
-              type="text"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              placeholder="e.g. Jaipurio Heritage"
-              className="w-full border border-slate-300 rounded-md py-1.5 px-3 text-xs"
-            />
+            {brandOptions.length ? (
+              <select
+                value={brandOther || (brand && !brandOptions.includes(brand)) ? '__other' : brand}
+                onChange={(e) => {
+                  if (e.target.value === '__other') { setBrandOther(true); return; }
+                  setBrandOther(false);
+                  setBrand(e.target.value);
+                }}
+                className="w-full border border-slate-300 rounded-md py-1.5 px-2 text-xs bg-white"
+              >
+                <option value="">No brand</option>
+                {brandOptions.map((b) => <option key={b} value={b}>{b}</option>)}
+                <option value="__other">Other (type a name)</option>
+              </select>
+            ) : null}
+            {!brandOptions.length || brandOther || (brand && !brandOptions.includes(brand)) ? (
+              <input
+                type="text"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                placeholder="e.g. Jaipurio Heritage"
+                className="w-full border border-slate-300 rounded-md py-1.5 px-3 text-xs"
+              />
+            ) : null}
           </div>
 
           {/* Card: Featured Image */}
@@ -2138,9 +2163,30 @@ export const VendorProductEdit = ({ productId: productIdProp }) => {
               value={newTagInput}
               onChange={(e) => setNewTagInput(e.target.value)}
               onKeyDown={handleAddTag}
-              placeholder="Write some tags..."
+              placeholder="Write some tags and press Enter..."
+              list="jp-tag-options"
               className="w-full border border-slate-300 rounded-md py-1.5 px-3 text-xs focus:outline-hidden focus:border-blue-500"
             />
+            <datalist id="jp-tag-options">
+              {tagOptions.map((t) => <option key={t} value={t} />)}
+            </datalist>
+            {tagOptions.filter((t) => !tags.includes(t)).length ? (
+              <div>
+                <p className="text-[11px] text-slate-500 mb-1">Tap to add a tag:</p>
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                  {tagOptions.filter((t) => !tags.includes(t)).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTags((prev) => (prev.includes(t) ? prev : [...prev, t]))}
+                      className="px-2 py-0.5 rounded-md border border-dashed border-slate-300 text-[11px] text-slate-600 hover:bg-slate-50"
+                    >
+                      + {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

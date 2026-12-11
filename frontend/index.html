@@ -46,8 +46,12 @@
          which is what puts the gesture bar on top of the navbar, whether or not the app was
          recognised as the app (QA, 10 Dec 2026: the app's navbar had not moved up). */
       .jp-app, .jp-edge { --jp-bottom-safe: max(22px, env(safe-area-inset-bottom)); }
+      /* Edge to edge, the page cannot tell a thin gesture bar from Android's 3-button bar (48dp):
+         keep room for the taller one so its buttons never cover the navbar (QA 11 Dec 2026). */
+      .jp-edge { --jp-bottom-safe: max(48px, env(safe-area-inset-bottom)); }
       /* The navbar is 18px taller there: pages get the same extra room at the bottom. */
       @media (max-width: 767px) { .jp-app body, .jp-edge body { padding-bottom: 18px; } }
+      @media (max-width: 767px) { .jp-edge body { padding-bottom: 44px; } }
       #boot-splash { display: none; }
       .jp-app #boot-splash {
         display: flex; position: fixed; inset: 0; z-index: 2147483647; background: #FFF8EE;

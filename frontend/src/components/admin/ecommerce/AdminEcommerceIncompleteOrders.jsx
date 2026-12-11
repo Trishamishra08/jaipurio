@@ -33,9 +33,11 @@ export const AdminEcommerceIncompleteOrders = () => {
       cell: (row) => (
         <span className={row.customer !== 'Guest' ? 'font-medium text-slate-800' : 'text-slate-400'}>
           {row.customer}
+          {row.phone ? <span className="block text-[11px] text-slate-400">{row.phone}</span> : null}
         </span>
       )
     },
+    { header: 'Products', accessor: 'items', cell: (row) => <span className="text-xs text-slate-600">{(row.items || []).map((it) => `${it.name} × ${it.qty}`).join(', ') || '—'}</span> },
     { header: 'Amount', accessor: 'amount', cell: (row) => <span className="font-bold text-slate-800">{row.amount}</span> },
     {
       header: 'Status',
@@ -46,7 +48,7 @@ export const AdminEcommerceIncompleteOrders = () => {
         </span>
       )
     },
-    { header: 'Created At', accessor: 'createdAt', cell: (row) => <span>{new Date(row.createdAt).toLocaleDateString('en-IN')}</span> },
+    { header: 'Started', accessor: 'createdAt', cell: (row) => <span title={row.reason || ''}>{new Date(row.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> },
   ];
 
   return (

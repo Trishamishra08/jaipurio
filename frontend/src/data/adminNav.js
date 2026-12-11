@@ -19,6 +19,7 @@ import {
   Sliders,
   ListChecks,
   Share2,
+  Percent,
 } from 'lucide-react';
 
 /** Sidebar structure mirrored from https://jaipurio.in/admin */
@@ -48,7 +49,7 @@ export const adminNav = [
       { title: 'Product collections', path: '/admin/ecommerce/product-collections' },
       { title: 'Product labels', path: '/admin/ecommerce/product-labels' },
       { title: 'Brands', path: '/admin/ecommerce/brands' },
-      { title: 'Reviews', path: '/admin/ecommerce/reviews' },
+      { title: 'Reviews', path: '/admin/ecommerce/reviews', badgeKey: 'pendingReviews' },
       { title: 'Flash sales', path: '/admin/ecommerce/flash-sales' },
       { title: 'Discounts', path: '/admin/ecommerce/discounts' },
       { title: 'Customers', path: '/admin/customers' },
@@ -177,6 +178,7 @@ export const adminNav = [
       { title: 'Export/Import Data', path: '/admin/tools/data-synchronize' },
     ],
   },
+  { id: 'charges', title: 'Charges & Commission', path: '/admin/charges', icon: Percent },
   { id: 'settings', title: 'Settings', path: '/admin/settings', icon: Settings },
   { id: 'platform', title: 'Platform Administration', path: '/admin/system', icon: Sliders },
 ];
@@ -192,6 +194,23 @@ export function flattenAdminNav() {
   return items;
 }
 
+/**
+ * The one sub-menu path that the current page belongs to: the longest menu path that is the page
+ * itself or a parent of it. So /admin/payments/logs lights up "Logs" only, not "Transactions" too
+ * (QA 69, 70, 125: two menu items were selected together).
+ */
+export function bestNavPath(pathname) {
+  let best = '';
+  for (const item of adminNav) {
+    const paths = [item.path, ...(item.children || []).map((c) => c.path)].filter(Boolean);
+    for (const p of paths) {
+      if (p === '/admin') continue;
+      if ((pathname === p || pathname.startsWith(`${p}/`)) && p.length > best.length) best = p;
+    }
+  }
+  return best;
+}
+
 export function isNavItemActive(item, pathname) {
   if (item.id === 'appearance' && (pathname.startsWith('/admin/theme') || pathname.startsWith('/admin/appearance'))) {
     return true;
@@ -201,6 +220,11 @@ export function isNavItemActive(item, pathname) {
   }
   if (item.id === 'platform' && (pathname === '/admin/system' || pathname.startsWith('/admin/system') || pathname.startsWith('/admin/platform'))) {
     return true;
+  }
+  // One lit item only (QA 69, 70, 125): when the page matches a longer menu path, that one wins.
+  const best = bestNavPath(pathname);
+  if (best) {
+    return item.path === best || (item.children || []).some((child) => child.path === best);
   }
   if (item.path) {
     if (item.path === '/admin') return pathname === '/admin';
@@ -216,5 +240,7 @@ export function isChildNavActive(path, pathname) {
   if (path === '/admin') return pathname === '/admin';
   if (path.includes('/theme/options') && pathname.includes('/theme/options')) return true;
   if (path.includes('data-synchronize') && (pathname.includes('data-synchronize') || pathname.includes('import-export'))) return true;
+  const best = bestNavPath(pathname);
+  if (best) return best === path;
   return pathname === path || pathname.startsWith(`${path}/`);
 }

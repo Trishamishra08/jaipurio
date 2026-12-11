@@ -143,6 +143,8 @@ export const AdminEcommerceBrands = () => {
         <div className="py-16 text-center text-sm text-slate-500">Loading brands…</div>
       ) : (
         <AdminDataTable
+          deleteRow={(row) => ecommerceRemove(RESOURCE, row.id)}
+          onAfterBulk={load}
           columns={columns}
           data={brands}
           createLabel="Create"

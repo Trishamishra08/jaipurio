@@ -180,6 +180,8 @@ export const AdminEcommerceReviews = () => {
         </div>
       ) : (
         <AdminDataTable
+          deleteRow={(row) => deleteReview(row.id)}
+          onAfterBulk={load}
           columns={columns}
           data={shown}
           createLabel="Create Review"

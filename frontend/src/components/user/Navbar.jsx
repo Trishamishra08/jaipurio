@@ -18,6 +18,7 @@ import { useCategoryTree } from '../../utils/useCategoryTree';
 import { freeShippingText, useShippingSettings } from '../../utils/useShippingSettings';
 import { useUnreadCount } from '../../utils/useUnreadCount';
 import { CATEGORIES_TOKEN, isExternalUrl, resolveMenuUrl } from '../../utils/menuUrl';
+import { sellerLink } from '../../utils/appLinks';
 
 const DESKTOP_NAV = [
   { to: '/', label: 'Home' },
@@ -31,8 +32,11 @@ const ROW =
   'flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-medium text-[#3F261B] hover:bg-[#F7F3EE] transition-colors';
 
 const MenuLink = ({ url, className = ROW, onNavigate, categories, children }) => {
-  const href = resolveMenuUrl(url, categories);
-  return isExternalUrl(href) ? (
+  const resolved = resolveMenuUrl(url, categories);
+  // "Sell on Jaipurio" in the customer app goes to the seller app on Play Store.
+  const seller = sellerLink(resolved);
+  const href = seller.href;
+  return seller.external || isExternalUrl(href) ? (
     <a href={href} target="_blank" rel="noreferrer" onClick={onNavigate} className={className}>
       {children}
     </a>
@@ -195,6 +199,10 @@ const Navbar = () => {
     if (q) {
       navigate(`/shop?search=${encodeURIComponent(q)}`);
       if (closeMobile) setSearchOpen(false);
+      // Empty box for the next search (QA 11 Dec 2026: the old words stayed in it).
+      setSearchQuery('');
+      setDesktopSearch('');
+      e.target?.querySelector?.('input')?.blur();
     }
   };
 
@@ -330,7 +338,7 @@ const Navbar = () => {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search matkas, kulhads, planters..."
+                      placeholder="Search idols, decor, gifts..."
                       className="w-full pl-9 pr-20 py-1.5 bg-white border border-[#A94E2C] rounded-full text-xs text-[#2B1E1A] focus:outline-none focus:ring-1 focus:ring-[#A94E2C] font-dm shadow-sm"
                       autoFocus
                     />
@@ -413,7 +421,7 @@ const Navbar = () => {
                 type="text"
                 value={desktopSearch}
                 onChange={(e) => setDesktopSearch(e.target.value)}
-                placeholder="Search matkas, kulhads, planters..."
+                placeholder="Search idols, decor, gifts..."
                 className="w-full h-10 pl-10 pr-[92px] bg-[#FCF8F2] border border-[#E8D4B5] rounded-full text-[13px] text-[#2B1E1A] placeholder:text-[#9A8B7A] focus:outline-none focus:border-[#A94E2C] focus:ring-2 focus:ring-[#A94E2C]/15 font-dm shadow-[inset_0_1px_2px_rgba(111,36,29,0.04)]"
               />
               <Search

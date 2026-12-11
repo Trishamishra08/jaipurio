@@ -20,6 +20,15 @@ const paymentTransactionSchema = new mongoose.Schema(
     method: { type: String, default: '' }, // e.g. card, upi, netbanking (from gateway response)
     errorMessage: { type: String, default: '' },
     rawResponse: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** What the checkout was for (saved from 11 Dec 2026): shown on "Incomplete orders". */
+    items: [{
+      _id: false,
+      product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+      name: String,
+      qty: Number,
+      lineTotal: Number,
+      vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
+    }],
   },
   { timestamps: true }
 );

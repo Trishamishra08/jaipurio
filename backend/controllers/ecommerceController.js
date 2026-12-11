@@ -2,6 +2,7 @@ const Order = require('../models/orderModel');
 const Product = require('../models/productModel');
 const User = require('../models/userModel');
 const IncompleteOrder = require('../models/incompleteOrderModel');
+const PaymentTransaction = require('../models/paymentTransactionModel');
 const ReturnRequest = require('../models/returnRequestModel');
 const EcommerceDiscount = require('../models/ecommerceDiscountModel');
 const EcommerceFlashSale = require('../models/ecommerceFlashSaleModel');
@@ -55,7 +56,7 @@ const getReports = async (req, res) => {
       ]),
       Product.countDocuments(),
       User.countDocuments({ role: { $in: ['user', 'customer'] }, name: { $ne: 'New Customer' } }),
-      IncompleteOrder.countDocuments().catch(() => 0),
+      Promise.all([IncompleteOrder.countDocuments(), PaymentTransaction.countDocuments({ order: null, status: { $in: ['initiated', 'failed'] } })]).then(([a, b]) => a + b).catch(() => 0),
       ReturnRequest.countDocuments().catch(() => 0),
       Review.countDocuments().catch(() => 0),
       EcommerceDiscount.countDocuments(),
@@ -312,35 +313,16 @@ const updateCustomer = async (req, res) => {
   }
 };
 
+// Every order gets its invoice record (paid or not, the status says which). It used to cover only
+// paid orders, so new COD orders never appeared (QA 11 Dec 2026).
 const syncInvoicesFromOrders = async (req, res) => {
   try {
-    const EcommerceInvoice = require('../models/ecommerceInvoiceModel');
-    const paidOrders = await Order.find({
-      $or: [{ isPaid: true }, { paymentStatus: 'Paid' }],
-    })
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .lean();
-
+    const { syncInvoiceRecord } = require('./invoiceController');
+    const orders = await Order.find({}).populate('user', 'name email').sort({ createdAt: -1 }).limit(1000).lean();
     const results = [];
-    for (const order of paidOrders) {
-      const invoiceNumber = `INV-${order.orderNumber || String(order._id).slice(-8).toUpperCase()}`;
-      const doc = await EcommerceInvoice.findOneAndUpdate(
-        { order: order._id },
-        {
-          invoiceNumber,
-          order: order._id,
-          orderNumber: order.orderNumber || '',
-          customerName: order.customerName || '',
-          customerEmail: order.customerEmail || '',
-          amount: order.totalPrice || 0,
-          tax: order.taxPrice || 0,
-          status: 'Issued',
-          issuedAt: order.paidAt || order.createdAt || new Date(),
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
-      results.push(doc);
+    for (const order of orders) {
+      const doc = await syncInvoiceRecord(order);
+      if (doc) results.push(doc);
     }
     res.json({ success: true, data: results.map((d) => ({ ...d.toObject(), id: String(d._id) })), synced: results.length });
   } catch (error) {

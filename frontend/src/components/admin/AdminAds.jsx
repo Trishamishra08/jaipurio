@@ -255,6 +255,8 @@ const AdminAds = () => {
         <p className="text-sm text-slate-400 py-10 text-center">Loading…</p>
       ) : (
         <AdminDataTable
+          deleteRow={(row) => api.delete(`/ads/${row._id || row.id}`)}
+          onAfterBulk={load}
           columns={columns}
           data={ads}
           createLabel="Create"

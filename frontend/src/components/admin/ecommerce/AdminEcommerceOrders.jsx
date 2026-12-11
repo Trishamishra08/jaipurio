@@ -31,7 +31,8 @@ export const AdminEcommerceOrders = () => {
         taxAmount: formatMoney(o.tax),
         shippingAmount: formatMoney(o.shippingFee),
         createdAt: o.createdAt,
-        store: o.items?.length ? '' : '—',
+        store: o.storeName || '—',
+        products: (o.items || []).map((i) => `${i.name} × ${i.qty}`).join(', '),
       })));
     } catch (err) {
       setLoadError(err.parsedMessage || err.message || 'Failed to load orders.');
@@ -136,6 +137,7 @@ export const AdminEcommerceOrders = () => {
     { header: 'Shipping amount', accessor: 'shippingAmount' },
     { header: 'Created At', accessor: 'createdAt' },
     { header: 'Store', accessor: 'store' },
+    { header: 'Products', accessor: 'products', cell: (row) => <span className="line-clamp-2 max-w-[260px] inline-block">{row.products || '—'}</span> },
     {
       header: 'Operations',
       sortable: false,

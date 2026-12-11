@@ -100,3 +100,16 @@ export const lockAppZoom = () => {
     /* never block the app because of this */
   }
 };
+
+/**
+ * True inside an Android/iOS WebView (our apps, whatever their user agent says). A WebView cannot
+ * receive web push: the app registers its own push token, so the website's "Turn on notifications"
+ * card has nothing to do there (QA 11 Dec 2026: "turn on notification not working").
+ * An installed web app (PWA) is not a WebView and keeps web push.
+ */
+export const isWebView = () => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (SOCIAL_BROWSER.test(ua)) return false;
+  return isNativeApp() || /; wv\)/.test(ua) || /Dart\//.test(ua) || ((/(iPhone|iPad|iPod)/.test(ua) && !/Safari/i.test(ua)) && !navigator.standalone);
+};

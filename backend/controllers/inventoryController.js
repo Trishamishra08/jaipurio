@@ -8,7 +8,7 @@ const { serializeProduct } = require('../utils/marketplace');
 const updateStock = async (req, res) => {
   try {
     const { productId } = req.params;
-    const { stock, warehouse, trackQuantity } = req.body;
+    const { stock, warehouse, trackQuantity, stockStatus: wantedStatus } = req.body;
 
     if (stock === undefined) {
       return res.status(400).json({ success: false, message: 'Stock value is required' });
@@ -25,7 +25,13 @@ const updateStock = async (req, res) => {
 
     const qty = Number(stock);
     const track = trackQuantity !== undefined ? Boolean(trackQuantity) : product.trackQuantity;
-    const status = stockStatusFromQty(qty, track);
+    if (!Number.isFinite(qty) || qty < 0) {
+      return res.status(400).json({ success: false, message: 'Stock must be 0 or more' });
+    }
+    // Without counted stock the admin/seller marks the product in or out of stock by hand.
+    const status = !track && ['In Stock', 'Out of Stock'].includes(wantedStatus)
+      ? wantedStatus
+      : stockStatusFromQty(qty, track);
     const previousStock = (await Inventory.findOne({ product: productId }).select('stock').lean())?.stock;
 
     const inventory = await Inventory.findOneAndUpdate(

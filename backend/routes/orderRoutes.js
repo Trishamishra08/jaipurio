@@ -1,4 +1,5 @@
 const express = require('express');
+const { getOrderInvoice } = require('../controllers/invoiceController');
 const router = express.Router();
 const { getVendorOrders, getVendorAwaitingCount, getAdminOrders, updateOrderItemStatus, createOrder, getMyOrders, createRazorpayOrder, verifyRazorpayOrder, createCashfreeOrder, verifyCashfreeOrder, getOrderById, requestReturn, updateRefundDetails, adminUpdateReturn, quoteOrder } = require('../controllers/orderController');
 const { acceptOrder, updateOrderTrack, updateShipmentTrack, completeOrder, releaseEarnings, listShipments } = require('../controllers/orderFlowController');
@@ -27,6 +28,7 @@ router.patch('/:id/request-return', protect, requestReturn);
 router.patch('/:id/update-refund-details', protect, updateRefundDetails);
 router.patch('/:id/admin-update-return', protect, authorize('admin'), adminUpdateReturn);
 
+router.get('/:id/invoice', protect, getOrderInvoice);
 router.get('/:id', protect, getOrderById);
 
 module.exports = router;

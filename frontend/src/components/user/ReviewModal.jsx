@@ -49,7 +49,7 @@ const ReviewModal = ({ product, onClose, onSuccess }) => {
   const shown = hover || rating;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 overflow-hidden" role="dialog" aria-modal="true" aria-label="Write a review">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-4 overflow-hidden" role="dialog" aria-modal="true" aria-label="Write a review">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -61,7 +61,8 @@ const ReviewModal = ({ product, onClose, onSuccess }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="relative bg-white w-full max-w-md rounded-2xl p-6 sm:p-8 shadow-2xl font-mulish"
+        className="relative bg-white w-full max-w-md rounded-2xl p-6 sm:p-8 shadow-2xl font-mulish max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
       >
         <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-[#6F241D] transition-colors" aria-label="Close">
           <FiX size={20} />

@@ -117,8 +117,9 @@ const ProductCard = ({ product }) => {
           </div>
         )}
 
-        <div className="mt-auto pt-1.5 flex items-end justify-between gap-2">
-          <div className="min-w-0 flex items-baseline flex-wrap gap-x-1.5">
+        {/* Wraps: on a narrow card the − qty + control goes under the price instead of over it (QA 11 Dec 2026) */}
+        <div className="mt-auto pt-1.5 flex flex-wrap items-end justify-between gap-x-2 gap-y-1.5">
+          <div className="shrink-0 max-w-full flex items-baseline flex-wrap gap-x-1.5">
             <span className="font-extrabold text-[15px] sm:text-[16px] text-[#8B2E1E] leading-none">
               ₹{Number(product.price || 0).toLocaleString('en-IN')}
             </span>
@@ -132,7 +133,7 @@ const ProductCard = ({ product }) => {
           {inBag > 0 ? (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="shrink-0 flex items-center rounded-[6px] border border-[#354B35] overflow-hidden shadow-sm"
+              className="shrink-0 ml-auto flex items-center rounded-[6px] border border-[#354B35] overflow-hidden shadow-sm"
             >
               <button
                 type="button"

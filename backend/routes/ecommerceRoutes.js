@@ -70,6 +70,22 @@ router.get('/product-options', protect, authorize('admin', 'vendor'), async (req
   }
 });
 
+// Sellers pick from the brands and tags the admin created (QA 132, 133): names only, read-only.
+const nameOptions = (Model) => async (req, res) => {
+  try {
+    const rows = await Model.find({ status: { $nin: ['Draft', 'draft', 'Disabled', 'disabled', 'Pending'] } })
+      .select('name slug')
+      .sort({ name: 1 })
+      .limit(1000)
+      .lean();
+    res.json({ success: true, data: rows.filter((r) => r.name).map((r) => ({ id: String(r._id), name: r.name, slug: r.slug || '' })) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+router.get('/brand-options', protect, authorize('admin', 'vendor'), nameOptions(EcommerceBrand));
+router.get('/tag-options', protect, authorize('admin', 'vendor'), nameOptions(EcommerceProductTag));
+
 router.use(protect, authorize('admin'));
 
 router.get('/reports', getReports);

@@ -39,6 +39,27 @@ const Profile = () => {
   const { user, orders, wishlist, setUser, setIsAuthenticated, isAuthenticated } = useShop();
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  // Real orders from the server: the count and the last delivery address (QA 11 Dec 2026: the
+  // card said 0 orders while one was processing, and the address could not be filled from orders).
+  const [myOrders, setMyOrders] = useState(null);
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let cancelled = false;
+    api
+      .get('/orders/my-orders')
+      .then((res) => {
+        if (!cancelled) setMyOrders(res.data?.data?.orders || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+  const orderCount = myOrders ? myOrders.length : orders?.length || 0;
+  const lastOrderAddress = useMemo(() => {
+    const a = myOrders?.find((o) => o.shippingAddress?.address)?.shippingAddress;
+    return a ? [a.address, a.town, a.city, a.postalCode].filter(Boolean).join(', ') : '';
+  }, [myOrders]);
 
   // The details saved at login can be incomplete or out of date (for example,
   // an email changed by the admin), so load the account from the server.
@@ -118,7 +139,11 @@ const Profile = () => {
     { label: 'Gender', value: profile.gender, Icon: Users },
     { label: 'Email', value: profile.email, Icon: Mail },
     { label: 'Mobile', value: profile.mobile ? `+91 ${profile.mobile}` : '—', Icon: Phone },
-    { label: 'Delivery Address', value: profile.address, Icon: MapPin },
+    {
+      label: 'Delivery Address',
+      value: profile.address !== '—' ? profile.address : lastOrderAddress || 'Added at checkout with your first order',
+      Icon: MapPin,
+    },
   ];
 
   return (
@@ -182,7 +207,7 @@ const Profile = () => {
               <Package size={16} className="text-[#6F241D] shrink-0" />
               <div className="min-w-0">
                 <p className="font-dm text-[11px] font-semibold text-[#3F261B]">My Orders</p>
-                <p className="font-dm text-[9px] text-[#806653]">{orders?.length || 0} orders</p>
+                <p className="font-dm text-[9px] text-[#806653]">{orderCount} order{orderCount === 1 ? '' : 's'}</p>
               </div>
             </div>
             <ChevronRight size={14} className="text-[#9A8B7A]" />

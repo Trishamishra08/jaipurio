@@ -78,7 +78,7 @@ const SYSTEM_CARDS = [
   {
     id: 'updater',
     title: 'System Updater',
-    description: 'Update your system to the latest version',
+    description: 'How new versions of the site are released',
     icon: RefreshCw,
     action: 'updater',
   },
@@ -109,10 +109,10 @@ const AdminSystemPage = () => {
     if (card.action === 'cache') {
       setBusy(true);
       try {
-        await api.post('/admins/clear-cache').catch(() => {});
-        showToast('success', 'Cache cleared successfully. All storefront catalog buffers refreshed.');
+        const res = await api.post('/admins/clear-cache');
+        showToast('success', res.data?.message === 'Cache cleared' ? 'Cache cleared. The shop loads fresh data on the next visit.' : (res.data?.message || 'Cache cleared.'));
       } catch (err) {
-        showToast('error', 'Failed to clear cache.');
+        showToast('error', err?.response?.data?.message || err.parsedMessage || 'Failed to clear cache.');
       } finally {
         setBusy(false);
       }
@@ -122,10 +122,10 @@ const AdminSystemPage = () => {
     if (card.action === 'cleanup') {
       setBusy(true);
       try {
-        await api.post('/admins/cleanup').catch(() => {});
-        showToast('success', 'Database cleanup completed. Temporary logs and orphaned sessions purged.');
+        const res = await api.post('/admins/cleanup');
+        showToast('success', res.data?.message || 'Cleanup finished.');
       } catch (err) {
-        showToast('error', 'Cleanup failed.');
+        showToast('error', err?.response?.data?.message || err.parsedMessage || 'Cleanup failed.');
       } finally {
         setBusy(false);
       }
@@ -335,9 +335,11 @@ const AdminSystemPage = () => {
 
             {activeModal.action === 'updater' && (
               <div className="text-center py-4">
-                <Check className="mx-auto text-emerald-500 mb-2" size={32} />
-                <h4 className="text-sm font-semibold text-slate-800">Your system is up to date</h4>
-                <p className="text-xs text-slate-400 mt-1">Version 1.22.1 is currently the latest stable release.</p>
+                <RefreshCw className="mx-auto text-slate-400 mb-2" size={28} />
+                <h4 className="text-sm font-semibold text-slate-800">Updates are deployed, not installed here</h4>
+                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                  New versions go from GitHub to staging and then to the live site through Coolify. This panel cannot change the site's code.
+                </p>
               </div>
             )}
 

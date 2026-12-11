@@ -62,6 +62,12 @@ const registerVendor = async (req, res, next) => {
       }
     }
 
+    // Admin → Settings → Email rules: blocked (e.g. throw-away) email domains.
+    if (await require('../utils/adminOptions').isBlockedEmailDomain(email)) {
+      res.status(400);
+      throw new Error('Please use a permanent email address. This email provider is not accepted.');
+    }
+
     const vendorExists = await Vendor.findOne({ $or: [{ email: String(email) }, { mobile: String(mobile) }] });
 
     if (vendorExists) {
@@ -255,6 +261,20 @@ const approveVendor = async (req, res, next) => {
     // registered on the sign-up screen with the pending push token). Once only.
     if (firstApproval) {
       notify({ event: 'vendor.approved', to: { vendorId: vendor._id }, relatedId: vendor._id, relatedModel: 'Vendor' });
+      // And by email (QA 11 Dec 2026), so a seller without the app still hears about it.
+      // Sent only when SMTP is set on the server; otherwise skipped quietly.
+      if (vendor.email) {
+        const { sendMail } = require('../utils/mailer');
+        const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const name = esc(vendor.fullName || vendor.storeName || 'there');
+        const store = esc(vendor.storeName || 'your store');
+        sendMail({
+          to: vendor.email,
+          subject: 'Your Jaipurio seller account is approved',
+          text: `Hello ${name},\n\nYour seller account for ${store} is approved. You can now sign in to the Jaipurio seller app or https://jaipurio.in/vendor/login, add products and receive orders.\n\nTeam Jaipurio`,
+          html: `<p>Hello ${name},</p><p>Your seller account for <strong>${store}</strong> is approved. You can now sign in to the Jaipurio seller app or <a href="https://jaipurio.in/vendor/login">jaipurio.in/vendor/login</a>, add products and receive orders.</p><p>Team Jaipurio</p>`,
+        }).catch((err) => console.warn('Approval email not sent:', err.message));
+      }
     }
 
     res.status(200).json({

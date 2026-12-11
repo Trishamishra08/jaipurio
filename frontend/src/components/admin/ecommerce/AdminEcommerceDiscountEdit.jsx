@@ -4,6 +4,7 @@ import { FiCheck, FiRefreshCw } from 'react-icons/fi';
 import EcommerceLayout from './EcommerceLayout';
 import { generateCouponCode } from '../../../data/discounts';
 import { ecommerceCreate, ecommerceGet, ecommerceUpdate } from '../../../utils/ecommerceApi';
+import { fetchMarketplaceStores } from '../../../utils/marketplaceAdminApi';
 
 const RESOURCE = 'discounts';
 
@@ -81,6 +82,14 @@ export const AdminEcommerceDiscountEdit = () => {
   const [endDate, setEndDate] = useState(emptyDiscount.endDate);
   const [endTime, setEndTime] = useState(emptyDiscount.endTime);
   const [neverExpired, setNeverExpired] = useState(emptyDiscount.neverExpired);
+  // Which store the discount is for (QA 116: the list had a Store column, the form had no field).
+  const [store, setStore] = useState('');
+  const [storeNames, setStoreNames] = useState([]);
+  useEffect(() => {
+    fetchMarketplaceStores()
+      .then((list) => setStoreNames([...new Set((Array.isArray(list) ? list : []).map((st) => st.name || st.storeName).filter(Boolean))].sort()))
+      .catch(() => setStoreNames([]));
+  }, []);
   const [existing, setExisting] = useState(null);
   const [loading, setLoading] = useState(!isCreate);
   const [loadError, setLoadError] = useState('');
@@ -110,6 +119,7 @@ export const AdminEcommerceDiscountEdit = () => {
       setEndDate(emptyDiscount.endDate);
       setEndTime(emptyDiscount.endTime);
       setNeverExpired(emptyDiscount.neverExpired);
+      setStore('');
       setLoading(false);
       return undefined;
     }
@@ -134,6 +144,7 @@ export const AdminEcommerceDiscountEdit = () => {
         setStartDate((record?.startDate || emptyDiscount.startDate).slice(0, 10));
         setEndDate((record?.endDate || emptyDiscount.endDate).slice(0, 10));
         setNeverExpired(Boolean(record?.neverExpired));
+        setStore(record?.store && record.store !== '—' ? record.store : '');
       })
       .catch((err) => {
         if (cancelled) return;
@@ -172,6 +183,7 @@ export const AdminEcommerceDiscountEdit = () => {
         endDate,
         neverExpired,
         isActive: existing?.isActive !== false,
+        store: store || '—',
       };
       if (isCreate) {
         await ecommerceCreate(RESOURCE, payload);
@@ -317,6 +329,18 @@ export const AdminEcommerceDiscountEdit = () => {
             />
           </div>
         )}
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 mb-1.5">Store</label>
+          <select
+            value={store}
+            onChange={(e) => setStore(e.target.value)}
+            className="w-full max-w-md border border-slate-300 rounded-md py-2 px-3 text-xs text-slate-800 bg-white focus:outline-hidden focus:border-blue-500"
+          >
+            <option value="">All stores</option>
+            {[...new Set([...(store ? [store] : []), ...storeNames])].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
 
         <div className="border border-slate-200 rounded-md overflow-hidden">
           <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200">

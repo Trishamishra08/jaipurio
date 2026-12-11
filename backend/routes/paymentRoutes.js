@@ -2,6 +2,7 @@ const express = require('express');
 const { protect, authorize } = require('../middlewares/authMiddleware');
 const {
   listTransactions,
+  transactionSummary,
   getTransactionById,
   updateTransaction,
   deleteTransaction,
@@ -37,10 +38,11 @@ router.delete('/methods/:id', deleteMethod);
 // Transactions and Logs are the same underlying collection: Transactions defaults to
 // successful payments, Logs shows everything (including failed/initiated attempts).
 router.get('/transactions', (req, res, next) => {
-  if (!req.query.status) req.query.status = 'success';
+  if (!req.query.status) req.query.status = 'success,refunded';
   next();
 }, listTransactions);
 router.get('/logs', listTransactions);
+router.get('/summary', transactionSummary);
 router.get('/transactions/:id', getTransactionById);
 router.put('/transactions/:id', updateTransaction);
 router.delete('/transactions/:id', deleteTransaction);

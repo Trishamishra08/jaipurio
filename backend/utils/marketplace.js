@@ -59,6 +59,17 @@ const serializeProduct = (product, inventory) => {
   };
 };
 
+/** Store name(s) of the sellers in an order; items sold by the platform itself show "Jaipurio". */
+const orderStoreNames = (o) => {
+  const names = new Set();
+  for (const item of o.orderItems || []) {
+    const v = item.vendor && typeof item.vendor === 'object' ? item.vendor : null;
+    if (v && (v.storeName || v.fullName)) names.add(v.storeName || v.fullName); // unpopulated ids add nothing
+    else if (!item.vendor) names.add('Jaipurio');
+  }
+  return [...names].join(', ');
+};
+
 const serializeOrder = (order) => {
   const o = order.toObject ? order.toObject() : { ...order };
   const shipment = o.shipment && o.shipment.status && o.shipment.status !== 'Not created'
@@ -88,6 +99,10 @@ const serializeOrder = (order) => {
     })),
     shipment: shipment && shipment.status !== 'Not created' ? shipment : null,
     createdAt: o.createdAt ? new Date(o.createdAt).toISOString().slice(0, 10) : '',
+    // Full time, for newest-first lists and readable times (QA 54, 68).
+    placedAt: o.createdAt ? new Date(o.createdAt).toISOString() : '',
+    // Store name(s) of the sellers in this order (QA 55).
+    storeName: orderStoreNames(o),
   };
 };
 
@@ -139,9 +154,10 @@ const serializePayout = (item) => {
   };
 };
 
-const commissionForVendor = (vendor) => {
+const commissionForVendor = (vendor, defaultRate = null) => {
+  if (vendor && vendor.commissionRate != null) return vendor.commissionRate;
+  if (defaultRate != null && defaultRate !== '' && Number.isFinite(Number(defaultRate))) return Number(defaultRate);
   if (!vendor) return VENDOR_PLANS.Starter.commissionRate;
-  if (vendor.commissionRate != null) return vendor.commissionRate;
   return (VENDOR_PLANS[vendor.plan] || VENDOR_PLANS.Starter).commissionRate;
 };
 

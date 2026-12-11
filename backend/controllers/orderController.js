@@ -5,6 +5,8 @@ const { notify, orderRef, orderVendorIds } = require('../services/notify');
 const { notifyOrderCreated } = require('../services/orderNotifications');
 const { sendToCrm } = require('../services/crm');
 const { computeOrderQuote } = require('../utils/pricing');
+const { takeStock, returnStock } = require('../services/stock');
+const { syncInvoiceRecord } = require('./invoiceController');
 const { nextOrderNumber, serializeOrder } = require('../utils/marketplace');
 const { canAccessOrder, ensureEarnings } = require('./orderFlowController');
 const { logTransaction } = require('./paymentTransactionController');
@@ -28,6 +30,16 @@ const quoteItemsPayload = (items = []) => items.map((item) => ({
   quantity: item.quantity || item.qty || 1,
   size: item.size || item.selectedSize || null,
   image: item.image
+}));
+
+// What a payment attempt was for: lets "Incomplete orders" show an unfinished checkout to
+// admin, and to each seller whose products were in it.
+const attemptItems = (quote) => (quote.items || []).map((item) => ({
+  product: item.product,
+  name: item.name,
+  qty: item.quantity,
+  lineTotal: item.lineTotal,
+  vendor: item.vendor || null,
 }));
 
 const savePricedOrder = async ({ userId, quote, shippingAddress, paymentMethod, paymentResult, isPaid, referralCode, skipTransactionLog = false, idempotencyKey }) => {
@@ -82,6 +94,10 @@ const savePricedOrder = async ({ userId, quote, shippingAddress, paymentMethod, 
   if (quote.coupon?.code) {
     await Coupon.updateOne({ code: quote.coupon.code }, { $inc: { usedCount: 1 } });
   }
+
+  // Sold pieces leave the seller's stock (it never went down before, QA 11 Dec 2026).
+  await takeStock(order);
+  syncInvoiceRecord(order).catch(() => {}); // admin Invoices list shows new orders at once
 
   // Create initial ledger records (vendor earnings & affiliate earnings as Pending)
   try {
@@ -215,6 +231,7 @@ const createRazorpayOrder = async (req, res) => {
       gatewayOrderId: order.id,
       amount: quote.total,
       status: 'initiated',
+      items: attemptItems(quote),
     });
     res.status(200).json({ success: true, data: { order, quote, keyId } });
   } catch (error) {
@@ -245,7 +262,8 @@ const completePaidOrder = async (req, res, { txn, paymentId, orderDetails, gatew
   const quote = await computeOrderQuote({
     items: quoteItemsPayload(items || []),
     couponCode,
-    paymentMethod: 'paynow'
+    paymentMethod: 'paynow',
+    checkStock: false, // already paid: never refuse the order over stock
   });
 
   // The amount the customer actually paid must equal the order being created.
@@ -400,6 +418,7 @@ const createCashfreeOrder = async (req, res) => {
       gatewayOrderId: order.id,
       amount: quote.total,
       status: 'initiated',
+      items: attemptItems(quote),
     });
     res.status(200).json({ success: true, data: { order, quote, mode } });
   } catch (error) {
@@ -485,7 +504,33 @@ const getOrderById = async (req, res) => {
       if (!canAccessOrder(req, order)) {
         return res.status(401).json({ success: false, message: 'Not authorized to view this order' });
       }
-      return res.status(200).json({ success: true, data: serializeOrder(order) });
+      const data = serializeOrder(order);
+      // Admin order page: which store/seller sells each line and the product's SKU (QA 56).
+      if (req.authRole === 'admin') {
+        const Vendor = require('../models/vendorModel');
+        const Product = require('../models/productModel');
+        const items = order.orderItems || [];
+        const vendorIds = [...new Set(items.map((i) => i.vendor && String(i.vendor)).filter(Boolean))];
+        const productIds = [...new Set(items.map((i) => i.product && String(i.product)).filter(Boolean))];
+        const [vendors, products] = await Promise.all([
+          Vendor.find({ _id: { $in: vendorIds } }).select('storeName fullName email mobile city').lean(),
+          Product.find({ _id: { $in: productIds } }).select('name slug sku lifecycle').lean(),
+        ]);
+        const vById = new Map(vendors.map((v) => [String(v._id), v]));
+        const pById = new Map(products.map((p) => [String(p._id), p]));
+        data.orderItems = (data.orderItems || []).map((i) => {
+          const v = i.vendor ? vById.get(String(i.vendor)) : null;
+          const p = i.product ? pById.get(String(i.product)) : null;
+          return {
+            ...i,
+            seller: v
+              ? { id: v._id, storeName: v.storeName, name: v.fullName, email: v.email, phone: v.mobile, city: v.city }
+              : { id: null, storeName: 'Jaipurio', name: 'Platform (admin) product' },
+            productInfo: p ? { id: p._id, slug: p.slug || '', sku: p.sku || '', lifecycle: p.lifecycle || '' } : null,
+          };
+        });
+      }
+      return res.status(200).json({ success: true, data });
     } else {
       res.status(404).json({ success: false, message: 'Order not found' });
     }
@@ -599,10 +644,14 @@ const updateOrderItemStatus = async (req, res) => {
     }
 
     // Update fields
+    const wasCancelled = item.status === 'Cancelled';
     if (status) item.status = status;
     if (trackingNumber !== undefined) item.trackingNumber = trackingNumber;
 
     await order.save();
+    // A cancelled item goes back on the shelf (once; un-cancelling takes it again).
+    if (status === 'Cancelled' && !wasCancelled) await returnStock(order, [item]);
+    else if (wasCancelled && status && status !== 'Cancelled') await takeStock({ orderItems: [item] });
 
     if (status) {
       notify({

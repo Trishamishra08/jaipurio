@@ -49,6 +49,8 @@ import { getCustomerToken } from '../../utils/customerAuth';
 import { checkReviewEligibility } from '../../utils/reviewApi';
 import RichContent from '../shared/RichContent';
 import { ProductVideoPlayer } from '../shared/ProductVideo';
+import { maxOrderQty, limitMessage } from '../../utils/orderLimits';
+import { sellerLink } from '../../utils/appLinks';
 
 // "Priya Sharma" -> "Priya S." (customers' full names are not shown publicly)
 const maskName = (name) => {
@@ -486,10 +488,25 @@ const ProductDetail = () => {
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
   const shareText = encodeURIComponent(`${product.name} ${shareUrl}`);
 
+  // No more than the seller's maximum per order or the stock left (QA 11 Dec 2026).
+  const incQty = () => {
+    const max = maxOrderQty(product);
+    if ((qty + 1) * (pack || 1) > max) {
+      setQtyMsg(limitMessage(product));
+      return;
+    }
+    setQty((n) => n + 1);
+    setQtyMsg('');
+  };
+
   // Quantity starts at the minimum; nothing is added when the product is out of stock.
   const needsQty = () => {
     if (outOfStock) {
       setQtyMsg('This product is out of stock.');
+      return true;
+    }
+    if (qty * (pack || 1) > maxOrderQty(product)) {
+      setQtyMsg(limitMessage(product));
       return true;
     }
     if (qty >= minQty) return false;
@@ -499,7 +516,7 @@ const ProductDetail = () => {
 
   const add = () => {
     if (needsQty()) return;
-    addToCart(product, qty * pack);
+    if (addToCart(product, qty * pack, { silent: true }) === false) return;
     setToast(true);
     setIsCartDrawerOpen?.(true);
     setTimeout(() => setToast(false), 6000);
@@ -507,7 +524,8 @@ const ProductDetail = () => {
 
   const buyNow = () => {
     if (needsQty()) return;
-    addToCart(product, qty * pack);
+    // Already the most allowed in the bag: go on to checkout with it.
+    addToCart(product, qty * pack, { silent: true });
     navigate('/checkout');
   };
 
@@ -934,7 +952,7 @@ const ProductDetail = () => {
                   <span className="w-10 text-center text-xs font-bold text-gray-800">{qty}</span>
                   <button
                     type="button"
-                    onClick={() => { setQty((n) => n + 1); setQtyMsg(''); }}
+                    onClick={incQty}
                     className="w-8 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors"
                   >
                     <Plus size={14} />
@@ -1044,7 +1062,7 @@ const ProductDetail = () => {
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder={pageCfg.delivery.placeholder}
-                    className="flex-1 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#8B2E3A]"
+                    className="flex-1 min-w-0 w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#8B2E3A]"
                     inputMode="numeric"
                   />
                   <button
@@ -1056,7 +1074,7 @@ const ProductDetail = () => {
                           : 'Please enter a valid 6-digit pincode.'
                       )
                     }
-                    className="px-4 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-lg transition-colors"
+                    className="shrink-0 px-4 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-lg transition-colors"
                   >
                     Check
                   </button>
@@ -1077,12 +1095,16 @@ const ProductDetail = () => {
             {pageCfg.vendorCard.enabled && (
               <div className="bg-[#FAF6EE] p-4 rounded-2xl border border-[#E8D4B5] text-center space-y-2">
                 <span className="text-xs text-gray-500">{pageCfg.vendorCard.text}</span>
-                <Link
-                  to={pageCfg.vendorCard.link || '/vendor/register'}
-                  className="block text-sm font-bold text-[#A94E2C] hover:text-[#6F241D] hover:underline"
-                >
-                  {pageCfg.vendorCard.linkText}
-                </Link>
+                {(() => {
+                  // In the customer app this opens the seller app on Play Store (QA 11 Dec 2026).
+                  const target = sellerLink(pageCfg.vendorCard.link || '/vendor/register');
+                  const cls = 'block text-sm font-bold text-[#A94E2C] hover:text-[#6F241D] hover:underline';
+                  return target.external ? (
+                    <a href={target.href} target="_blank" rel="noreferrer" className={cls}>{pageCfg.vendorCard.linkText}</a>
+                  ) : (
+                    <Link to={target.href} className={cls}>{pageCfg.vendorCard.linkText}</Link>
+                  );
+                })()}
               </div>
             )}
 
@@ -1422,7 +1444,7 @@ const ProductDetail = () => {
       </div>
 
       {/* Mobile Sticky Action Bar */}
-      <div className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 p-3 shadow-lg flex items-center gap-3 ${outOfStock ? 'hidden' : ''}`}>
+      <div className={`jp-hide-typing md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 p-3 shadow-lg flex items-center gap-3 ${outOfStock ? 'hidden' : ''}`}>
         {qtyMsg && (
           <p className="absolute bottom-full left-0 right-0 bg-red-50 border-t border-red-200 px-3 py-1.5 text-xs font-medium text-red-600">
             {qtyMsg}
@@ -1439,7 +1461,7 @@ const ProductDetail = () => {
           <span className="w-8 text-center text-xs font-bold">{qty}</span>
           <button
             type="button"
-            onClick={() => { setQty((n) => n + 1); setQtyMsg(''); }}
+            onClick={incQty}
             className="w-8 h-8 flex items-center justify-center text-gray-600"
           >
             <Plus size={13} />

@@ -242,6 +242,8 @@ export const AdminEcommerceProducts = ({ pendingOnly = false }) => {
         </div>
       )}
       <AdminDataTable
+        deleteRow={(row) => api.delete(`/products/${row.id}`)}
+        onAfterBulk={loadProducts}
         columns={columns}
         data={products}
         showCreate={!pendingOnly}

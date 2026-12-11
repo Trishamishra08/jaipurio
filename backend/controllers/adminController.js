@@ -288,8 +288,20 @@ const createAdminReview = async (req, res) => {
     if (!comment) {
       return res.status(400).json({ success: false, message: 'Comment is required' });
     }
+    const product = await Product.findById(productId).select('name title vendor').lean();
+    if (!product) {
+      return res.status(400).json({ success: false, message: 'That product was not found. Pick it again from the list.' });
+    }
+    // One review per customer per product: say so plainly instead of a database error (QA 11 Dec 2026).
+    if (customerId && (await Review.exists({ user: customerId, product: productId }))) {
+      return res.status(409).json({
+        success: false,
+        message: 'This customer has already reviewed this product. Edit or delete that review instead of adding another.',
+      });
+    }
     const review = await Review.create({
       product: productId,
+      vendor: product.vendor || undefined,
       user: customerId || undefined,
       guestName: customerId ? '' : (guestName || ''),
       guestEmail: customerId ? '' : (guestEmail || ''),
@@ -301,8 +313,24 @@ const createAdminReview = async (req, res) => {
     const populated = await Review.findById(review._id)
       .populate('product', 'name image images')
       .populate('user', 'name phone mobile email');
+    // The seller hears about a review added to their product (QA 11 Dec 2026).
+    if (product.vendor) {
+      notify({
+        event: 'vendor.review_new',
+        to: { vendorId: product.vendor },
+        data: { rating: review.rating, productName: product.title || product.name, comment: review.comment },
+        relatedId: review._id,
+        relatedModel: 'Review',
+      });
+    }
     res.status(201).json({ success: true, data: { review: populated } });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({ success: false, message: 'This customer has already reviewed this product. Edit or delete that review instead of adding another.' });
+    }
+    if (error?.name === 'CastError') {
+      return res.status(400).json({ success: false, message: 'Please pick a product (and customer) from the list.' });
+    }
     res.status(400).json({ success: false, message: error.message });
   }
 };
@@ -710,6 +738,7 @@ const getPendingCounts = async (req, res) => {
       pendingPayouts,
       pendingVendors,
       adminNotifications,
+      pendingReviews,
     ] = await Promise.all([
       Product.countDocuments({ lifecycle: 'Pending Approval' }),
       Order.countDocuments(require('../constants/flow').AWAITING_APPROVAL_QUERY), // incl. COD orders
@@ -722,6 +751,7 @@ const getPendingCounts = async (req, res) => {
           { targetRole: 'admin', targetId: adminId },
         ],
       }).lean(),
+      Review.countDocuments({ isApproved: { $ne: true } }),
     ]);
 
     const unreadNotifications = adminNotifications.filter(
@@ -740,6 +770,7 @@ const getPendingCounts = async (req, res) => {
         pendingVendors,
         pendingActions,
         unreadNotifications,
+        pendingReviews,
       },
     });
   } catch (error) {

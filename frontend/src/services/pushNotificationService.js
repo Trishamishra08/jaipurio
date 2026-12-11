@@ -1,6 +1,6 @@
 import { messaging, getToken, onMessage, deleteToken, isFirebaseConfigured, vapidKey } from '../firebase';
 import api from '../utils/api';
-import { isNativeApp } from '../utils/appContext';
+import { isNativeApp, isWebView } from '../utils/appContext';
 
 /*
  * Web push for the three modules: customer ('user'), seller ('vendor'), admin ('admin').
@@ -56,7 +56,7 @@ export const isPushSupported = () =>
  * 'default'     not asked yet
  */
 export const getPushState = (role) => {
-  if (isNativeApp()) return 'in-app';
+  if (isNativeApp() || isWebView()) return 'in-app';
   if (!isPushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   if (Notification.permission === 'granted') return localStorage.getItem(flagKey(role)) ? 'enabled' : 'ready';

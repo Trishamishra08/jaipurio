@@ -11,11 +11,11 @@ import {
 } from 'react-icons/fi';
 import EcommerceLayout from './EcommerceLayout';
 import {
-  FLASH_SALE_PRODUCT_CATALOG,
   formatFlashPrice,
   getFlashSaleProduct,
 } from '../../../data/flashSales';
 import { ecommerceCreate, ecommerceGet, ecommerceUpdate } from '../../../utils/ecommerceApi';
+import { useShop } from '../../../context/ShopContext';
 
 const RESOURCE = 'flash-sales';
 
@@ -50,6 +50,13 @@ export const AdminEcommerceFlashSaleEdit = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const isCreate = !id || id === 'create';
+  // Real products from the live catalogue (QA 131: the search only found sample products).
+  const { products: shopProducts = [] } = useShop();
+  const catalog = useMemo(
+    () => (shopProducts || []).map((p) => ({ id: String(p._id || p.id), name: p.name || p.title || '', price: Number(p.price) || 0 })).filter((p) => p.id && p.name),
+    [shopProducts]
+  );
+  const findProduct = (pid) => catalog.find((p) => p.id === String(pid)) || getFlashSaleProduct(pid);
 
   const [name, setName] = useState(emptySale.name);
   const [endDate, setEndDate] = useState(emptySale.endDate);
@@ -112,12 +119,12 @@ export const AdminEcommerceFlashSaleEdit = () => {
   const searchResults = useMemo(() => {
     const q = productQuery.trim().toLowerCase();
     if (!q) return [];
-    return FLASH_SALE_PRODUCT_CATALOG.filter(
+    return catalog.filter(
       (p) =>
         !selectedProductIds.includes(String(p.id)) &&
         (p.name.toLowerCase().includes(q) || String(p.id).includes(q))
     ).slice(0, 8);
-  }, [productQuery, selectedProductIds]);
+  }, [productQuery, selectedProductIds, catalog]);
 
   const pageTitle = isCreate
     ? 'Create'
@@ -136,7 +143,7 @@ export const AdminEcommerceFlashSaleEdit = () => {
           productId: p.productId,
           price: Number(p.price) || 0,
           quantity: Number(p.quantity) || 1,
-          name: p.name || getFlashSaleProduct(p.productId)?.name || '',
+          name: p.name || findProduct(p.productId)?.name || '',
         })),
       };
       if (isCreate) {
@@ -284,7 +291,7 @@ export const AdminEcommerceFlashSaleEdit = () => {
                 ) : (
                   <ul className="divide-y divide-slate-100 border border-slate-200 rounded-md overflow-hidden">
                     {products.map((row) => {
-                      const product = getFlashSaleProduct(row.productId);
+                      const product = findProduct(row.productId);
                       const label = product?.name || `Product #${row.productId}`;
                       const regular = product?.price ?? 0;
                       return (

@@ -147,6 +147,8 @@ const affiliateRoutes = require('./routes/affiliateRoutes');
 app.use('/api/affiliates', affiliateRoutes);
 const roleRoutes = require('./routes/roleRoutes');
 app.use('/api/roles', roleRoutes);
+const adminToolsRoutes = require('./routes/adminToolsRoutes');
+app.use('/api/admin-tools', adminToolsRoutes);
 const jobRoutes = require('./routes/jobRoutes');
 app.use('/api/jobs', jobRoutes);
 const ledgerRoutes = require('./routes/ledgerRoutes');

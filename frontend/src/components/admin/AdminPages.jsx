@@ -54,6 +54,7 @@ export const AdminPages = () => {
           </Link>
         ),
       },
+      { header: 'URL', accessor: 'slug', cell: (row) => (row.slug ? <span className="text-[11px] text-slate-500">/{row.slug}</span> : '—') },
       { header: 'Template', accessor: 'template' },
       { header: 'Created At', accessor: 'createdAt' },
       {
@@ -78,6 +79,18 @@ export const AdminPages = () => {
               <FiEdit size={12} />
               <span>Edit</span>
             </Link>
+            {row.slug ? (
+              <a
+                href={`/${row.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-600 hover:text-slate-900 hover:underline text-[11px] font-medium"
+                onClick={(e) => e.stopPropagation()}
+                title="Open this page on the website (QA 128)"
+              >
+                View
+              </a>
+            ) : null}
             <button
               type="button"
               onClick={async (e) => {

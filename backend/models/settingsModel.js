@@ -10,6 +10,9 @@ const settingsSchema = new mongoose.Schema({
   supportContact: { type: String, default: '+91 74071 75567' },
   isCodEnabled: { type: Boolean, default: true },
   codCharge: { type: Number, default: 0 },
+  // Commission (%) Jaipurio keeps from each seller sale when the seller has no rate of their own.
+  // Empty = the seller plan's rate (Starter 15, Growth 12, Premium 8). Admin → Charges & Commission.
+  defaultCommissionRate: { type: Number, default: null, min: 0, max: 100 },
   
   // Security / Admin Preferences
   pushNotifications: { type: Boolean, default: true },
@@ -38,6 +41,9 @@ const settingsSchema = new mongoose.Schema({
   widgets: [{ name: String, sidebar: String }],
   // Admin → Settings → Website Tracking. Empty = no Google Analytics tag on the storefront.
   googleAnalyticsId: { type: String, default: '', trim: true },
+  // Admin → Settings cards that change behaviour (email sender name/footer, blocked email
+  // domains, admin table defaults). Read through utils/adminOptions.js.
+  adminOptions: { type: mongoose.Schema.Types.Mixed, default: {} },
   customCss: { type: String, default: '' },
   customJs: { type: String, default: '' },
   customHtml: { type: String, default: '' },

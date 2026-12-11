@@ -409,3 +409,10 @@ html {
     }
   }
 }
+
+/* While the customer types on a phone, bars pinned to the bottom would ride up on top of the
+   keyboard and cover the field (QA 11 Dec 2026: "footer is coming up with the keyboard").
+   BottomNavigation sets .jp-typing on <html> while a text field has focus. */
+@media (max-width: 767px) {
+  .jp-typing .jp-hide-typing { display: none !important; }
+}

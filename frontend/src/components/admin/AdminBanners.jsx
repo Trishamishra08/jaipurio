@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import AdminLayout from './AdminLayout';
 import { FiEdit2, FiPlus, FiTrash2, FiEye, FiImage, FiX, FiUploadCloud } from 'react-icons/fi';
 import { useShop } from '../../context/ShopContext';
 import realApi from '../../utils/api';

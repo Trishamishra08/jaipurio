@@ -197,6 +197,19 @@ export const AdminEcommerceOrderEdit = () => {
                             {item.status}
                           </span>
                         </div>
+                        {item.productInfo?.sku ? (
+                          <div className="text-[11px] text-slate-500 mt-1">SKU: {item.productInfo.sku}</div>
+                        ) : null}
+                        {item.seller ? (
+                          <div className="text-[11px] text-slate-600 mt-1 leading-snug">
+                            <span className="font-semibold">Store:</span>{' '}
+                            {item.seller.storeName}
+                            {item.seller.name ? <> · <span className="font-semibold">Seller:</span> {item.seller.name}</> : null}
+                            {item.seller.phone ? <> · {item.seller.phone}</> : null}
+                            {item.seller.email ? <> · {item.seller.email}</> : null}
+                            {item.seller.city ? <> · {item.seller.city}</> : null}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="p-4 font-semibold text-slate-700 text-right whitespace-nowrap">
                         {formatMoney(item.price)}

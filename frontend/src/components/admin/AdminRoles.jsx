@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import AdminPageHeader from './AdminPageHeader';
 import { AdminDataTable } from './ecommerce/AdminDataTable';
 import api from '../../utils/api';
+import AdminTeamMembers from './AdminTeamMembers';
 
 const ALL_PERMISSIONS = [
   { key: 'manage_users', label: 'Manage Users' },
@@ -203,6 +204,8 @@ const AdminRoles = () => {
           showBulkActions={false}
         />
       )}
+
+      <AdminTeamMembers roles={roles} />
     </div>
   );
 };

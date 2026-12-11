@@ -51,7 +51,7 @@ const CartDrawer = () => {
         <div className="w-full bg-white border-l border-[#E8E2D9] shadow-2xl flex flex-col h-full">
           <div className="px-3.5 py-2.5 bg-[#6F241D] text-white flex items-center justify-between shrink-0">
             <h2 className="font-playfair font-semibold text-base text-white">
-              Your Mitti Bag ({cart.length})
+              Your Bag ({cart.length})
             </h2>
             <button
               type="button"
@@ -69,14 +69,14 @@ const CartDrawer = () => {
                 <ShoppingBag size={36} className="mx-auto text-[#A94E2C]/40" />
                 <h3 className="font-playfair font-semibold text-sm text-[#3F261B]">Your Bag is Empty</h3>
                 <p className="font-dm text-[11px] text-[#806653]">
-                  Discover authentic Rajasthani pottery.
+                  Discover handcrafted marble idols, home decor, jewellery and gifts from Jaipur artisans.
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsCartDrawerOpen(false)}
                   className="mt-1 bg-[#6F241D] text-white px-4 py-1.5 rounded-full font-dm text-[11px] font-semibold"
                 >
-                  Browse Pottery
+                  Start shopping
                 </button>
               </div>
             ) : (

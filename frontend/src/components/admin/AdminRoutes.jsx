@@ -19,6 +19,7 @@ import AdminBotbleSettings from './AdminBotbleSettings';
 import AdminDataSynchronize from './AdminDataSynchronize';
 import AdminSystemPage from './AdminSystemPage';
 import AdminMedia from './AdminMedia';
+import AdminBanners from './AdminBanners';
 import AdminAppearance from './AdminAppearance';
 import AdminThemeOptions from './AdminThemeOptions';
 import AdminProductPageSettings from './AdminProductPageSettings';
@@ -40,6 +41,8 @@ import AdminSeoRedirects from './AdminSeoRedirects';
 import AdminLocationImporter from './AdminLocationImporter';
 import AdminLocationExporter from './AdminLocationExporter';
 import AdminPaymentMethods from './AdminPaymentMethods';
+import AdminPaymentTransactions from './AdminPaymentTransactions';
+import AdminPlatformCharges from './AdminPlatformCharges';
 import AdminAds from './AdminAds';
 import AdminAdsSettings from './AdminAdsSettings';
 import AdminContacts from './AdminContacts';
@@ -110,6 +113,8 @@ const AdminRoutes = () => (
       <Route path="settings" element={<AdminBotbleSettings />} />
       <Route path="settings/profile" element={<AdminSettings />} />
       <Route path="media" element={<AdminMedia />} />
+      {/* Inside the admin layout so the sidebar shows (was mounted outside it). */}
+      <Route path="banners" element={<AdminBanners />} />
       <Route path="theme/options" element={<AdminThemeOptions />} />
       <Route path="theme/options/:tab" element={<AdminThemeOptions />} />
       <Route path="theme/product-page" element={<AdminProductPageSettings />} />
@@ -143,9 +148,27 @@ const AdminRoutes = () => (
       <Route path="returns" element={<AdminReturnFlow />} />
       <Route path="logistics" element={<AdminLogistics />} />
       <Route path="users" element={<AdminUsers />} />
+      {/* Old sample-data screens (kept only in the browser) now open the real pages. */}
+      <Route path="ecommerce/attribute-sets" element={<Navigate to="/admin/ecommerce/product-attribute-sets" replace />} />
+      <Route path="ecommerce/collections" element={<Navigate to="/admin/ecommerce/product-collections" replace />} />
+      <Route path="ecommerce/labels" element={<Navigate to="/admin/ecommerce/product-labels" replace />} />
+      <Route path="ecommerce/tags" element={<Navigate to="/admin/ecommerce/product-tags" replace />} />
+      <Route path="ecommerce/taxes" element={<Navigate to="/admin/charges" replace />} />
+      <Route path="marketplace/settings" element={<Navigate to="/admin/charges" replace />} />
+      <Route path="settings/email" element={<Navigate to="/admin/settings" replace />} />
+      <Route path="settings/media" element={<Navigate to="/admin/settings" replace />} />
+      <Route path="settings/permalinks" element={<Navigate to="/admin/settings" replace />} />
+      <Route path="settings/languages" element={<Navigate to="/admin/settings" replace />} />
+      <Route path="platform/users" element={<Navigate to="/admin/users" replace />} />
+      <Route path="platform/roles" element={<Navigate to="/admin/roles" replace />} />
+      <Route path="platform/activity-logs" element={<Navigate to="/admin/system" replace />} />
+      <Route path="contact/forms" element={<Navigate to="/admin/contacts" replace />} />
       <Route path="affiliates" element={<AdminAffiliate />} />
       <Route path="seo/redirects" element={<AdminSeoRedirects />} />
       <Route path="payments/methods" element={<AdminPaymentMethods />} />
+      <Route path="payments" element={<AdminPaymentTransactions />} />
+      <Route path="payments/logs" element={<AdminPaymentTransactions />} />
+      <Route path="charges" element={<AdminPlatformCharges />} />
       <Route path="contacts" element={<AdminContacts />} />
       <Route path="contacts/edit/:id" element={<AdminContactEdit />} />
       <Route path="contacts/custom-fields" element={<AdminContactCustomFields />} />

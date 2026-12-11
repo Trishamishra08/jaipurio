@@ -503,8 +503,7 @@ export const EcommerceLayout = ({ children, breadcrumb = [] }) => {
           <div className="bg-transparent">{children || <Outlet />}</div>
 
           <footer className="mt-12 pt-4 border-t border-slate-200 text-slate-400 text-xs flex items-center justify-between">
-            <span>Copyright 2026 © Jaipurio Admin. Version 1.22.1</span>
-            <span>Page loaded in 0.42 seconds</span>
+            <span>Copyright {new Date().getFullYear()} © Jaipurio Admin</span>
           </footer>
         </main>
       </div>

@@ -939,3 +939,9 @@
 .admin-dark .admin-user-meta strong {
   color: #e8edf5;
 }
+
+/* QA 65: the base .admin-input padding beat Tailwind's pl-* so the search icon sat on the text. */
+.admin-input.pl-7 { padding-left: 1.75rem; }
+.admin-input.pl-8 { padding-left: 2rem; }
+.admin-input.pl-9 { padding-left: 2.25rem; }
+.admin-input.pl-10 { padding-left: 2.5rem; }

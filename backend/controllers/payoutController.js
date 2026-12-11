@@ -2,7 +2,7 @@ const Payout = require('../models/payoutModel');
 const Earning = require('../models/earningModel');
 const Vendor = require('../models/vendorModel');
 const { PAYOUT_STATUS } = require('../constants/flow');
-const { nextPayoutNumber, serializePayout } = require('../utils/marketplace');
+const { nextPayoutNumber, serializePayout, returnWindowDate } = require('../utils/marketplace');
 const { notify } = require('../services/notify');
 
 // Tell the seller when their payout changes state (admin changed it).
@@ -326,7 +326,7 @@ const earningsSummary = async (req, res) => {
     }
     const vendorId = req.user.role === 'vendor' ? req.user._id : req.query.vendorId;
     if (!vendorId) return res.status(400).json({ success: false, message: 'Vendor required' });
-    const earnings = await Earning.find({ vendor: vendorId }).populate('order', 'orderNumber orderStatus totalPrice');
+    const earnings = await Earning.find({ vendor: vendorId }).populate('order', 'orderNumber orderStatus totalPrice completedAt returnWindowClosesAt createdAt').sort('-createdAt');
     const buckets = { Pending: 0, Available: 0, Locked: 0, Cleared: 0, Refunded: 0, Reversed: 0 };
     let commission = 0;
     let cost = 0;
@@ -335,9 +335,25 @@ const earningsSummary = async (req, res) => {
       if (e.status !== 'Refunded' && e.status !== 'Reversed') commission += Number(e.commissionAmount || 0);
       cost += Number(e.costPerItem || 0);
     });
+    // When pending money unlocks: the return window of a completed order (7 days after completion).
+    // Orders not completed yet have no date: they unlock 7 days after they are completed.
+    const unlockOf = (e) => (e.order?.orderStatus === 'Completed' ? (e.order.returnWindowClosesAt || returnWindowDate(e.order.completedAt)) : null);
+    const pendingDates = earnings.filter((e) => e.status === 'Pending').map(unlockOf).filter(Boolean).map((d) => new Date(d));
+    const nextReleaseAt = pendingDates.length ? new Date(Math.min(...pendingDates)) : null;
+    const vendor = req.user.role === 'vendor' ? await Vendor.findById(vendorId).select('kycStatus bankName accountNumber ifscCode accountHolderName upiId').lean() : null;
     res.status(200).json({
       success: true,
       data: {
+        nextReleaseAt,
+        withdrawalFeeRate: WITHDRAWAL_FEE_RATE,
+        payoutAccount: vendor ? {
+          kycStatus: vendor.kycStatus,
+          bankName: vendor.bankName || '',
+          accountHolderName: vendor.accountHolderName || '',
+          accountEnding: vendor.accountNumber ? String(vendor.accountNumber).slice(-4) : '',
+          ifscCode: vendor.ifscCode || '',
+          upiId: vendor.upiId || '',
+        } : null,
         pending: buckets.Pending,
         available: buckets.Available,
         cleared: buckets.Cleared,
@@ -352,6 +368,10 @@ const earningsSummary = async (req, res) => {
           earningStatus: e.status,
           total: e.totalAmount,
           net: e.netEarning,
+          commission: e.commissionAmount,
+          productName: e.productName,
+          availableOn: e.status === 'Pending' ? unlockOf(e) : e.availableAt || null,
+          createdAt: e.createdAt,
         })),
       },
     });

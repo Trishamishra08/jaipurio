@@ -1,6 +1,7 @@
 const Product = require('../models/productModel');
 const Coupon = require('../models/couponModel');
 const Settings = require('../models/settingsModel');
+const { checkQuantities } = require('../services/stock');
 
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -29,7 +30,9 @@ const isCouponValid = (coupon) => {
   return true;
 };
 
-const computeOrderQuote = async ({ items = [], couponCode, paymentMethod } = {}) => {
+// checkStock: false only after an online payment went through: the customer has paid, so the
+// order is created even if the last piece sold meanwhile (the seller sees stock at 0).
+const computeOrderQuote = async ({ items = [], couponCode, paymentMethod, checkStock = true } = {}) => {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error('No items to price');
   }
@@ -73,6 +76,8 @@ const computeOrderQuote = async ({ items = [], couponCode, paymentMethod } = {})
       admin: product.admin || null
     });
   }
+
+  if (checkStock) await checkQuantities(pricedItems);
 
   const subtotal = roundMoney(pricedItems.reduce((sum, item) => sum + item.lineTotal, 0));
 

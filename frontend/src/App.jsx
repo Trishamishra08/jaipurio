@@ -5,6 +5,7 @@ import AdsenseInjector from './components/shared/AdsenseInjector';
 import Ga4Tracker from './components/tracking/Ga4Tracker';
 import MetaPixelTracker from './components/tracking/MetaPixelTracker';
 import CookieConsent from './components/tracking/CookieConsent';
+import OfflineBar from './components/shared/OfflineBar';
 
 import { SplashGate, needsLogin } from './components/shared/SplashPage';
 import { isLegalPath } from './utils/legalPages';
@@ -50,6 +51,8 @@ const VendorPayouts = lazy(() => import('./components/vendor/VendorPayouts'));
 const VendorCoupons = lazy(() => import('./components/vendor/VendorCoupons'));
 const VendorReviews = lazy(() => import('./components/vendor/VendorReviews'));
 const VendorNotifications = lazy(() => import('./components/vendor/VendorNotifications'));
+const OrderInvoice = lazy(() => import('./components/shared/OrderInvoice'));
+const Notifications = lazy(() => import('./components/user/Notifications'));
 const VendorAnalytics = lazy(() => import('./components/vendor/VendorAnalytics'));
 const VendorSupport = lazy(() => import('./components/vendor/VendorSupport'));
 const VendorStorefront = lazy(() => import('./components/vendor/VendorStorefront'));
@@ -105,8 +108,6 @@ const AdminMarketplaceStores = lazy(() => import('./components/admin/marketplace
 const AdminMarketplaceStoreEdit = lazy(() => import('./components/admin/marketplace/AdminMarketplaceStoreEdit'));
 const AdminMarketplaceWithdrawals = lazy(() => import('./components/admin/marketplace/AdminMarketplaceWithdrawals'));
 const AdminMarketplaceWithdrawalEdit = lazy(() => import('./components/admin/marketplace/AdminMarketplaceWithdrawalEdit'));
-const AdminBanners = lazy(() => import('./components/admin/AdminBanners'));
-const AdminMedia = lazy(() => import('./components/admin/AdminMedia'));
 const AdminPages = lazy(() => import('./components/admin/AdminPages'));
 const AdminPageEdit = lazy(() => import('./components/admin/AdminPageEdit'));
 const AdminBlogs = lazy(() => import('./components/admin/AdminBlogs'));
@@ -120,6 +121,7 @@ import { DEFAULT_PRIVACY_POLICY } from './data/privacyPolicy';
 import CityPage, { ShipsToIndex } from './components/user/CityPage';
 import ContactPage from './components/user/ContactPage';
 import { BrandRedirect, CartRedirect, CategoryToCanonical } from './components/user/LegacyRedirects';
+import { sendReferralToPlayStore } from './utils/appLinks';
 import CategoryPage from './components/user/CategoryPage';
 
 import { captureReferralFromUrl } from './utils/referralTracking';
@@ -145,6 +147,10 @@ const ReferralTracker = () => {
   const { paramName } = useAffiliateSettings(); // referral link parameter chosen in the admin
   React.useEffect(() => {
     captureReferralFromUrl(paramName);
+    // On an Android phone outside the app, a referral link opens the app on Play Store.
+    const q = new URLSearchParams(location.search);
+    const code = q.get('ref') || q.get('referral') || (paramName && q.get(paramName));
+    if (code) sendReferralToPlayStore(code);
   }, [location, paramName]);
   return null;
 };
@@ -205,6 +211,7 @@ function App() {
         <Ga4Tracker />
         <MetaPixelTracker />
         <CookieConsent />
+        <OfflineBar />
         <ReferralTracker />
         <PushBootstrap />
         <PushToast />
@@ -221,6 +228,9 @@ function App() {
             <Route path="/login" element={<Auth />} />
             <Route path="/register" element={<Register />} />
           </Route>
+
+          {/* Printable invoice of the customer's own order (outside the shop layout so it prints clean) */}
+          <Route path="/orders/:orderId/invoice" element={<OrderInvoice />} />
 
           {/* Standalone Recovered Checkout Route */}
           <Route path="/checkout/:token" element={<StandaloneCheckout />} />
@@ -264,24 +274,14 @@ function App() {
             <Route path="/cart" element={<CartRedirect />} />
             {/* Any other single-segment URL: a page from Admin → Pages (/our-story, /faqs, …), else home */}
             <Route path="/:slug" element={<CmsPage />} />
-            <Route
-              path="/notifications"
-              element={
-                <div className="py-12 bg-white text-center px-4">
-                  <h1 className="font-playfair text-2xl font-semibold text-[#3F261B]">
-                    Notifications
-                  </h1>
-                  <p className="font-dm text-xs text-[#806653] mt-2">
-                    No unread notifications at this time.
-                  </p>
-                </div>
-              }
-            />
+            {/* The customer's real notifications (it was a fixed "No unread notifications" text while the bell counted 2) */}
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
 
           <Route path="/vendor/login" element={<VendorLogin />} />
           <Route path="/vendor/register" element={<VendorRegister />} />
           <Route element={<VendorAuthGuard />}>
+            <Route path="/vendor/orders/:orderId/invoice" element={<OrderInvoice />} />
             <Route path="/vendor" element={<VendorLayout />}>
               <Route index element={<VendorHome />} />
               <Route path="dashboard" element={<VendorHome />} />
@@ -319,6 +319,7 @@ function App() {
           <Route path="/admin/ecommerce/order-returns" element={<AdminEcommerceOrderReturns />} />
           <Route path="/admin/ecommerce/shipments" element={<AdminEcommerceShipments />} />
           <Route path="/admin/ecommerce/invoices" element={<AdminEcommerceInvoices />} />
+          <Route path="/admin/ecommerce/invoices/print/:orderId" element={<OrderInvoice />} />
           <Route path="/admin/ecommerce/products" element={<AdminEcommerceProducts />} />
           <Route path="/admin/ecommerce/pending-products" element={<AdminEcommerceProducts pendingOnly />} />
           <Route path="/admin/ecommerce/products/edit/:id" element={<FreshProductEdit />} />
@@ -382,8 +383,6 @@ function App() {
             path="/admin/marketplaces/withdrawals/edit/:id"
             element={<AdminMarketplaceWithdrawalEdit />}
           />
-          <Route path="/admin/banners" element={<AdminBanners />} />
-          <Route path="/admin/media" element={<AdminMedia />} />
           <Route path="/admin/pages" element={<AdminPages />} />
           <Route path="/admin/pages/create" element={<AdminPageEdit />} />
           <Route path="/admin/pages/edit/:id" element={<AdminPageEdit />} />

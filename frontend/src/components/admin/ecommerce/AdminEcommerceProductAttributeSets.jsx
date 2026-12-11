@@ -115,6 +115,8 @@ export const AdminEcommerceProductAttributeSets = () => {
         <div className="py-16 text-center text-sm text-slate-500">Loading product attributes…</div>
       ) : (
         <AdminDataTable
+          deleteRow={(row) => ecommerceRemove(RESOURCE, row.id)}
+          onAfterBulk={load}
           columns={columns}
           data={attributes}
           createLabel="Create"

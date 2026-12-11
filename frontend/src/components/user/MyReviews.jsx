@@ -39,7 +39,7 @@ const MyReviews = () => {
   }, [loggedIn, load]);
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] pt-4 md:pt-6 pb-12 font-mulish">
+    <div className="min-h-screen bg-[#F8F9FA] pt-4 md:pt-6 pb-28 md:pb-12 font-mulish">
       <div className="w-full px-4 lg:px-8 flex flex-col lg:flex-row gap-6">
         <ProfileSidebar activeTab="reviews" />
 

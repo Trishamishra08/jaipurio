@@ -39,10 +39,12 @@ const ensureEarnings = async (order) => {
   const existingVendorEarnings = await Earning.find({ order: order._id });
   const created = [];
   if (!existingVendorEarnings.length) {
+    const Settings = require('../models/settingsModel');
+    const settings = await Settings.findOne({}).select('defaultCommissionRate').lean().catch(() => null);
     for (const item of order.orderItems || []) {
       if (!item.vendor) continue;
       const vendor = await Vendor.findById(item.vendor);
-      const rate = commissionForVendor(vendor);
+      const rate = commissionForVendor(vendor, settings?.defaultCommissionRate);
       const itemTotal = item.lineTotal != null ? item.lineTotal : item.price * item.qty;
       const product = item.product ? await Product.findById(item.product).select('costPerItem') : null;
       const commissionAmount = (itemTotal * rate) / 100;
@@ -203,6 +205,11 @@ const updateShipmentTrack = async (req, res) => {
     }
     if (status === 'Not created') {
       return res.status(400).json({ success: false, message: 'Cannot un-create a shipment' });
+    }
+    // A shipment only moves forward (a stray click on an earlier step used to move it back).
+    // The admin may still correct a mistake.
+    if (req.user.role !== 'admin' && status && SHIPMENT_STATUS.indexOf(status) < SHIPMENT_STATUS.indexOf(wasShipment || 'Not created')) {
+      return res.status(400).json({ success: false, message: `This shipment is already ${String(wasShipment).toLowerCase()}; it cannot go back to ${status.toLowerCase()}.` });
     }
 
     order.shipment = {

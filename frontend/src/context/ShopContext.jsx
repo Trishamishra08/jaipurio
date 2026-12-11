@@ -6,6 +6,7 @@ import { mapApiProductToStorefront } from '../utils/storefrontProduct';
 import { isLegacyDemoSession } from '../utils/customerAuth';
 import { captureReferralFromUrl } from '../utils/referralTracking';
 import { disablePush } from '../services/pushNotificationService';
+import { maxOrderQty, limitMessage } from '../utils/orderLimits';
 
 const ShopContext = createContext();
 
@@ -258,14 +259,35 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
   const cartTotal = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
   const wishlistCount = wishlist.length;
 
-  const addToCart = (product, quantity = 1) => {
+  // Short message at the bottom of the screen: "Added to bag", or why not (QA 11 Dec 2026).
+  const [cartToast, setCartToast] = useState(null);
+  const toastTimer = useRef(null);
+  const showCartToast = useCallback((text, tone = 'ok') => {
+    setCartToast({ text, tone, at: Date.now() });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setCartToast(null), 2600);
+  }, []);
+
+  // Never more than the seller's maximum per order or the stock left (the server checks it too).
+  // { silent: true } when the page shows its own message (product page).
+  const addToCart = (product, quantity = 1, { silent = false } = {}) => {
+    const max = maxOrderQty(product);
+    const inBag = cart.find((item) => item._id === product._id)?.quantity || 0;
+    const allowed = Math.max(0, Math.min(quantity, max - inBag));
+    if (allowed <= 0) {
+      showCartToast(inBag ? `${limitMessage(product)} You already have ${inBag} in your bag.` : limitMessage(product), 'warn');
+      return false;
+    }
     setCart((prev) => {
       const existingIndex = prev.findIndex((item) => item._id === product._id);
       if (existingIndex > -1) {
-        return prev.map((item, i) => (i === existingIndex ? { ...item, quantity: item.quantity + quantity } : item));
+        return prev.map((item, i) => (i === existingIndex ? { ...item, quantity: item.quantity + allowed } : item));
       }
-      return [...prev, { ...product, quantity }];
+      return [...prev, { ...product, quantity: allowed }];
     });
+    if (allowed < quantity) showCartToast(`Added ${allowed}. ${limitMessage(product)}`, 'warn');
+    else if (!silent) showCartToast(`Added to bag: ${product.name || product.title || 'item'}`);
+    return true;
   };
 
   const removeFromCart = (productId) => {
@@ -279,7 +301,11 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
       prev
         .map((item) => {
           if (String(item._id ?? item.id) !== id) return item;
-          const newQty = item.quantity + delta;
+          let newQty = item.quantity + delta;
+          if (delta > 0 && newQty > maxOrderQty(item)) {
+            newQty = item.quantity;
+            setTimeout(() => showCartToast(limitMessage(item), 'warn'), 0);
+          }
           return newQty > 0 ? { ...item, quantity: newQty } : null;
         })
         .filter(Boolean)
@@ -371,6 +397,16 @@ export const ShopProvider = ({ children, loadCatalog = true }) => {
       }}
     >
       {children}
+      {cartToast ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed left-1/2 -translate-x-1/2 z-[1200] max-w-[90vw] px-4 py-2.5 rounded-full shadow-lg text-[12px] font-semibold text-white ${cartToast.tone === 'warn' ? 'bg-[#A94E2C]' : 'bg-[#3F261B]'}`}
+          style={{ bottom: 'calc(84px + var(--jp-bottom-safe, 0px))' }}
+        >
+          {cartToast.text}
+        </div>
+      ) : null}
     </ShopContext.Provider>
   );
 };

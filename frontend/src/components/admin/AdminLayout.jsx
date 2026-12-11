@@ -15,7 +15,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { adminNav, isNavItemActive } from '../../data/adminNav';
+import { adminNav, isNavItemActive, bestNavPath } from '../../data/adminNav';
 import {
   getAdminTheme,
   getAdminUser,
@@ -34,6 +34,7 @@ const emptyBadges = {
   pendingVendors: 0,
   pendingActions: 0,
   unreadNotifications: 0,
+  pendingReviews: 0,
 };
 
 const AdminLayout = () => {
@@ -136,9 +137,14 @@ const AdminLayout = () => {
         </div>
 
         <nav className="admin-nav">
-          {adminNav.filter((item) => !item.hidden).map((item) => {
+          {(() => {
+            const current = bestNavPath(location.pathname);
+            const ownerOf = adminNav.find((n) => n.path === current || (n.children || []).some((c) => c.path === current));
+            return adminNav.filter((item) => !item.hidden).map((item) => {
             const Icon = item.icon;
-            const active = isNavItemActive(item, location.pathname);
+            // Only one group is lit: the one holding the best-matching page (or, for pages outside
+            // the menu, the old prefix rule).
+            const active = ownerOf ? ownerOf.id === item.id : isNavItemActive(item, location.pathname);
             const expanded = Boolean(openMenus[item.id]);
             // A group's badge is the sum of its own items' badges, so the number on
             // the closed menu always matches what you see when you open it.
@@ -154,7 +160,7 @@ const AdminLayout = () => {
                   key={item.id}
                   to={item.path}
                   end={item.path === '/admin'}
-                  className={({ isActive }) => `admin-nav-link ${isActive ? 'is-active' : ''}`}
+                  className={({ isActive }) => `admin-nav-link ${(item.path === '/admin' ? isActive : current ? current === item.path : isActive) ? 'is-active' : ''}`}
                 >
                   <Icon size={18} />
                   <span>{item.title}</span>
@@ -183,7 +189,7 @@ const AdminLayout = () => {
                       <NavLink
                         key={child.path}
                         to={child.path}
-                        className={({ isActive }) => `admin-subnav-link ${isActive ? 'is-active' : ''}`}
+                        className={() => `admin-subnav-link ${current === child.path ? 'is-active' : ''}`}
                       >
                         <span>{child.title}</span>
                         {showChildBadge ? <em className="admin-subnav-badge">{childBadge}</em> : null}
@@ -194,7 +200,8 @@ const AdminLayout = () => {
                 )}
               </div>
             );
-          })}
+          });
+          })()}
         </nav>
       </aside>
 

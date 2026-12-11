@@ -13,6 +13,7 @@ const mapInventoryRow = (p) => ({
   sku: p.sku || '',
   storehouseManagement: p.trackQuantity !== false,
   quantity: Number(p.stock) || 0,
+  stockStatus: p.stockStatus || 'In Stock',
 });
 
 // ─── Storehouse Management Dropdown ────────────────────────────────────────────
@@ -34,9 +35,19 @@ const StorehouseDropdown = ({ value, onChange }) => (
 );
 
 // ─── Quantity Cell — dropdown "In stock" when storehouse=No, number when Yes ───
-const QuantityCell = ({ storehouseManagement, quantity, onChangeQty }) => {
-  const [editing, setEditing] = useState(false);
-  const [val, setVal] = useState(quantity ?? 0);
+// QA 134: the page did not save. Stock now saves when you leave the box or press Enter (not on
+// every key), the box follows the saved value, and "In stock / Out of stock" really saves.
+const QuantityCell = ({ storehouseManagement, quantity, stockStatus, onChangeQty, onChangeStatus, state }) => {
+  const [val, setVal] = useState(String(quantity ?? 0));
+  useEffect(() => { setVal(String(quantity ?? 0)); }, [quantity]);
+  const commit = () => {
+    const n = Math.max(0, parseInt(val, 10) || 0);
+    setVal(String(n));
+    if (n !== Number(quantity)) onChangeQty(n);
+  };
+  const badge = state === 'saving' ? <span className="ml-2 text-[10px] text-slate-400">Saving…</span>
+    : state === 'saved' ? <span className="ml-2 text-[10px] text-emerald-600">Saved</span>
+    : state === 'error' ? <span className="ml-2 text-[10px] text-rose-600">Not saved</span> : null;
 
   if (!storehouseManagement) {
     // Storehouse management OFF → show "In stock" dropdown (non-managed)
@@ -44,7 +55,8 @@ const QuantityCell = ({ storehouseManagement, quantity, onChangeQty }) => {
       <div className="relative inline-block">
         <select
           className="appearance-none border border-slate-300 rounded-md text-xs px-3 py-1.5 pr-7 bg-white text-slate-700 cursor-pointer focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 min-w-[90px]"
-          defaultValue="in_stock"
+          value={stockStatus === 'Out of Stock' ? 'out_of_stock' : 'in_stock'}
+          onChange={(e) => onChangeStatus(e.target.value === 'out_of_stock' ? 'Out of Stock' : 'In Stock')}
         >
           <option value="in_stock">In stock</option>
           <option value="out_of_stock">Out of stock</option>
@@ -53,23 +65,26 @@ const QuantityCell = ({ storehouseManagement, quantity, onChangeQty }) => {
           size={12}
           className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
         />
+        {badge}
       </div>
     );
   }
 
   // Storehouse management ON → show editable number input
   return (
+    <span className="inline-flex items-center">
     <input
       type="number"
       min="0"
+      inputMode="numeric"
       value={val}
-      onChange={(e) => {
-        const n = Math.max(0, parseInt(e.target.value, 10) || 0);
-        setVal(n);
-        onChangeQty(n);
-      }}
+      onChange={(e) => setVal(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
       className="w-20 border border-slate-300 rounded-md text-xs px-2.5 py-1.5 bg-white text-slate-800 font-medium focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
     />
+      {badge}
+    </span>
   );
 };
 
@@ -81,6 +96,7 @@ export const AdminEcommerceProductInventory = () => {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
+  const [saveState, setSaveState] = useState({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,16 +116,25 @@ export const AdminEcommerceProductInventory = () => {
   }, [load]);
 
   const updateRow = async (id, field, value) => {
-    setInventory((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
-    );
     const row = inventory.find((r) => r.id === id);
     if (!row) return;
-    const nextTrack = field === 'storehouseManagement' ? value : row.storehouseManagement;
-    const nextQty = field === 'quantity' ? value : row.quantity;
+    const next = { ...row, [field]: value };
+    setInventory((prev) => prev.map((r) => (r.id === id ? next : r)));
+    setSaveState((s) => ({ ...s, [id]: 'saving' }));
+    setLoadError('');
     try {
-      await api.put(`/inventory/${id}`, { stock: nextQty, trackQuantity: nextTrack });
+      const res = await api.put(`/inventory/${id}`, {
+        stock: next.quantity,
+        trackQuantity: next.storehouseManagement,
+        stockStatus: next.stockStatus,
+      });
+      const saved = res.data?.data;
+      if (saved) setInventory((prev) => prev.map((r) => (r.id === id ? { ...mapInventoryRow(saved), image: r.image } : r)));
+      setSaveState((s) => ({ ...s, [id]: 'saved' }));
+      setTimeout(() => setSaveState((s) => (s[id] === 'saved' ? { ...s, [id]: undefined } : s)), 2000);
     } catch (err) {
+      setInventory((prev) => prev.map((r) => (r.id === id ? row : r)));
+      setSaveState((s) => ({ ...s, [id]: 'error' }));
       setLoadError(err.parsedMessage || err.message || 'Failed to update stock.');
     }
   };
@@ -218,7 +243,10 @@ export const AdminEcommerceProductInventory = () => {
                       <QuantityCell
                         storehouseManagement={row.storehouseManagement}
                         quantity={row.quantity}
+                        stockStatus={row.stockStatus}
+                        state={saveState[row.id]}
                         onChangeQty={(val) => updateRow(row.id, 'quantity', val)}
+                        onChangeStatus={(val) => updateRow(row.id, 'stockStatus', val)}
                       />
                     </td>
                   </tr>

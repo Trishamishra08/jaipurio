@@ -10,7 +10,7 @@ const refreshAdminBadges = () => window.dispatchEvent(new Event('jaipurio:admin-
 
 /**
  * Admin "Order approval": every order waiting to be accepted (paid online, or Cash on
- * Delivery), oldest first. Opening one shows the full order page; Accept moves it to
+ * Delivery), newest first (QA 54). Opening one shows the full order page; Accept moves it to
  * Processing, creates the shipment record and tells the customer.
  */
 const AdminOrderApproval = () => {
@@ -24,7 +24,7 @@ const AdminOrderApproval = () => {
     setError('');
     try {
       const rows = await fetchAdminOrders();
-      setOrders(rows.filter(isAwaitingApproval).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))));
+      setOrders(rows.filter(isAwaitingApproval).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
     } catch (err) {
       setError(err.parsedMessage || err.message || 'Could not load orders.');
     } finally {

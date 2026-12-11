@@ -277,22 +277,52 @@ const getMarketplaceReports = async (req, res) => {
 
     const paidOrders = await Order.find({ isPaid: true }).select('totalPrice createdAt orderItems').lean();
     const totalRevenue = paidOrders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
-    const totalCommission = stores.reduce((s, st) => {
-      const rate = 0.1;
-      return s + Number(st.earnings || 0) * rate;
-    }, 0);
-    const vendorEarnings = stores.reduce((s, st) => s + Number(st.earnings || 0), 0);
+    // Real figures per seller from their earnings records and products (QA 130: show sellers,
+    // and no more "estimated 10%" commission).
+    const Earning = require('../models/earningModel');
+    const Product = require('../models/productModel');
+    const [vendors, earnRows, productRows] = await Promise.all([
+      Vendor.find({}).select('storeName fullName email mobile city isApproved isBlocked createdAt').lean(),
+      Earning.aggregate([
+        { $match: { status: { $nin: ['Refunded', 'Reversed'] } } },
+        { $group: { _id: '$vendor', sales: { $sum: '$totalAmount' }, commission: { $sum: '$commissionAmount' }, net: { $sum: '$netEarning' }, orders: { $addToSet: '$order' } } },
+      ]),
+      Product.aggregate([{ $match: { vendor: { $ne: null } } }, { $group: { _id: '$vendor', count: { $sum: 1 } } }]),
+    ]);
+    const earnBy = new Map(earnRows.map((r) => [String(r._id), r]));
+    const prodBy = new Map(productRows.map((r) => [String(r._id), r.count]));
+    const storeBy = new Map(stores.filter((st) => st.vendor).map((st) => [String(st.vendor), st]));
+    const sellers = vendors.map((v) => {
+      const e = earnBy.get(String(v._id)) || {};
+      const st = storeBy.get(String(v._id));
+      return {
+        id: String(v._id),
+        storeId: st ? (st.legacyId != null ? String(st.legacyId) : String(st._id)) : '',
+        name: v.storeName || v.fullName,
+        seller: v.fullName || '',
+        contact: v.mobile || v.email || '',
+        city: v.city || '',
+        status: v.isBlocked ? 'Blocked' : v.isApproved ? 'Approved' : 'Pending',
+        productsCount: prodBy.get(String(v._id)) || 0,
+        orders: (e.orders || []).length,
+        sales: Math.round((e.sales || 0) * 100) / 100,
+        commission: Math.round((e.commission || 0) * 100) / 100,
+        earnings: Math.round((e.net || 0) * 100) / 100,
+        joinedAt: v.createdAt,
+      };
+    }).sort((a, b) => b.sales - a.sales || b.productsCount - a.productsCount);
+    const totalCommission = sellers.reduce((sum, x) => sum + x.commission, 0);
+    const vendorEarnings = sellers.reduce((sum, x) => sum + x.earnings, 0);
 
-    const topStores = [...stores]
-      .sort((a, b) => Number(b.earnings || 0) - Number(a.earnings || 0))
-      .slice(0, 8)
-      .map((st) => ({
-        id: st.legacyId != null ? String(st.legacyId) : String(st._id),
-        name: st.name,
-        earnings: st.earnings || 0,
-        productsCount: st.productsCount || 0,
-        status: st.status,
-      }));
+    const topStores = sellers.slice(0, 8).map((x) => ({
+      id: x.storeId || x.id,
+      name: x.name,
+      seller: x.seller,
+      earnings: x.earnings,
+      sales: x.sales,
+      productsCount: x.productsCount,
+      status: x.status,
+    }));
 
     const byDay = {};
     paidOrders.forEach((o) => {
@@ -319,9 +349,10 @@ const getMarketplaceReports = async (req, res) => {
           approvedVendors,
           pendingVendors,
           paidOrders: paidOrders.length,
-          productsAcrossStores: stores.reduce((s, st) => s + Number(st.productsCount || 0), 0),
+          productsAcrossStores: sellers.reduce((sum, x) => sum + x.productsCount, 0),
         },
         topStores,
+        sellers,
         salesTrend,
         recentStores: stores
           .slice()
@@ -367,7 +398,16 @@ const syncStoresFromVendors = async (req, res) => {
         slug: slugify(vendor.storeName || vendor.businessName || vendor.fullName || 'store'),
       };
       if (existing) {
-        Object.assign(existing, payload);
+        // Keep what the admin edited and never change an existing store's slug (its URL):
+        // fill only empty fields, and mirror the seller's approved/blocked state.
+        const { slug, status, isVerified, vendor: vendorRef, ...rest } = payload;
+        Object.entries(rest).forEach(([key, value]) => {
+          if (value && !existing[key]) existing[key] = value;
+        });
+        if (!existing.vendor) existing.vendor = vendorRef;
+        if (!existing.slug) existing.slug = slug;
+        existing.status = status;
+        existing.isVerified = isVerified;
         await existing.save();
         await refreshStoreStats(existing);
         updated += 1;

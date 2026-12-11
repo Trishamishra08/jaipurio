@@ -6,6 +6,7 @@ import { findModule } from '../../data/adminModules';
 import { loadCollection, saveCollection, getActivityLogs } from '../../utils/adminAuth';
 import { useShop } from '../../context/ShopContext';
 import api from '../../utils/api';
+import { friendlyTime } from '../../utils/friendlyTime';
 
 const unwrap = (res) => res.data?.data ?? res.data;
 
@@ -247,7 +248,7 @@ const AdminCrudPage = () => {
       <div className="admin-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-100">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -284,6 +285,8 @@ const AdminCrudPage = () => {
                     <td key={col.key}>
                       {col.type === 'badge' ? (
                         <span className={badgeClass(row[col.key])}>{row[col.key] || '—'}</span>
+                      ) : /At$/.test(col.key) && row[col.key] && !Number.isNaN(Date.parse(row[col.key])) ? (
+                        <span title={new Date(row[col.key]).toLocaleString('en-IN')}>{friendlyTime(row[col.key])}</span>
                       ) : (
                         row[col.key] ?? '—'
                       )}

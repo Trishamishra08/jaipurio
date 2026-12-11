@@ -22,7 +22,7 @@ import EcommerceLayout from '../ecommerce/EcommerceLayout';
 import AdminDataTable from '../ecommerce/AdminDataTable';
 import { fetchMarketplaceReports } from '../../../utils/marketplaceAdminApi';
 
-const fmt = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}.0`;
+const fmt = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function AdminMarketplaceReports() {
   const [summary, setSummary] = useState({
@@ -39,6 +39,7 @@ export default function AdminMarketplaceReports() {
   const [topStores, setTopStores] = useState([]);
   const [salesTrend, setSalesTrend] = useState([]);
   const [recentStores, setRecentStores] = useState([]);
+  const [sellers, setSellers] = useState([]);
 
   useEffect(() => {
     (async () => {
@@ -47,6 +48,7 @@ export default function AdminMarketplaceReports() {
         if (data?.summary) setSummary(data.summary);
         if (Array.isArray(data?.topStores)) setTopStores(data.topStores);
         if (Array.isArray(data?.salesTrend)) setSalesTrend(data.salesTrend);
+        if (Array.isArray(data?.sellers)) setSellers(data.sellers);
         if (Array.isArray(data?.recentStores)) {
           setRecentStores(
             data.recentStores.map((s) => ({
@@ -90,6 +92,25 @@ export default function AdminMarketplaceReports() {
         </span>
       ),
     },
+  ];
+
+  const sellerColumns = [
+    {
+      header: 'Store',
+      accessor: 'name',
+      cell: (row) => (row.storeId ? (
+        <Link to={`/admin/marketplaces/stores/edit/${row.storeId}`} className="text-xs font-semibold text-blue-600 hover:underline">{row.name}</Link>
+      ) : <span className="text-xs font-semibold">{row.name}</span>),
+    },
+    { header: 'Seller', accessor: 'seller' },
+    { header: 'Contact', accessor: 'contact' },
+    { header: 'City', accessor: 'city' },
+    { header: 'Status', accessor: 'status' },
+    { header: 'Products', accessor: 'productsCount' },
+    { header: 'Orders', accessor: 'orders' },
+    { header: 'Sales', accessor: 'sales', cell: (row) => <span className="text-xs">{fmt(row.sales)}</span> },
+    { header: 'Commission', accessor: 'commission', cell: (row) => <span className="text-xs">{fmt(row.commission)}</span> },
+    { header: 'Seller earning', accessor: 'earnings', cell: (row) => <span className="text-xs font-medium">{fmt(row.earnings)}</span> },
   ];
 
   const recentColumns = [
@@ -157,7 +178,7 @@ export default function AdminMarketplaceReports() {
           </div>
           <div className="mt-2 text-[11px] text-slate-400 flex items-center gap-1">
             <FiPercent size={12} />
-            Est. 10% of vendor earnings
+            Commission kept from seller sales
           </div>
         </div>
         <div className="bg-white p-4 rounded-md border border-slate-200 shadow-2xs">
@@ -230,6 +251,19 @@ export default function AdminMarketplaceReports() {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="mb-6">
+        <h3 className="text-sm font-bold text-slate-800 mb-2">Sellers</h3>
+        <AdminDataTable
+          columns={sellerColumns}
+          data={sellers}
+          showCreate={false}
+          showBulkActions={false}
+          showReload={false}
+          exportName="sellers-report"
+          emptyMessage="No sellers yet"
+        />
       </div>
 
       <div className="mb-6">

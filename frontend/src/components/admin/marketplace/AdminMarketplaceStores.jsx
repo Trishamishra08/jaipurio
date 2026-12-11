@@ -16,38 +16,23 @@ const statusClass = (status) => {
   return 'bg-slate-50 text-slate-600 border-slate-200';
 };
 
-const fallbackStores = [
-  {
-    id: '9',
-    _id: '9',
-    name: 'Caz',
-    logo: '/jaipurio_logo.png',
-    earnings: 0,
-    productsCount: 0,
-    vendorDisplay: 'Caz',
-    createdAt: '2024-10-07',
-    status: 'Published',
-  },
-];
-
 export default function AdminMarketplaceStores() {
   const navigate = useNavigate();
-  const [rows, setRows] = useState(fallbackStores);
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
     try {
-      let list = await fetchMarketplaceStores();
-      if (!list.length) {
-        try {
-          await syncMarketplaceStoresFromVendors();
-          list = await fetchMarketplaceStores();
-        } catch {
-          /* keep list */
-        }
+      // Stores created by sellers appear here: sync from sellers on every load (it used to run
+      // only when the list was empty, so a new seller's store never showed up).
+      try {
+        await syncMarketplaceStoresFromVendors();
+      } catch {
+        /* list what is there */
       }
-      if (list.length) {
+      const list = await fetchMarketplaceStores();
+      {
         setRows(
           list.map((s) => ({
             ...s,
@@ -193,6 +178,8 @@ export default function AdminMarketplaceStores() {
         <div className="py-16 text-center text-sm text-slate-500">Loading stores…</div>
       ) : (
         <AdminDataTable
+          deleteRow={(row) => deleteMarketplaceStore(row._id || row.id)}
+          onAfterBulk={load}
           columns={columns}
           data={rows}
           searchPlaceholder="Search..."

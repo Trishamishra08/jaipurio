@@ -45,24 +45,41 @@ const createReturn = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Return can be requested only after delivery' });
     }
 
-    const vendorId = order.orderItems.find((i) => i.vendor)?.vendor;
+    const reason = String(req.body.reason || '').trim();
+    if (reason.length < 5) {
+      return res.status(400).json({ success: false, message: 'Please tell us what is wrong with the product (a few words).' });
+    }
+    const kind = req.body.kind === 'Replace' || req.body.kind === 'Exchange' ? 'Replace' : 'Refund';
+    // One open request per order: a second tap or a second request would confuse the seller.
+    const open = await ReturnRequest.findOne({ order: order._id, status: { $nin: ['Commission reversed', 'Rejected — admin dispute available'] } }).lean();
+    if (open) {
+      return res.status(409).json({ success: false, message: `There is already a request (${open.rmaNumber}) for this order. You can follow it in My Orders.` });
+    }
+    // Which items (default: all). Only items of this order count.
+    const wanted = Array.isArray(req.body.items) ? req.body.items.map(String) : [];
+    const chosen = order.orderItems.filter((i) => !wanted.length || wanted.includes(String(i._id)));
+    if (!chosen.length) return res.status(400).json({ success: false, message: 'Please choose the item(s) to return.' });
+
+    const vendorId = (chosen.find((i) => i.vendor) || order.orderItems.find((i) => i.vendor))?.vendor;
     const item = await ReturnRequest.create({
       rmaNumber: await nextRmaNumber(ReturnRequest),
       order: order._id,
       vendor: vendorId,
       user: order.user,
       customer: order.customerName || req.user.name || '',
-      reason: req.body.reason,
+      reason,
+      kind,
+      items: chosen.map((i) => ({ orderItem: i._id, name: i.name, qty: i.qty })),
       photos: Number(req.body.photos || (req.body.photoUrls || []).length || 0),
       photoUrls: req.body.photoUrls || [],
       status: 'Vendor Review',
     });
-    order.returnStatus = 'Return Requested';
-    order.returnReason = req.body.reason;
-    order.returnAction = 'Refund';
+    order.returnStatus = kind === 'Replace' ? 'Replace Requested' : 'Return Requested';
+    order.returnReason = reason;
+    order.returnAction = kind;
     await order.save();
 
-    const returnData = { orderNumber: orderRef(order), rma: item.rmaNumber, kind: 'Refund', reason: req.body.reason };
+    const returnData = { orderNumber: orderRef(order), rma: item.rmaNumber, kind: kind === 'Replace' ? 'Exchange' : 'Return', reason };
     if (vendorId) {
       notify({ event: 'vendor.return_requested', to: { vendorId }, data: returnData, relatedId: item._id, relatedModel: 'ReturnRequest' });
     }
@@ -74,11 +91,11 @@ const createReturn = async (req, res) => {
       phone: order.customerPhone,
       email: order.customerEmail,
       subject: `Return request ${item.rmaNumber}`,
-      message: req.body.reason,
+      message: reason,
       ref: orderRef(order),
       source: 'return-request',
       forwarded: 'seller and admin notification, admin return list',
-      data: { rma: item.rmaNumber, kind: 'Refund' },
+      data: { rma: item.rmaNumber, kind },
     }, req);
 
     res.status(201).json({ success: true, data: serializeReturn(item) });

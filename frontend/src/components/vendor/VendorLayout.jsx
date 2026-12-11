@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import ConfirmLogoutDialog from '../shared/ConfirmLogoutDialog';
 import { mediaUrl } from '../../data/cloudinaryMedia';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -29,7 +30,10 @@ const VendorLayout = () => {
     setMobileSearchOpen(false);
   };
 
+  // Ask first: a stray tap on Sign Out used to end the session at once (QA 11 Dec 2026).
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const handleSignOut = async () => {
+    setConfirmLogout(false);
     // Remove this device from the seller's push list while the login is still valid.
     await disablePush('vendor');
     clearVendorSession();
@@ -255,7 +259,7 @@ const VendorLayout = () => {
             
             {/* Sign Out Button */}
             <button
-              onClick={handleSignOut}
+              onClick={() => setConfirmLogout(true)}
               className={`w-full flex items-center px-4 py-2.5 mt-2 rounded-lg transition-all duration-200 text-white/70 hover:bg-white/5 hover:text-white ${
                 !sidebarOpen ? 'justify-center px-0' : 'justify-between'
               }`}
@@ -295,12 +299,15 @@ const VendorLayout = () => {
         style={{ WebkitOverflowScrolling: 'touch' }} 
       >
         {/* Sticky Header */}
-        <header className="sticky top-0 h-14 bg-white border-b border-gray-100 flex items-center justify-between px-6 z-40 shadow-sm shrink-0">
-          <div className="flex items-center gap-4 flex-1">
+        <header
+          className="sticky top-0 min-h-14 bg-white border-b border-gray-100 flex items-center justify-between gap-2 px-3 sm:px-6 z-40 shadow-sm shrink-0"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
+          <div className="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
             <button className="text-gray-500 hover:text-gray-900 shrink-0" onClick={() => setSidebarOpen(!sidebarOpen)}>
               <Menu size={24} />
             </button>
-            <h2 className="block text-[13px] sm:text-[15px] font-serif font-black text-black shrink-0 tracking-wide uppercase">Vendor Panel</h2>
+            <h2 className="block truncate min-w-0 text-[13px] sm:text-[15px] font-serif font-black text-black tracking-wide uppercase leading-none">Vendor Panel</h2>
             <div className="hidden md:flex items-center justify-center flex-1">
               <form role="search" onSubmit={runSearch} className="relative w-full max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
@@ -315,7 +322,7 @@ const VendorLayout = () => {
               </form>
             </div>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-3.5 sm:gap-4 shrink-0">
             {/* Mobile Search */}
             <button
               type="button"
@@ -385,46 +392,6 @@ const VendorLayout = () => {
               )}
             </div>
 
-            {/* Messages */}
-            <div ref={messageRef} className="relative hidden sm:block">
-              <button 
-                onClick={() => { setShowMessages(!showMessages); setShowNotifications(false); }} 
-                className="relative text-gray-500 hover:text-[#6F241D] transition-colors"
-              >
-                <MessageSquare size={20} />
-                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 border-2 border-white rounded-full text-[7px] font-bold text-white flex items-center justify-center">2</span>
-              </button>
-              {showMessages && (
-                <div className="absolute right-0 mt-3 w-72 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden z-50">
-                  <div className="p-3 border-b border-gray-100 bg-gray-50/50">
-                    <h3 className="text-[12px] font-bold text-gray-900">Recent Messages</h3>
-                  </div>
-                  <div className="max-h-[300px] overflow-y-auto">
-                    {[
-                      { name: 'Support Team', time: '10:30 AM', msg: 'Your issue #1029 has been resolved.' },
-                      { name: 'Rohit Sharma', time: 'Yesterday', msg: 'Can I change my delivery address?' }
-                    ].map((m, i) => (
-                      <div key={i} className="p-3 border-b border-gray-50 hover:bg-gray-50/50 cursor-pointer transition-colors last:border-0 flex gap-3 items-start">
-                        <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                          <span className="text-[#6F241D] font-bold text-[10px]">{m.name.charAt(0)}</span>
-                        </div>
-                        <div>
-                          <div className="flex justify-between items-baseline gap-2">
-                            <p className="text-[11px] font-bold text-gray-800">{m.name}</p>
-                            <p className="text-[9px] text-gray-400 font-medium shrink-0">{m.time}</p>
-                          </div>
-                          <p className="text-[10px] text-gray-500 mt-0.5 leading-tight line-clamp-1">{m.msg}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="p-2 text-center border-t border-gray-100 bg-gray-50/50">
-                     <button className="text-[11px] font-bold text-[#6F241D] hover:underline">Open Inbox</button>
-                  </div>
-                </div>
-              )}
-            </div>
-
             <div className="h-6 w-px bg-gray-200 hidden sm:block"></div>
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/vendor/settings')}>
               <div className="text-right hidden sm:block">
@@ -467,6 +434,8 @@ const VendorLayout = () => {
           <Outlet />
         </div>
       </main>
+
+      <ConfirmLogoutDialog open={confirmLogout} onCancel={() => setConfirmLogout(false)} onConfirm={handleSignOut} />
 
       {/* New order pop-up (see newOrderAlert above) */}
       <AnimatePresence>

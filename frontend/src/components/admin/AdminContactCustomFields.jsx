@@ -84,6 +84,8 @@ const AdminContactCustomFields = () => {
         <p className="text-sm text-slate-400 py-10 text-center">Loading…</p>
       ) : (
         <AdminDataTable
+          deleteRow={(row) => deleteCustomField(row.id || row._id)}
+          onAfterBulk={load}
           columns={columns}
           data={fields}
           showCreate={false}

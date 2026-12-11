@@ -71,10 +71,18 @@ const updateMyAffiliate = async (req, res) => {
     const affiliate = await Affiliate.findOne({ user: req.user._id });
     if (!affiliate) return res.status(404).json({ success: false, message: 'Not an affiliate yet.' });
     const { accountHolderName, bankName, accountNumber, ifscCode, upiId } = req.body;
+    // Same checks as the form (QA 11 Dec 2026): a payout must never go to a mistyped account.
+    const problems = [];
+    if (accountHolderName != null && String(accountHolderName).trim().length < 3) problems.push('Enter the name on the bank account.');
+    if (bankName != null && String(bankName).trim().length < 3) problems.push('Enter the bank name.');
+    if (accountNumber != null && !/^\d{9,18}$/.test(String(accountNumber).trim())) problems.push('Account number must be 9 to 18 digits.');
+    if (ifscCode != null && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(ifscCode).trim().toUpperCase())) problems.push('IFSC must be 11 characters, like SBIN0001234.');
+    if (upiId && !/^[\w.-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,64}$/.test(String(upiId).trim())) problems.push('UPI ID looks like name@bank.');
+    if (problems.length) return res.status(400).json({ success: false, message: problems.join(' ') });
     if (accountHolderName != null) affiliate.accountHolderName = accountHolderName;
     if (bankName != null) affiliate.bankName = bankName;
     if (accountNumber != null) affiliate.accountNumber = accountNumber;
-    if (ifscCode != null) affiliate.ifscCode = ifscCode;
+    if (ifscCode != null) affiliate.ifscCode = String(ifscCode).trim().toUpperCase();
     if (upiId != null) affiliate.upiId = upiId;
     await affiliate.save();
     res.status(200).json({ success: true, data: affiliate });

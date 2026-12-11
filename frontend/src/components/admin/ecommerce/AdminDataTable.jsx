@@ -11,6 +11,7 @@ import {
   FiFileText,
 } from 'react-icons/fi';
 import IdChip from '../../shared/IdChip';
+import { loadTableDefaults } from '../../../utils/adminTableDefaults';
 import { idMatches } from '../../../utils/shortId';
 
 const FILTER_OPERATORS = [
@@ -33,9 +34,11 @@ const matchesFilter = (row, filter, fieldMeta) => {
   }
   if (filter.operator === 'equals') {
     if (isDate) {
-      const a = raw ? new Date(raw).toISOString().slice(0, 10) : '';
+      const d = raw ? new Date(raw) : null;
+      const a = d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
       return a === filter.value;
     }
+    if (isNumber) return Number(raw) === Number(filter.value);
     return String(raw ?? '').toLowerCase() === String(filter.value).toLowerCase();
   }
   // gt / lt — numeric or date comparison
@@ -66,6 +69,9 @@ export const AdminDataTable = ({
   bulkStatusOptions = ['Published', 'Pending', 'Draft'],
   onBulkStatusChange,
   onBulkDelete,
+  deleteRow,
+  onAfterBulk,
+  exportName,
   extraHeaderActions,
   emptyMessage = 'No data to display',
   onRowClick,
@@ -78,16 +84,35 @@ export const AdminDataTable = ({
 
   const availableFields = useMemo(() => {
     if (filterFields && filterFields.length) return filterFields;
+    // Guess date / number columns from the data when the page did not say.
+    const guess = (key) => {
+      const sample = data.map((r) => r?.[key]).find((v) => v !== '' && v != null);
+      if (typeof sample === 'number') return 'number';
+      if (typeof sample === 'string' && /^\d{4}-\d{2}-\d{2}/.test(sample) && !Number.isNaN(Date.parse(sample))) return 'date';
+      if (/(^|_)(date|createdAt|updatedAt|issuedAt|paidAt)$/i.test(key)) return 'date';
+      return 'text';
+    };
     return columns
-      .filter((c) => c.accessor)
-      .map((c) => ({ key: c.accessor, label: c.header, type: c.filterType || 'text' }));
-  }, [filterFields, columns]);
+      .filter((c) => c.accessor && typeof c.accessor === 'string')
+      .map((c) => ({ key: c.accessor, label: c.header, type: c.filterType || guess(c.accessor) }));
+  }, [filterFields, columns, data]);
 
   const fieldMetaByKey = useMemo(
     () => Object.fromEntries(availableFields.map((f) => [f.key, f])),
     [availableFields]
   );
   const [pageSize, setPageSize] = useState(10);
+  // Admin → Settings → Datatables
+  const [tableDefaults, setTableDefaults] = useState({ showSearch: true, showExport: true });
+  useEffect(() => {
+    let live = true;
+    loadTableDefaults().then((d) => {
+      if (!live) return;
+      setTableDefaults(d);
+      setPageSize(d.pageLength);
+    });
+    return () => { live = false; };
+  }, []);
   const [currentPage, setCurrentPage] = useState(1);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkChangesOpen, setBulkChangesOpen] = useState(false);
@@ -116,19 +141,13 @@ export const AdminDataTable = ({
     setBulkStatus(bulkStatusOptions[0] || '');
   }, [bulkStatusOptions]);
 
-  const toggleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedRows(data.map((_, i) => i));
-    } else {
-      setSelectedRows([]);
-    }
-  };
+  const keyOf = (row, i) => String(row?._id ?? row?.id ?? `row-${i}`);
 
-  const toggleSelectRow = (index) => {
-    if (selectedRows.includes(index)) {
-      setSelectedRows(selectedRows.filter((i) => i !== index));
+  const toggleSelectRow = (key) => {
+    if (selectedRows.includes(key)) {
+      setSelectedRows(selectedRows.filter((k) => k !== key));
     } else {
-      setSelectedRows([...selectedRows, index]);
+      setSelectedRows([...selectedRows, key]);
     }
   };
 
@@ -142,15 +161,21 @@ export const AdminDataTable = ({
     return appliedFilters.every((filter) => matchesFilter(item, filter, fieldMetaByKey[filter.field]));
   });
 
+  // "Select all" picks every row that matches the search and filters.
+  const toggleSelectAll = (e) => {
+    setSelectedRows(e.target.checked ? filteredData.map((row) => keyOf(row, data.indexOf(row))) : []);
+  };
+
   const totalPages = Math.ceil(filteredData.length / pageSize) || 1;
   const paginatedData = filteredData.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
 
-  const selectedItems = selectedRows
-    .map((idx) => data[idx])
-    .filter(Boolean);
+  const selectedItems = data.filter((row, i) => selectedRows.includes(keyOf(row, i)));
+  const canBulkStatus = Boolean(onBulkStatusChange);
+  const canBulkDelete = Boolean(onBulkDelete || deleteRow);
+  const bulkAvailable = showBulkActions && (canBulkStatus || canBulkDelete);
 
   const requireSelection = () => {
     if (!selectedItems.length) {
@@ -184,11 +209,51 @@ export const AdminDataTable = ({
     setBulkOpen(false);
     setBulkChangesOpen(false);
     try {
-      await onBulkDelete?.(selectedItems);
+      if (onBulkDelete) {
+        await onBulkDelete(selectedItems);
+      } else {
+        // One by one, so one refusal (e.g. a record still in use) does not stop the rest.
+        const failed = [];
+        for (const row of selectedItems) {
+          try {
+            await deleteRow(row);
+          } catch (err) {
+            failed.push(err?.response?.data?.message || err?.parsedMessage || err?.message || 'failed');
+          }
+        }
+        await onAfterBulk?.();
+        if (failed.length) {
+          window.alert(`${selectedItems.length - failed.length} deleted, ${failed.length} not deleted: ${[...new Set(failed)].join('; ')}`);
+        }
+      }
       setSelectedRows([]);
     } catch (err) {
       window.alert(err?.message || 'Bulk delete failed');
     }
+  };
+
+  // Export what is on screen (search + filters applied) when the page has no export of its own.
+  const exportCsv = () => {
+    const cols = columns.filter((c) => c.accessor && c.accessor !== 'actions' && c.accessor !== 'operations');
+    const text = (row, col) => {
+      const v = col.exportValue ? col.exportValue(row) : row[col.accessor];
+      if (v == null) return '';
+      if (Array.isArray(v)) return v.map((x) => (typeof x === 'object' ? x?.name ?? '' : x)).join(', ');
+      if (typeof v === 'object') return v.name ?? v.title ?? v.label ?? '';
+      return String(v);
+    };
+    const quote = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = (selectedItems.length ? selectedItems : filteredData);
+    const csv = [cols.map((c) => quote(c.header || c.accessor)).join(','), ...rows.map((r) => cols.map((c) => quote(text(r, c))).join(','))].join('\r\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(exportName || title || 'export').toString().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const updateFilterRow = (index, patch) => {
@@ -289,7 +354,7 @@ export const AdminDataTable = ({
       )}
       <div className="p-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          {showBulkActions && (
+          {bulkAvailable && (
             <div className="relative inline-block" ref={bulkRef}>
               <button
                 type="button"
@@ -305,6 +370,7 @@ export const AdminDataTable = ({
 
               {bulkOpen ? (
                 <div className="absolute left-0 top-full mt-1 z-40 min-w-[180px] bg-white border border-slate-200 rounded-md shadow-lg py-1">
+                  {canBulkStatus ? (
                   <div
                     className="relative"
                     onMouseEnter={() => setBulkChangesOpen(true)}
@@ -330,13 +396,14 @@ export const AdminDataTable = ({
                       </div>
                     ) : null}
                   </div>
-                  {onBulkDelete ? (
+                  ) : null}
+                  {canBulkDelete ? (
                     <button
                       type="button"
                       className="w-full text-left px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 border-t border-slate-100"
                       onClick={applyBulkDelete}
                     >
-                      Delete selected
+                      Delete selected{selectedItems.length ? ` (${selectedItems.length})` : ''}
                     </button>
                   ) : null}
                 </div>
@@ -362,19 +429,20 @@ export const AdminDataTable = ({
             </button>
           )}
 
-          <div className="relative">
+          {tableDefaults.showSearch && <div className="relative">
             <input
               type="text"
               placeholder={searchPlaceholder}
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
+                setCurrentPage(1);
                 if (onSearch) onSearch(e.target.value);
               }}
-              className="w-48 sm:w-64 border border-slate-300 rounded-md text-xs py-1.5 pl-3 pr-8 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-48 sm:w-64 border border-slate-300 rounded-md text-xs py-1.5 pl-3 !pr-8 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             />
-            <FiSearch className="absolute right-2.5 top-2.5 text-slate-400" size={13} />
-          </div>
+            <FiSearch className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={13} />
+          </div>}
         </div>
 
         <div className="flex items-center gap-2">
@@ -391,7 +459,7 @@ export const AdminDataTable = ({
             </button>
           )}
 
-          {showExport && hasExportFormats && (
+          {showExport && tableDefaults.showExport && hasExportFormats && (
             <div className="relative inline-block" ref={exportRef}>
               <button
                 type="button"
@@ -427,15 +495,15 @@ export const AdminDataTable = ({
             </div>
           )}
 
-          {showExport && !hasExportFormats && (
+          {showExport && tableDefaults.showExport && !hasExportFormats && (
             <button
               type="button"
-              onClick={onExport}
+              onClick={onExport || exportCsv}
+              title={onExport ? 'Export' : `Download ${selectedItems.length ? 'selected rows' : 'this list'} as CSV (opens in Excel)`}
               className="flex items-center gap-1 px-3 py-1.5 border border-slate-300 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
             >
               <FiDownload size={13} className="text-slate-500" />
               <span>Export</span>
-              <FiChevronDown size={12} className="text-slate-400" />
             </button>
           )}
 
@@ -461,7 +529,7 @@ export const AdminDataTable = ({
                 <input
                   type="checkbox"
                   onChange={toggleSelectAll}
-                  checked={selectedRows.length > 0 && selectedRows.length === data.length}
+                  checked={filteredData.length > 0 && selectedItems.length === filteredData.length}
                   className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
                 />
               </th>
@@ -493,11 +561,11 @@ export const AdminDataTable = ({
               </tr>
             ) : (
               paginatedData.map((row, rowIdx) => {
-                const absoluteIdx = (currentPage - 1) * pageSize + rowIdx;
-                const isSelected = selectedRows.includes(absoluteIdx);
+                const rowKey = keyOf(row, data.indexOf(row));
+                const isSelected = selectedRows.includes(rowKey);
                 return (
                   <tr
-                    key={row.id || rowIdx}
+                    key={rowKey}
                     onClick={() => onRowClick && onRowClick(row)}
                     className={`hover:bg-slate-50/80 transition-colors ${
                       isSelected ? 'bg-blue-50/40' : ''
@@ -510,7 +578,7 @@ export const AdminDataTable = ({
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => toggleSelectRow(absoluteIdx)}
+                        onChange={() => toggleSelectRow(rowKey)}
                         className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
                       />
                     </td>

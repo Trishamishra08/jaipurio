@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import OrderDualTrack from '../shared/OrderDualTrack';
 import OrderDetails, { StatusBadge, isAwaitingApproval, money, paymentLabel } from '../shared/OrderDetails';
 import VendorPage from './VendorPage';
 import api from '../../utils/api';
 import { shortId } from '../../utils/shortId';
-import { FiCheck, FiChevronRight, FiPhone, FiMapPin } from 'react-icons/fi';
+import { FiCheck, FiChevronRight, FiPhone, FiMapPin, FiFileText } from 'react-icons/fi';
 import ThumbImg from '../shared/ThumbImg';
 
 const FILTERS = [
@@ -101,7 +101,16 @@ const VendorOrders = () => {
     return (
       <VendorPage
         title={selected ? `Order #${selected.id}` : 'Order'}
-        extra={<button type="button" className="admin-btn-light" onClick={() => setParams({})}>Back to orders</button>}
+        extra={
+          <div className="flex gap-2">
+            {selected && !isAwaitingApproval(selected) ? (
+              <Link to={`/vendor/orders/${selected._id}/invoice`} className="admin-btn-light inline-flex items-center gap-1">
+                <FiFileText size={13} /> Invoice
+              </Link>
+            ) : null}
+            <button type="button" className="admin-btn-light" onClick={() => setParams({})}>Back to orders</button>
+          </div>
+        }
       >
         {errorBox}
         {loading ? (
