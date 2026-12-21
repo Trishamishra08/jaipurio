@@ -7,8 +7,6 @@ build/
 .vite/
 
 # Env / secrets: never commit real .env files (only the examples below)
-.env
-.env.*
 !.env.example
 !.env.production
 
